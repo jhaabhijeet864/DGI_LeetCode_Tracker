@@ -1,4 +1,4 @@
-# ⚡ DGI-LeetCode-Tracker | Company-Wise DSA Hub
+# ⚡ DGI LeetCode Tracker | Company-Wise DSA Hub
 
 > A modern, ultra-fast interactive web application & analytics dashboard for mastering company-specific Data Structures & Algorithms (DSA) interview questions asked across **470+ top tech companies**.
 
@@ -12,7 +12,7 @@
 
 ## 🌟 Overview
 
-Navigating raw GitHub repositories and thousands of scattered CSV files can be tedious when preparing for tech interviews. **DGI-LeetCode-Tracker** transforms raw company question data into a high-performance, beautiful UI dashboard designed to streamline your DSA prep.
+Navigating raw GitHub repositories and thousands of scattered CSV files can be tedious when preparing for tech interviews. **DGI LeetCode Tracker** transforms raw company question data into a high-performance, beautiful UI dashboard designed to streamline your DSA prep.
 
 Whether you're targeting **FAANG/MAANG**, **Quant & High-Frequency Trading**, **Fintech**, **Big Tech**, or **Unicorn Startups**, AlgoVault organizes the most frequently asked questions into actionable study lists.
 

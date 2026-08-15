@@ -55,8 +55,8 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
-                DGI-LeetCode-Tracker
+              <span style={{ fontSize: '1.1rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)' }}>
+                DGI LeetCode Tracker
               </span>
               <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>470+ Companies</span>
             </div>
