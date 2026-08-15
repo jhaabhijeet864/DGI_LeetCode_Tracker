@@ -51,12 +51,12 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
             fontWeight: 800,
             fontSize: '1.1rem'
           }}>
-            AV
+            DGI
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
-                AlgoVault
+                DGI-LeetCode-Tracker
               </span>
               <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>470+ Companies</span>
             </div>

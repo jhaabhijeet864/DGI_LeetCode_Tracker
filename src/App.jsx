@@ -77,7 +77,7 @@ function AppContent({ theme, onToggleTheme, tracker, problemsData }) {
       }}>
         <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
           <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-            AlgoVault — Curated Company-Wise LeetCode DSA Hub
+            DGI-LeetCode-Tracker — Curated Company-Wise LeetCode DSA Hub
           </p>
           <p style={{ fontSize: '0.75rem' }}>
             Serene Minimalist Design • Built with React, Vite & Modern CSS • 470+ Tech Companies
