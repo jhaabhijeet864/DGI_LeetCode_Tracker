@@ -5,6 +5,9 @@ import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { MyTrackerView } from './components/MyTrackerView';
+import { LockedFeatureGate } from './components/LockedFeatureGate';
+import { AuthProvider } from './context/AuthContext';
+import { AuthModal } from './components/AuthModal';
 import { useUserTracker } from './hooks/useUserTracker';
 
 import companiesData from './data/companies.json';
@@ -47,24 +50,36 @@ function AppContent({ theme, onToggleTheme, tracker, problemsData }) {
           <Route 
             path="/analytics" 
             element={
-              <AnalyticsView
-                companies={companiesData}
-                topics={topicsData}
-              />
+              <LockedFeatureGate
+                title="Unlock Analytics & Insights"
+                description="Sign in or create a free account to view company DSA problem volume, topic distributions, and difficulty analytics."
+              >
+                <AnalyticsView
+                  companies={companiesData}
+                  topics={topicsData}
+                />
+              </LockedFeatureGate>
             } 
           />
           <Route 
             path="/tracker" 
             element={
-              <MyTrackerView
-                tracker={tracker}
-                problemsMap={problemsData || {}}
-                companies={companiesData}
-              />
+              <LockedFeatureGate
+                title="Unlock Personal Study Tracker"
+                description="Sign in or create a free account to log your solved problems, save bookmarked questions, and track your interview readiness."
+              >
+                <MyTrackerView
+                  tracker={tracker}
+                  problemsMap={problemsData || {}}
+                  companies={companiesData}
+                />
+              </LockedFeatureGate>
             } 
           />
         </Routes>
       </main>
+
+      <AuthModal />
 
       <footer style={{
         borderTop: '1px solid var(--border-color)',
@@ -80,7 +95,7 @@ function AppContent({ theme, onToggleTheme, tracker, problemsData }) {
             DGI LeetCode Tracker — Curated Company-Wise LeetCode DSA Hub
           </p>
           <p style={{ fontSize: '0.75rem' }}>
-            Serene Minimalist Design • Built with React, Vite & Modern CSS • 470+ Tech Companies
+            Built with React, Vite & Modern CSS • 470+ Tech Companies
           </p>
         </div>
       </footer>
@@ -118,14 +133,16 @@ export function App() {
   }, []);
 
   return (
-    <HashRouter>
-      <AppContent
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        tracker={tracker}
-        problemsData={problemsData}
-      />
-    </HashRouter>
+    <AuthProvider>
+      <HashRouter>
+        <AppContent
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          tracker={tracker}
+          problemsData={problemsData}
+        />
+      </HashRouter>
+    </AuthProvider>
   );
 }
 

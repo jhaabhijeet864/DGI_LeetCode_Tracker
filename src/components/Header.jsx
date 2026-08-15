@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Building2, BarChart3, BookmarkCheck, Sun, Moon, CheckCircle2, Star, Layers } from 'lucide-react';
+import { Building2, BarChart3, BookmarkCheck, Sun, Moon, CheckCircle2, Star, Layers, Lock, LogOut, User } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, isAuthenticated, openAuthModal, logout } = useAuth();
 
   const getActiveTab = () => {
     const path = location.pathname;
@@ -88,62 +90,80 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           <button
             onClick={() => navigate('/analytics')}
             className={`btn ${activeTab === 'analytics' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
+            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem', position: 'relative' }}
           >
             <BarChart3 size={15} />
             Analytics
+            {!isAuthenticated && (
+              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.2rem' }} />
+            )}
           </button>
 
           <button
             onClick={() => navigate('/tracker')}
             className={`btn ${activeTab === 'tracker' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
+            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem', position: 'relative' }}
           >
             <BookmarkCheck size={15} />
             Tracker
-            {solvedCount > 0 && (
-              <span style={{
-                background: 'var(--easy-color)',
-                color: '#000000',
-                fontSize: '0.65rem',
-                fontWeight: 700,
-                padding: '0.1rem 0.4rem',
-                borderRadius: '999px',
-                marginLeft: '0.2rem'
-              }}>
-                {solvedCount}
-              </span>
+            {!isAuthenticated ? (
+              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.2rem' }} />
+            ) : (
+              solvedCount > 0 && (
+                <span style={{
+                  background: 'var(--easy-color)',
+                  color: '#000000',
+                  fontSize: '0.65rem',
+                  fontWeight: 700,
+                  padding: '0.1rem 0.4rem',
+                  borderRadius: '999px',
+                  marginLeft: '0.2rem'
+                }}>
+                  {solvedCount}
+                </span>
+              )
             )}
           </button>
         </nav>
 
-        {/* Right: 470+ Companies Badge + Solved Counter + Theme Toggle */}
+        {/* Right: Auth Profile / Sign In + Stats + Theme Toggle */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
-          <span className="badge badge-neutral" style={{ fontSize: '0.725rem', padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Layers size={13} color="var(--text-muted)" />
-            470+ Companies
-          </span>
+          {isAuthenticated ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                background: 'var(--bg-secondary)',
+                padding: '0.35rem 0.65rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--border-color)',
+                fontSize: '0.775rem',
+                color: 'var(--text-main)',
+                fontWeight: 600
+              }}>
+                <User size={13} color="var(--text-muted)" />
+                <span>{user.name}</span>
+              </div>
 
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.65rem',
-            background: 'var(--bg-secondary)',
-            padding: '0.35rem 0.75rem',
-            borderRadius: 'var(--radius-full)',
-            border: '1px solid var(--border-color)',
-            fontSize: '0.775rem'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--easy-color)', fontWeight: 600 }}>
-              <CheckCircle2 size={13} />
-              <span>{solvedCount} Solved</span>
+              <button
+                onClick={logout}
+                className="btn btn-secondary"
+                style={{ padding: '0.4rem 0.6rem', fontSize: '0.75rem' }}
+                title="Log Out"
+              >
+                <LogOut size={13} />
+              </button>
             </div>
-            <div style={{ width: '1px', height: '12px', background: 'var(--border-color)' }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--medium-color)', fontWeight: 600 }}>
-              <Star size={13} />
-              <span>{bookmarkCount} Saved</span>
-            </div>
-          </div>
+          ) : (
+            <button
+              onClick={() => openAuthModal('login')}
+              className="btn btn-primary"
+              style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem' }}
+            >
+              Sign In
+            </button>
+          )}
 
           {/* Theme Toggle */}
           <button

@@ -1,4 +1,4 @@
-/* Serene Minimalist Theme System */
+/* Serene Minimalist Theme System with Soft-Touch Tactile UX */
 
 :root[data-theme="dark"], :root {
   --bg-primary: #000000;
@@ -15,8 +15,9 @@
 
   --accent-primary: #e4e4e7;
   --accent-primary-hover: #ffffff;
-  --accent-btn-bg: #27272a;
+  --accent-btn-bg: linear-gradient(180deg, #2e2e33 0%, #1f1f23 100%);
   --accent-btn-text: #ffffff;
+  --accent-btn-border: #3f3f46;
   
   --easy-color: #34d399;
   --easy-bg: rgba(52, 211, 153, 0.1);
@@ -57,8 +58,9 @@
 
   --accent-primary: #1c1917;
   --accent-primary-hover: #000000;
-  --accent-btn-bg: #292524;
+  --accent-btn-bg: linear-gradient(180deg, #383330 0%, #211e1c 100%);
   --accent-btn-text: #faf7f2;
+  --accent-btn-border: #44403c;
   
   --easy-color: #059669;
   --easy-bg: rgba(5, 150, 105, 0.08);
@@ -122,7 +124,7 @@ body {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
-  transition: border-color 0.2s ease, background 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
 }
 
 .glass-card:hover {
@@ -181,14 +183,15 @@ body {
   color: var(--text-main);
   font-size: 0.9rem;
   outline: none;
-  transition: border-color 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .input-search:focus {
   border-color: var(--text-main);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.1);
 }
 
-/* Buttons */
+/* Tactile Soft-Touch Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -200,35 +203,46 @@ body {
   font-weight: 600;
   cursor: pointer;
   border: 1px solid var(--border-color);
-  transition: all 0.15s ease;
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   user-select: none;
   text-decoration: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .btn-primary {
   background: var(--accent-btn-bg);
   color: var(--accent-btn-text);
-  border-color: var(--accent-btn-bg);
+  border-color: var(--accent-btn-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .btn-primary:hover {
-  opacity: 0.9;
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 8px rgba(0, 0, 0, 0.25);
 }
 
 .btn-secondary {
-  background: var(--bg-card);
+  background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
   color: var(--text-main);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .btn-secondary:hover {
   background: var(--bg-secondary);
   border-color: var(--border-highlight);
+  transform: translateY(-1px);
 }
 
 /* Animations */
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .animate-fade-in {
