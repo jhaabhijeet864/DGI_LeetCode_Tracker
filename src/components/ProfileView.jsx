@@ -15,8 +15,8 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
         avatar: '',
         name: user?.name || '',
         linkedin: '',
-        github: 'https://github.com/jhaabhijeet864',
-        leetcode: 'https://leetcode.com',
+        github: '',
+        leetcode: '',
         summary: 'DSA Enthusiast & Software Engineer candidate grinding top company interview questions.'
       };
     } catch (e) {
