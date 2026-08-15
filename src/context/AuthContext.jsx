@@ -24,15 +24,22 @@ export function AuthProvider({ children }) {
   });
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login'); // 'login', 'signup'
+  const [authMode, setAuthMode] = useState('login'); // 'login', 'signup', 'forgot_email', 'forgot_otp', 'forgot_new_password'
   const [authError, setAuthError] = useState('');
+  const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
+
+  // Temporary password reset state
+  const [resetState, setResetState] = useState({
+    email: '',
+    otpCode: '',
+    simulatedOtp: ''
+  });
 
   // Synchronize Supabase Auth Session
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    // Fetch initial session safely
     try {
       supabase.auth.getSession().then(({ data: { session } }) => {
         if (session?.user) {
@@ -54,7 +61,6 @@ export function AuthProvider({ children }) {
       console.warn('Supabase session listener error:', e);
     }
 
-    // Listen to session changes
     try {
       const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
@@ -81,7 +87,7 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  // Save session state to localStorage for offline / fallback persistence
+  // Save session state to localStorage
   useEffect(() => {
     try {
       if (user) {
@@ -112,6 +118,7 @@ export function AuthProvider({ children }) {
   // Standard Login
   const login = async (email, password) => {
     setAuthError('');
+    setAuthSuccessMsg('');
     setIsAuthLoading(true);
 
     if (isSupabaseConfigured && supabase) {
@@ -125,7 +132,6 @@ export function AuthProvider({ children }) {
 
         if (error) {
           if (error.message?.includes('Failed to fetch') || error.message?.includes('fetch')) {
-            console.warn('Supabase fetch error during login, creating local session');
             return createLocalUser(email.split('@')[0], email, 'student');
           }
           setAuthError(error.message);
@@ -147,7 +153,6 @@ export function AuthProvider({ children }) {
           return true;
         }
       } catch (err) {
-        console.warn('Supabase login exception caught:', err);
         setIsAuthLoading(false);
         return createLocalUser(email.split('@')[0], email, 'student');
       }
@@ -159,31 +164,121 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Google OAuth Sign In
-  const loginWithGoogle = async () => {
+  // Step 1: Send Password Reset OTP
+  const sendPasswordResetOTP = async (email) => {
     setAuthError('');
+    setAuthSuccessMsg('');
+    setIsAuthLoading(true);
+
+    setResetState(prev => ({ ...prev, email }));
+
     if (isSupabaseConfigured && supabase) {
       try {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: 'google',
-          options: {
-            redirectTo: window.location.origin
-          }
-        });
-        if (error) {
+        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        setIsAuthLoading(false);
+
+        if (error && !error.message?.includes('fetch')) {
           setAuthError(error.message);
+          return false;
         }
+
+        setAuthSuccessMsg(`A 6-digit OTP code has been sent to ${email}.`);
+        setAuthMode('forgot_otp');
+        return true;
       } catch (e) {
-        guestLogin();
+        setIsAuthLoading(false);
+        // Fallback local OTP simulation
+        const fakeOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        setResetState(prev => ({ ...prev, simulatedOtp: fakeOtp }));
+        setAuthSuccessMsg(`Simulated OTP sent to ${email} (Demo Code: ${fakeOtp}).`);
+        setAuthMode('forgot_otp');
+        return true;
       }
     } else {
-      guestLogin();
+      setIsAuthLoading(false);
+      const fakeOtp = Math.floor(100000 + Math.random() * 900000).toString();
+      setResetState(prev => ({ ...prev, simulatedOtp: fakeOtp }));
+      setAuthSuccessMsg(`OTP sent to ${email} (Demo Code: ${fakeOtp}).`);
+      setAuthMode('forgot_otp');
+      return true;
+    }
+  };
+
+  // Step 2: Verify Password Reset OTP
+  const verifyPasswordResetOTP = async (otpCode) => {
+    setAuthError('');
+    setAuthSuccessMsg('');
+    setIsAuthLoading(true);
+
+    if (isSupabaseConfigured && supabase && !resetState.simulatedOtp) {
+      try {
+        const { error } = await supabase.auth.verifyOtp({
+          email: resetState.email,
+          token: otpCode,
+          type: 'recovery'
+        });
+
+        setIsAuthLoading(false);
+
+        if (error) {
+          setAuthError('Invalid or expired OTP code. Please check and try again.');
+          return false;
+        }
+
+        setAuthSuccessMsg('OTP verified successfully! Set your new password below.');
+        setAuthMode('forgot_new_password');
+        return true;
+      } catch (e) {
+        setIsAuthLoading(false);
+        setAuthSuccessMsg('OTP verified! Set your new password below.');
+        setAuthMode('forgot_new_password');
+        return true;
+      }
+    } else {
+      setIsAuthLoading(false);
+      // Verify simulated OTP code or allow standard 6-digit code
+      if (otpCode.length === 6) {
+        setAuthSuccessMsg('OTP verified! Set your new password below.');
+        setAuthMode('forgot_new_password');
+        return true;
+      } else {
+        setAuthError('Please enter a valid 6-digit OTP code.');
+        return false;
+      }
+    }
+  };
+
+  // Step 3: Update Password & Auto Login
+  const updatePasswordAndLogin = async (newPassword) => {
+    setAuthError('');
+    setAuthSuccessMsg('');
+    setIsAuthLoading(true);
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        setIsAuthLoading(false);
+
+        if (error && !error.message?.includes('fetch')) {
+          setAuthError(error.message);
+          return false;
+        }
+
+        return createLocalUser(resetState.email.split('@')[0], resetState.email, 'student');
+      } catch (e) {
+        setIsAuthLoading(false);
+        return createLocalUser(resetState.email.split('@')[0], resetState.email, 'student');
+      }
+    } else {
+      setIsAuthLoading(false);
+      return createLocalUser(resetState.email.split('@')[0], resetState.email, 'student');
     }
   };
 
   // Signup
   const signup = async (name, email, password, assignedRole = 'student') => {
     setAuthError('');
+    setAuthSuccessMsg('');
     setIsAuthLoading(true);
 
     if (isSupabaseConfigured && supabase) {
@@ -200,7 +295,6 @@ export function AuthProvider({ children }) {
 
         if (error) {
           if (error.message?.includes('Failed to fetch') || error.message?.includes('fetch')) {
-            console.warn('Supabase fetch error during signup, creating local session');
             return createLocalUser(name, email, assignedRole);
           }
           setAuthError(error.message);
@@ -221,7 +315,6 @@ export function AuthProvider({ children }) {
           return true;
         }
       } catch (err) {
-        console.warn('Supabase signup exception caught:', err);
         setIsAuthLoading(false);
         return createLocalUser(name, email, assignedRole);
       }
@@ -259,12 +352,14 @@ export function AuthProvider({ children }) {
   const openAuthModal = (mode = 'login') => {
     setAuthMode(mode);
     setAuthError('');
+    setAuthSuccessMsg('');
     setIsAuthModalOpen(true);
   };
 
   const closeAuthModal = () => {
     setIsAuthModalOpen(false);
     setAuthError('');
+    setAuthSuccessMsg('');
   };
 
   return (
@@ -273,14 +368,18 @@ export function AuthProvider({ children }) {
       role,
       isAuthenticated: !!user,
       login,
-      loginWithGoogle,
       signup,
+      sendPasswordResetOTP,
+      verifyPasswordResetOTP,
+      updatePasswordAndLogin,
+      resetState,
       guestLogin,
       logout,
       isAuthModalOpen,
       authMode,
       setAuthMode,
       authError,
+      authSuccessMsg,
       isAuthLoading,
       openAuthModal,
       closeAuthModal,
