@@ -328,13 +328,6 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
               <CheckCircle2 size={13} /> {syncFeedback}
             </span>
           ) : null}
-          <button
-            onClick={() => academicDataService.exportBatchToCSV('all')}
-            className="btn btn-secondary"
-            style={{ padding: '0.55rem 1rem', fontSize: '0.825rem' }}
-          >
-            <Download size={14} /> Export Portfolio Dossier
-          </button>
         </div>
       </div>
 

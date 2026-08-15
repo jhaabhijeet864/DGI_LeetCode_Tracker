@@ -394,14 +394,6 @@ export function StudentDetailInspector({ student, onClose, onUpdateStudent }) {
               </span>
             ) : null}
 
-            <button
-              onClick={() => academicDataService.exportBatchToCSV('all')}
-              className="btn btn-secondary"
-              style={{ padding: '0.5rem 0.95rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-            >
-              <Download size={14} /> Export Dossier
-            </button>
-
             <button 
               onClick={onClose}
               className="btn btn-secondary"

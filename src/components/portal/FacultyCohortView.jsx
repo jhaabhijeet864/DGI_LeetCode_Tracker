@@ -114,7 +114,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
             {currentBatch.name}
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
-            Mentors: Prof. Mukesh Bhardwaj & Prof. Ankita Sharma • Batch 2028 (3rd Year)
+            Academic Cohort Tracking • Batch 2028 (3rd Year)
           </p>
         </div>
 
