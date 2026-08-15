@@ -9,11 +9,11 @@ import { useAuth } from '../../context/AuthContext';
 export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, role, switchRole, logout } = useAuth();
+  const { user, role, logout } = useAuth();
 
-  const isHOD = location.pathname.includes('/portal/hod');
   const isFaculty = location.pathname.includes('/portal/faculty');
   const isStudent = location.pathname.includes('/portal/student');
+  const isProfile = location.pathname.includes('/portal/profile');
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
@@ -25,86 +25,6 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         top: 0,
         zIndex: 50
       }}>
-        {/* Top Notification Bar for Institutional Environment */}
-        <div style={{
-          background: 'var(--bg-secondary)',
-          borderBottom: '1px solid var(--border-color)',
-          padding: '0.4rem 1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          fontSize: '0.75rem',
-          color: 'var(--text-muted)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span className="badge badge-warning" style={{ fontSize: '0.65rem', padding: '0.15rem 0.45rem' }}>
-              SECURE ZONE
-            </span>
-            <span>Dronacharya Group of Institutions (DGI) • Department Academic Ledger</span>
-          </div>
-
-          {/* Sandbox Role Switcher Quick Pill */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ color: 'var(--text-dim)' }}>Simulate Role:</span>
-            <button
-              onClick={() => {
-                switchRole('org_admin');
-                navigate('/portal/hod');
-              }}
-              style={{
-                background: role === 'org_admin' ? '#f97316' : 'var(--bg-card)',
-                color: role === 'org_admin' ? '#ffffff' : 'var(--text-muted)',
-                border: '1px solid var(--border-color)',
-                padding: '0.2rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.7rem',
-                cursor: 'pointer',
-                fontWeight: 600
-              }}
-            >
-              H.O.D.
-            </button>
-
-            <button
-              onClick={() => {
-                switchRole('professor');
-                navigate('/portal/faculty');
-              }}
-              style={{
-                background: role === 'professor' ? '#3b82f6' : 'var(--bg-card)',
-                color: role === 'professor' ? '#ffffff' : 'var(--text-muted)',
-                border: '1px solid var(--border-color)',
-                padding: '0.2rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.7rem',
-                cursor: 'pointer',
-                fontWeight: 600
-              }}
-            >
-              Professor
-            </button>
-
-            <button
-              onClick={() => {
-                switchRole('student');
-                navigate('/portal/student');
-              }}
-              style={{
-                background: role === 'student' ? '#10b981' : 'var(--bg-card)',
-                color: role === 'student' ? '#000000' : 'var(--text-muted)',
-                border: '1px solid var(--border-color)',
-                padding: '0.2rem 0.5rem',
-                borderRadius: '4px',
-                fontSize: '0.7rem',
-                cursor: 'pointer',
-                fontWeight: 600
-              }}
-            >
-              Student
-            </button>
-          </div>
-        </div>
-
         {/* Main Portal Navigation Bar */}
         <div style={{
           maxWidth: '1400px',
@@ -117,7 +37,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         }}>
           {/* Left: Brand Identity */}
           <div 
-            onClick={() => navigate('/portal/hod')}
+            onClick={() => navigate('/portal/faculty')}
             style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', justifySelf: 'start' }}
           >
             <div style={{
@@ -142,7 +62,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
                 </span>
               </div>
               <p style={{ fontSize: '0.725rem', color: 'var(--text-muted)', margin: 0 }}>
-                H.O.D. & Faculty Progress Engine
+                Faculty & Student Progress Engine
               </p>
             </div>
           </div>
@@ -159,21 +79,12 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
             justifySelf: 'center'
           }}>
             <button
-              onClick={() => navigate('/portal/hod')}
-              className={`btn ${isHOD ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
-            >
-              <Building2 size={15} />
-              H.O.D. Overview
-            </button>
-
-            <button
               onClick={() => navigate('/portal/faculty')}
               className={`btn ${isFaculty ? 'btn-primary' : 'btn-secondary'}`}
               style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
             >
               <Users size={15} />
-              Faculty Cohorts
+              Faculty Dashboard
             </button>
 
             <button
@@ -189,12 +100,12 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
           {/* Right: Exit to Public Hub & Theme Switcher */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifySelf: 'end' }}>
             <button
-              onClick={() => navigate('/')}
-              className="btn btn-secondary"
+              onClick={() => navigate('/portal/profile')}
+              className={`btn ${isProfile ? 'btn-primary' : 'btn-secondary'}`}
               style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-              title="Return to Public Company DSA Hub"
+              title="My Profile"
             >
-              <ArrowLeft size={14} /> Public DSA Hub
+              <UserCheck size={14} /> Profile
             </button>
 
             <button

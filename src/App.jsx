@@ -14,7 +14,6 @@ import { useUserTracker } from './hooks/useUserTracker';
 // Institutional Academic Portal Components
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
 import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGate';
-import { HODExecutiveView } from './components/portal/HODExecutiveView';
 import { FacultyCohortView } from './components/portal/FacultyCohortView';
 import { StudentPortalView } from './components/portal/StudentPortalView';
 
@@ -54,49 +53,9 @@ class ErrorBoundary extends Component {
   }
 }
 
-function MainAppRoutes({ theme, onToggleTheme, problemsData }) {
+function MainAppContent({ theme, onToggleTheme, problemsData }) {
   const tracker = useUserTracker();
-  const location = useLocation();
-  const navigate = useNavigate();
 
-  const isPortal = location.pathname.startsWith('/portal');
-
-  // If inside the sandboxed Institutional Academic Portal
-  if (isPortal) {
-    return (
-      <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
-        <Routes>
-          <Route path="/portal" element={<Navigate to="/portal/hod" replace />} />
-          <Route 
-            path="/portal/hod" 
-            element={
-              <InstitutionalRouteGate allowedRoles={['org_admin', 'superadmin']}>
-                <HODExecutiveView onNavigateToBatch={() => navigate('/portal/faculty')} />
-              </InstitutionalRouteGate>
-            } 
-          />
-          <Route 
-            path="/portal/faculty" 
-            element={
-              <InstitutionalRouteGate allowedRoles={['professor', 'org_admin', 'superadmin']}>
-                <FacultyCohortView />
-              </InstitutionalRouteGate>
-            } 
-          />
-          <Route 
-            path="/portal/student" 
-            element={
-              <InstitutionalRouteGate allowedRoles={['student', 'professor', 'org_admin', 'superadmin']}>
-                <StudentPortalView />
-              </InstitutionalRouteGate>
-            } 
-          />
-        </Routes>
-      </InstitutionalPortalLayout>
-    );
-  }
-
-  // Public DSA Hub Experience
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header
@@ -175,6 +134,20 @@ function MainAppRoutes({ theme, onToggleTheme, problemsData }) {
               </LockedFeatureGate>
             } 
           />
+          <Route 
+            path="/portal/*" 
+            element={
+              <InstitutionalRouteGate allowedRoles={['student', 'faculty', 'professor', 'hod', 'org_admin']}>
+                <InstitutionalPortalLayout>
+                  <Routes>
+                    <Route path="student" element={<StudentPortalView />} />
+                    <Route path="faculty" element={<FacultyCohortView />} />
+                    <Route path="*" element={<Navigate to="student" replace />} />
+                  </Routes>
+                </InstitutionalPortalLayout>
+              </InstitutionalRouteGate>
+            } 
+          />
         </Routes>
       </main>
 
@@ -234,7 +207,7 @@ export function App() {
     <ErrorBoundary>
       <AuthProvider>
         <HashRouter>
-          <MainAppRoutes
+          <MainAppContent
             theme={theme}
             onToggleTheme={toggleTheme}
             problemsData={problemsData}
