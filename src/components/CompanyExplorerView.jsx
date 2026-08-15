@@ -38,18 +38,12 @@ export function CompanyExplorerView({ companies, solvedSet }) {
         borderRadius: 'var(--radius-lg)'
       }}>
         <div style={{ maxWidth: '800px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-            <span className="badge badge-accent">
-              Serene Interview Hub
-            </span>
-          </div>
-
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.25, marginBottom: '0.65rem', letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', lineHeight: 1.25, marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
             Company-Wise LeetCode DSA Questions
           </h1>
 
           <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)', marginBottom: '1.5rem', lineHeight: 1.5 }}>
-            Curated interview questions asked by <strong>470+ tech companies</strong>, sorted by frequency and time windows.
+            Curated questions asked by <strong>470+ tech companies</strong>, sorted by frequency and time windows.
           </p>
 
           {/* Search Input Bar */}
@@ -57,7 +51,7 @@ export function CompanyExplorerView({ companies, solvedSet }) {
             <Search size={18} color="var(--text-muted)" style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
-              placeholder="Search by company name (e.g. Google, Citadel, Meta, Amazon)..."
+              placeholder="Search company (e.g. Google, Citadel, Meta, Amazon)..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="input-search"
@@ -70,10 +64,10 @@ export function CompanyExplorerView({ companies, solvedSet }) {
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
           <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            Explore Companies
+            Companies
           </h2>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            Showing <strong>{filteredCompanies.length}</strong> of {companies.length} companies
+            Showing <strong>{filteredCompanies.length}</strong> of {companies.length}
           </span>
         </div>
 

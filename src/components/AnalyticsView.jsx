@@ -1,6 +1,6 @@
 import React from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, PieChart, Pie } from 'recharts';
-import { BarChart3, TrendingUp, Layers, Award, Sparkles } from 'lucide-react';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart3, TrendingUp, Layers, Code, Hash } from 'lucide-react';
 
 export function AnalyticsView({ companies, topics }) {
   // Top 10 Companies by question count
@@ -18,57 +18,47 @@ export function AnalyticsView({ companies, topics }) {
     count: t.count
   }));
 
-  // Global Difficulty Totals
-  const totalEasy = companies.reduce((acc, c) => acc + (c.difficulty.EASY || 0), 0);
-  const totalMedium = companies.reduce((acc, c) => acc + (c.difficulty.MEDIUM || 0), 0);
-  const totalHard = companies.reduce((acc, c) => acc + (c.difficulty.HARD || 0), 0);
-
-  const difficultyPieData = [
-    { name: 'Easy', value: totalEasy, color: 'var(--easy-color)' },
-    { name: 'Medium', value: totalMedium, color: 'var(--medium-color)' },
-    { name: 'Hard', value: totalHard, color: 'var(--hard-color)' }
-  ];
-
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      {/* Header */}
-      <div className="glass-card" style={{ padding: '2rem', background: 'linear-gradient(135deg, rgba(17, 24, 39, 0.95) 0%, rgba(31, 41, 55, 0.8) 100%)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <span className="badge badge-accent">
-            <Sparkles size={13} /> Macro DSA Insights
-          </span>
-        </div>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ffffff' }}>
-          Company DSA Analytics & Insights
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+      {/* Hero Header */}
+      <div className="glass-card" style={{ padding: '2rem 1.75rem', borderRadius: 'var(--radius-lg)' }}>
+        <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.5rem', letterSpacing: '-0.02em' }}>
+          Analytics & Problem Distribution
         </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginTop: '0.25rem' }}>
-          Visualizing interview question distributions, top DSA patterns, and difficulty ratios across tech companies.
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
+          Breakdown of problem counts, top DSA topics, and difficulty ratios across tech companies.
         </p>
 
         {/* Quick Stat Cards */}
         <div style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: '1rem',
           marginTop: '1.5rem'
         }}>
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', padding: '1rem', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Total Tracked Companies</span>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#ffffff', marginTop: '0.2rem' }}>
+          <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1.1rem', borderRadius: 'var(--radius-md)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Layers size={14} /> Companies Tracked
+            </span>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
               470+
             </div>
           </div>
 
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', padding: '1rem', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Total Unique Problems</span>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#818cf8', marginTop: '0.2rem' }}>
+          <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1.1rem', borderRadius: 'var(--radius-md)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Code size={14} /> Unique Problems
+            </span>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
               3,250+
             </div>
           </div>
 
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-color)', padding: '1rem', borderRadius: 'var(--radius-md)' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>DSA Topics Analyzed</span>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--easy-color)', marginTop: '0.2rem' }}>
+          <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1.1rem', borderRadius: 'var(--radius-md)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <Hash size={14} /> DSA Topics
+            </span>
+            <div style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
               75 Topics
             </div>
           </div>
@@ -76,12 +66,12 @@ export function AnalyticsView({ companies, topics }) {
       </div>
 
       {/* Grid Charts */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.25rem' }}>
         {/* Top 12 Most Frequency Topics Bar Chart */}
         <div className="glass-card" style={{ padding: '1.5rem' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <TrendingUp size={18} color="var(--accent-primary)" />
-            Top 12 Most Frequency DSA Topics
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <TrendingUp size={18} color="var(--text-muted)" />
+            Top 12 Frequent DSA Topics
           </h3>
           <div style={{ width: '100%', height: 320 }}>
             <ResponsiveContainer>
@@ -89,9 +79,9 @@ export function AnalyticsView({ companies, topics }) {
                 <XAxis type="number" stroke="var(--text-muted)" fontSize={11} />
                 <YAxis dataKey="name" type="category" stroke="var(--text-muted)" fontSize={11} width={120} />
                 <Tooltip 
-                  contentStyle={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px', color: '#fff' }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
                 />
-                <Bar dataKey="count" fill="var(--accent-primary)" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="count" fill="var(--accent-btn-bg)" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -99,8 +89,8 @@ export function AnalyticsView({ companies, topics }) {
 
         {/* Top Companies Question Volume */}
         <div className="glass-card" style={{ padding: '1.5rem' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <BarChart3 size={18} color="var(--easy-color)" />
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <BarChart3 size={18} color="var(--text-muted)" />
             Top Companies Question Volume
           </h3>
           <div style={{ width: '100%', height: 320 }}>
@@ -109,9 +99,9 @@ export function AnalyticsView({ companies, topics }) {
                 <XAxis dataKey="name" stroke="var(--text-muted)" fontSize={10} angle={-35} textAnchor="end" />
                 <YAxis stroke="var(--text-muted)" fontSize={11} />
                 <Tooltip 
-                  contentStyle={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '8px', color: '#fff' }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '8px', color: 'var(--text-main)' }}
                 />
-                <Bar dataKey="total" fill="#818cf8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="total" fill="var(--accent-btn-bg)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
