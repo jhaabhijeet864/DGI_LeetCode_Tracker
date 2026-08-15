@@ -13,78 +13,71 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
 
   return (
     <div style={{
-      maxWidth: '540px',
-      margin: '3rem auto',
-      padding: '1.5rem',
+      width: '100%',
+      minHeight: 'calc(80vh - 120px)',
       display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center'
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: '1rem'
     }}>
       <div className="glass-card animate-fade-in" style={{
+        maxWidth: '520px',
         width: '100%',
-        padding: '2.5rem 2rem',
+        padding: '2.25rem 2rem',
         borderRadius: 'var(--radius-lg)',
         border: '1px solid var(--border-color)',
         textAlign: 'center',
         background: 'var(--bg-card)',
         boxShadow: '0 24px 48px rgba(0, 0, 0, 0.5)'
       }}>
-        {/* Security Shield Icon Badge */}
+        {/* Security Badge Icon */}
         <div style={{
-          width: '56px',
-          height: '56px',
+          width: '52px',
+          height: '52px',
           borderRadius: '12px',
           background: 'var(--bg-secondary)',
           border: '1px solid var(--border-color)',
           display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
-          marginBottom: '1.25rem'
+          marginBottom: '1rem'
         }}>
-          <Shield size={26} color="var(--text-main)" />
+          <Shield size={24} color="var(--text-main)" />
         </div>
 
-        {/* Title & Concise Subtitle */}
-        <h2 style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', marginBottom: '0.4rem' }}>
+        {/* Title */}
+        <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.015em', marginBottom: '0.35rem' }}>
           Institutional Access Required
         </h2>
 
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.5rem' }}>
-          Sign in with your verified student, faculty, or department credentials to access academic cohort metrics and progress reports.
+        {/* Concise Subtitle */}
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.45, marginBottom: '1.25rem' }}>
+          Authorized portal for verified university students, faculty members, and department heads.
         </p>
 
-        {/* Feature Highlights Grid */}
+        {/* Feature Badges Grid */}
         <div style={{
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          borderRadius: 'var(--radius-md)',
-          padding: '1rem 1.1rem',
-          textAlign: 'left',
-          marginBottom: '1.75rem',
           display: 'flex',
-          flexDirection: 'column',
-          gap: '0.65rem'
+          flexWrap: 'wrap',
+          gap: '0.5rem',
+          justifyContent: 'center',
+          marginBottom: '1.5rem'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: 'var(--text-main)' }}>
-            <GraduationCap size={15} color="var(--text-muted)" />
-            <span><strong>Student Roster & Progress:</strong> Track DSA completions across batches</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: 'var(--text-main)' }}>
-            <BarChart3 size={15} color="var(--text-muted)" />
-            <span><strong>Department Analytics:</strong> HOD & Faculty performance insights</span>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: 'var(--text-main)' }}>
-            <CheckCircle2 size={15} color="var(--easy-color)" />
-            <span><strong>Role Authorization:</strong> Secured access for Student, Faculty & Admin</span>
-          </div>
+          <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
+            <GraduationCap size={13} /> Cohort Progress Tracking
+          </span>
+          <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
+            <BarChart3 size={13} /> Department Metrics
+          </span>
+          <span className="badge badge-easy" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
+            <CheckCircle2 size={13} /> Role Authorized
+          </span>
         </div>
 
-        {/* Actions */}
+        {/* Action Buttons */}
         {isAuthenticated ? (
           <div style={{
-            padding: '0.85rem 1.1rem',
+            padding: '0.75rem 1rem',
             background: 'var(--hard-bg)',
             border: '1px solid var(--hard-border)',
             borderRadius: 'var(--radius-md)',
@@ -96,10 +89,10 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
             gap: '0.5rem'
           }}>
             <Lock size={15} />
-            <span>Your current role (<strong>{role}</strong>) does not have permission to view this view.</span>
+            <span>Your role (<strong>{role}</strong>) does not have permission to view this section.</span>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             <button 
               onClick={() => openAuthModal('login')}
               className="btn btn-primary" 
@@ -120,9 +113,9 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
             <button
               onClick={guestLogin}
               className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.6rem', fontSize: '0.825rem' }}
+              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem' }}
             >
-              <UserCheck size={16} />
+              <UserCheck size={15} />
               Quick Guest Preview
             </button>
           </div>
