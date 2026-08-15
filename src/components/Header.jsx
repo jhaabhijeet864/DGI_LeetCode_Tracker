@@ -1,15 +1,28 @@
 import React from 'react';
-import { Building2, BarChart3, BookmarkCheck, Zap, CheckCircle2, Star } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Building2, BarChart3, BookmarkCheck, Sun, Moon, CheckCircle2, Star } from 'lucide-react';
 
-export function Header({ activeTab, setActiveTab, solvedCount, bookmarkCount, onResetCompany }) {
+export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const getActiveTab = () => {
+    const path = location.pathname;
+    if (path.startsWith('/analytics')) return 'analytics';
+    if (path.startsWith('/tracker')) return 'tracker';
+    return 'explorer';
+  };
+
+  const activeTab = getActiveTab();
+
   return (
     <header style={{
       borderBottom: '1px solid var(--border-color)',
-      background: 'rgba(9, 13, 22, 0.85)',
-      backdropFilter: 'blur(16px)',
+      background: 'var(--bg-primary)',
       position: 'sticky',
       top: 0,
-      zIndex: 50
+      zIndex: 50,
+      transition: 'background-color 0.25s ease'
     }}>
       <div style={{
         maxWidth: '1400px',
@@ -23,76 +36,72 @@ export function Header({ activeTab, setActiveTab, solvedCount, bookmarkCount, on
       }}>
         {/* Brand Logo */}
         <div 
-          onClick={() => {
-            setActiveTab('explorer');
-            if (onResetCompany) onResetCompany();
-          }}
+          onClick={() => navigate('/')}
           style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}
         >
           <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '12px',
-            background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+            width: '38px',
+            height: '38px',
+            borderRadius: '8px',
+            background: 'var(--accent-btn-bg)',
+            color: 'var(--accent-btn-text)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)'
+            fontWeight: 800,
+            fontSize: '1.1rem'
           }}>
-            <Zap size={24} color="#ffffff" />
+            AV
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span style={{ fontSize: '1.25rem', fontWeight: 800, letterSpacing: '-0.02em', color: '#ffffff' }}>
-                Algo<span style={{ color: '#818cf8' }}>Vault</span>
+              <span style={{ fontSize: '1.2rem', fontWeight: 800, letterSpacing: '-0.02em', color: 'var(--text-main)' }}>
+                AlgoVault
               </span>
-              <span className="badge badge-accent" style={{ fontSize: '0.65rem' }}>470+ Companies</span>
+              <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>470+ Companies</span>
             </div>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              Curated Company-Wise LeetCode DSA Hub
+              Curated Company DSA Hub
             </p>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <nav style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', background: 'var(--bg-secondary)', padding: '0.35rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+        {/* Navigation Tabs with Real URL Router */}
+        <nav style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--bg-secondary)', padding: '0.3rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
           <button
-            onClick={() => {
-              setActiveTab('explorer');
-              if (onResetCompany) onResetCompany();
-            }}
+            onClick={() => navigate('/')}
             className={`btn ${activeTab === 'explorer' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+            style={{ padding: '0.45rem 0.9rem', fontSize: '0.825rem' }}
           >
-            <Building2 size={16} />
-            Company Explorer
+            <Building2 size={15} />
+            Companies
           </button>
 
           <button
-            onClick={() => setActiveTab('analytics')}
+            onClick={() => navigate('/analytics')}
             className={`btn ${activeTab === 'analytics' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.5rem 1rem', fontSize: '0.85rem' }}
+            style={{ padding: '0.45rem 0.9rem', fontSize: '0.825rem' }}
           >
-            <BarChart3 size={16} />
+            <BarChart3 size={15} />
             Analytics
           </button>
 
           <button
-            onClick={() => setActiveTab('tracker')}
+            onClick={() => navigate('/tracker')}
             className={`btn ${activeTab === 'tracker' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.5rem 1rem', fontSize: '0.85rem', position: 'relative' }}
+            style={{ padding: '0.45rem 0.9rem', fontSize: '0.825rem' }}
           >
-            <BookmarkCheck size={16} />
-            My Tracker
+            <BookmarkCheck size={15} />
+            Tracker
             {solvedCount > 0 && (
               <span style={{
                 background: 'var(--easy-color)',
                 color: '#000000',
-                fontSize: '0.7rem',
+                fontSize: '0.65rem',
                 fontWeight: 700,
                 padding: '0.1rem 0.4rem',
                 borderRadius: '999px',
-                marginLeft: '0.25rem'
+                marginLeft: '0.2rem'
               }}>
                 {solvedCount}
               </span>
@@ -100,28 +109,38 @@ export function Header({ activeTab, setActiveTab, solvedCount, bookmarkCount, on
           </button>
         </nav>
 
-        {/* User Quick Stats Pill */}
+        {/* Right Action Tools: Stats + Theme Switcher */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.85rem',
-            background: 'rgba(31, 41, 55, 0.6)',
-            padding: '0.45rem 0.85rem',
+            gap: '0.75rem',
+            background: 'var(--bg-secondary)',
+            padding: '0.4rem 0.8rem',
             borderRadius: 'var(--radius-full)',
             border: '1px solid var(--border-color)',
             fontSize: '0.8rem'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--easy-color)', fontWeight: 600 }}>
-              <CheckCircle2 size={15} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--easy-color)', fontWeight: 600 }}>
+              <CheckCircle2 size={14} />
               <span>{solvedCount} Solved</span>
             </div>
-            <div style={{ width: '1px', height: '14px', background: 'var(--border-color)' }} />
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: 'var(--medium-color)', fontWeight: 600 }}>
-              <Star size={15} />
+            <div style={{ width: '1px', height: '12px', background: 'var(--border-color)' }} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--medium-color)', fontWeight: 600 }}>
+              <Star size={14} />
               <span>{bookmarkCount} Saved</span>
             </div>
           </div>
+
+          {/* Serene Theme Toggle Button */}
+          <button
+            onClick={onToggleTheme}
+            className="btn btn-secondary"
+            style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
+            title={theme === 'dark' ? 'Switch to Cream Theme' : 'Switch to Pitch Black Theme'}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
         </div>
       </div>
     </header>

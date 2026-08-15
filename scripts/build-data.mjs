@@ -9,7 +9,100 @@ const REPO_PATH = path.resolve(__dirname, '../leetcode-company-wise-problems');
 const SRC_OUTPUT_DIR = path.resolve(__dirname, '../src/data');
 const PUBLIC_OUTPUT_DIR = path.resolve(__dirname, '../public/data');
 
-// Categorization helper
+// Domain Map for High-Quality Company Logos
+const DOMAIN_MAP = {
+  'Google': 'google.com',
+  'Meta': 'meta.com',
+  'Amazon': 'amazon.com',
+  'Apple': 'apple.com',
+  'Netflix': 'netflix.com',
+  'Microsoft': 'microsoft.com',
+  'Adobe': 'adobe.com',
+  'Salesforce': 'salesforce.com',
+  'Oracle': 'oracle.com',
+  'IBM': 'ibm.com',
+  'Nvidia': 'nvidia.com',
+  'Intel': 'intel.com',
+  'Cisco': 'cisco.com',
+  'Uber': 'uber.com',
+  'Airbnb': 'airbnb.com',
+  'Lyft': 'lyft.com',
+  'Snap': 'snapchat.com',
+  'Pinterest': 'pinterest.com',
+  'LinkedIn': 'linkedin.com',
+  'Spotify': 'spotify.com',
+  'PayPal': 'paypal.com',
+  'Stripe': 'stripe.com',
+  'Block': 'block.xyz',
+  'DoorDash': 'doordash.com',
+  'Snowflake': 'snowflake.com',
+  'Databricks': 'databricks.com',
+  'Palantir Technologies': 'palantir.com',
+  'Atlassian': 'atlassian.com',
+  'Twilio': 'twilio.com',
+  'Zoom': 'zoom.us',
+  'Citadel': 'citadel.com',
+  'Jane Street': 'janestreet.com',
+  'Two Sigma': 'twosigma.com',
+  'Optiver': 'optiver.com',
+  'DE Shaw': 'deshaw.com',
+  'Point72': 'point72.com',
+  'Millennium': 'mlp.com',
+  'Akuna Capital': 'akunacapital.com',
+  'Robinhood': 'robinhood.com',
+  'Coinbase': 'coinbase.com',
+  'Affirm': 'affirm.com',
+  'Brex': 'brex.com',
+  'Razorpay': 'razorpay.com',
+  'CRED': 'cred.club',
+  'PhonePe': 'phonepe.com',
+  'Paytm': 'paytm.com',
+  'Swiggy': 'swiggy.com',
+  'Zomato': 'zomato.com',
+  'Zepto': 'zeptonow.com',
+  'blinkit': 'blinkit.com',
+  'Flipkart': 'flipkart.com',
+  'Meesho': 'meesho.com',
+  'OpenAI': 'openai.com',
+  'Scale AI': 'scale.com',
+  'Epic Systems': 'epic.com',
+  'Electronic Arts': 'ea.com',
+  'Roblox': 'roblox.com',
+  'Unity': 'unity.com',
+  'tcs': 'tcs.com',
+  'Infosys': 'infosys.com',
+  'Wipro': 'wipro.com',
+  'HCL': 'hcltech.com',
+  'Cognizant': 'cognizant.com',
+  'Goldman Sachs': 'goldmansachs.com',
+  'Morgan Stanley': 'morganstanley.com',
+  'J.P. Morgan': 'jpmorgan.com',
+  'Barclays': 'barclays.com',
+  'Deutsche Bank': 'db.com',
+  'eBay': 'ebay.com',
+  'Expedia': 'expediagroup.com',
+  'Dropbox': 'dropbox.com',
+  'Cloudflare': 'cloudflare.com',
+  'VMware': 'vmware.com',
+  'ServiceNow': 'servicenow.com',
+  'Workday': 'workday.com',
+  'Intuit': 'intuit.com',
+  'SAP': 'sap.com',
+  'Twitter': 'x.com',
+  'X': 'x.com',
+  'MakeMyTrip': 'makemytrip.com',
+  'ClearTrip': 'cleartrip.com',
+  'InMobi': 'inmobi.com',
+  'Nykaa': 'nykaa.com',
+  'Urban Company': 'urbancompany.com',
+  'Ola Cabs': 'olacabs.com',
+  'Dunzo': 'dunzo.com',
+  'Delhivery': 'delhivery.com',
+  'Dream11': 'dream11.com',
+  'FreshWorks': 'freshworks.com',
+  'Zoho': 'zoho.com'
+};
+
 const CATEGORY_RULES = {
   'FAANG / MAANG': ['Meta', 'Apple', 'Amazon', 'Netflix', 'Google'],
   'Big Tech': [
@@ -74,6 +167,11 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+function getLogoUrl(companyName) {
+  const domain = DOMAIN_MAP[companyName] || `${slugify(companyName)}.com`;
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=128`;
+}
+
 function parseCSVLine(line) {
   const result = [];
   let current = '';
@@ -122,6 +220,7 @@ function run() {
     const companyData = {
       id: companyId,
       name: companyName,
+      logoUrl: getLogoUrl(companyName),
       categories: getCategory(companyName),
       totalProblems: 0,
       difficulty: { EASY: 0, MEDIUM: 0, HARD: 0 },
@@ -243,7 +342,7 @@ function run() {
     JSON.stringify(sortedGlobalTopics, null, 2)
   );
 
-  // Save heavy problems dataset to public/data for fast async loading
+  // Save heavy problems dataset to public/data
   fs.writeFileSync(
     path.join(PUBLIC_OUTPUT_DIR, 'problems.json'),
     JSON.stringify(companyProblemsMap)

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import { Header } from './components/Header';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
@@ -9,111 +10,122 @@ import { useUserTracker } from './hooks/useUserTracker';
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
 
-export function App() {
-  const [activeTab, setActiveTab] = useState('explorer'); // 'explorer', 'analytics', 'tracker'
-  const [selectedCompany, setSelectedCompany] = useState(null);
-  const [problemsData, setProblemsData] = useState(null);
-  const [isLoadingProblems, setIsLoadingProblems] = useState(false);
-
-  const tracker = useUserTracker();
-
-  // Load problems.json lazily/in background
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoadingProblems(true);
-    fetch('/data/problems.json')
-      .then(res => res.json())
-      .then(data => {
-        if (isMounted) {
-          setProblemsData(data);
-          setIsLoadingProblems(false);
-        }
-      })
-      .catch(err => {
-        console.error('Failed to load problems data', err);
-        if (isMounted) setIsLoadingProblems(false);
-      });
-
-    return () => { isMounted = false; };
-  }, []);
-
+function AppContent({ theme, onToggleTheme, tracker, problemsData }) {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      {/* Top Header */}
       <Header
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
         solvedCount={tracker.solvedCount}
         bookmarkCount={tracker.bookmarkCount}
-        onResetCompany={() => setSelectedCompany(null)}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
       />
 
-      {/* Main Content Area */}
       <main className="app-container" style={{ flex: 1, paddingTop: '1.5rem' }}>
-        {activeTab === 'explorer' && (
-          selectedCompany ? (
-            problemsData ? (
+        <Routes>
+          <Route 
+            path="/" 
+            element={
+              <CompanyExplorerView
+                companies={companiesData}
+                solvedSet={tracker.solved}
+              />
+            } 
+          />
+          <Route 
+            path="/company/:companyId" 
+            element={
               <CompanyDetailView
-                company={selectedCompany}
-                problemsMap={problemsData}
-                onBack={() => setSelectedCompany(null)}
+                companies={companiesData}
+                problemsMap={problemsData || {}}
                 solvedSet={tracker.solved}
                 bookmarkSet={tracker.bookmarks}
                 onToggleSolved={tracker.toggleSolved}
                 onToggleBookmark={tracker.toggleBookmark}
               />
-            ) : (
-              <div className="glass-card" style={{ padding: '3rem', textAlign: 'center' }}>
-                <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem' }}>
-                  ⚡ Loading company problem index...
-                </p>
-              </div>
-            )
-          ) : (
-            <CompanyExplorerView
-              companies={companiesData}
-              onSelectCompany={(company) => setSelectedCompany(company)}
-              solvedSet={tracker.solved}
-            />
-          )
-        )}
-
-        {activeTab === 'analytics' && (
-          <AnalyticsView
-            companies={companiesData}
-            topics={topicsData}
+            } 
           />
-        )}
-
-        {activeTab === 'tracker' && (
-          <MyTrackerView
-            tracker={tracker}
-            problemsMap={problemsData || {}}
-            companies={companiesData}
+          <Route 
+            path="/analytics" 
+            element={
+              <AnalyticsView
+                companies={companiesData}
+                topics={topicsData}
+              />
+            } 
           />
-        )}
+          <Route 
+            path="/tracker" 
+            element={
+              <MyTrackerView
+                tracker={tracker}
+                problemsMap={problemsData || {}}
+                companies={companiesData}
+              />
+            } 
+          />
+        </Routes>
       </main>
 
-      {/* Footer */}
       <footer style={{
         borderTop: '1px solid var(--border-color)',
-        padding: '2rem 1.5rem',
+        padding: '1.75rem 1.5rem',
         marginTop: '3rem',
-        background: 'rgba(9, 13, 22, 0.95)',
+        background: 'var(--bg-primary)',
         textAlign: 'center',
         color: 'var(--text-muted)',
-        fontSize: '0.85rem'
+        fontSize: '0.825rem'
       }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
           <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>
             AlgoVault — Curated Company-Wise LeetCode DSA Hub
           </p>
           <p style={{ fontSize: '0.75rem' }}>
-            Built with React, Vite & Modern Vanilla CSS • Data aggregated from 470+ company repositories
+            Serene Minimalist Design • Built with React, Vite & Modern CSS • 470+ Tech Companies
           </p>
         </div>
       </footer>
     </div>
+  );
+}
+
+export function App() {
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('algovault_theme') || 'dark';
+  });
+
+  const [problemsData, setProblemsData] = useState(null);
+  const tracker = useUserTracker();
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('algovault_theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'cream' : 'dark'));
+  };
+
+  useEffect(() => {
+    let isMounted = true;
+    fetch('/data/problems.json')
+      .then(res => res.json())
+      .then(data => {
+        if (isMounted) setProblemsData(data);
+      })
+      .catch(err => console.error('Failed to load problems data', err));
+
+    return () => { isMounted = false; };
+  }, []);
+
+  return (
+    <HashRouter>
+      <AppContent
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        tracker={tracker}
+        problemsData={problemsData}
+      />
+    </HashRouter>
   );
 }
 

@@ -2,6 +2,7 @@
   {
     "id": "google",
     "name": "Google",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=google.com&sz=128",
     "categories": [
       "FAANG / MAANG"
     ],
@@ -29,6 +30,7 @@
   {
     "id": "amazon",
     "name": "Amazon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=amazon.com&sz=128",
     "categories": [
       "FAANG / MAANG",
       "E-Commerce & Food Tech"
@@ -57,6 +59,7 @@
   {
     "id": "apple",
     "name": "Apple",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=apple.com&sz=128",
     "categories": [
       "FAANG / MAANG"
     ],
@@ -84,6 +87,7 @@
   {
     "id": "meta",
     "name": "Meta",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=meta.com&sz=128",
     "categories": [
       "FAANG / MAANG"
     ],
@@ -111,6 +115,7 @@
   {
     "id": "netflix",
     "name": "Netflix",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=netflix.com&sz=128",
     "categories": [
       "FAANG / MAANG"
     ],
@@ -138,6 +143,7 @@
   {
     "id": "bloomberg",
     "name": "Bloomberg",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bloomberg.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -165,6 +171,7 @@
   {
     "id": "uber",
     "name": "Uber",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=uber.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -192,6 +199,7 @@
   {
     "id": "tiktok",
     "name": "TikTok",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tiktok.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -219,6 +227,7 @@
   {
     "id": "oracle",
     "name": "Oracle",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=oracle.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -246,6 +255,7 @@
   {
     "id": "goldman-sachs",
     "name": "Goldman Sachs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=goldmansachs.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -273,6 +283,7 @@
   {
     "id": "tcs",
     "name": "tcs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tcs.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -300,6 +311,7 @@
   {
     "id": "salesforce",
     "name": "Salesforce",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=salesforce.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -327,6 +339,7 @@
   {
     "id": "zoho",
     "name": "Zoho",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zoho.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -354,6 +367,7 @@
   {
     "id": "adobe",
     "name": "Adobe",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=adobe.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -381,6 +395,7 @@
   {
     "id": "visa",
     "name": "Visa",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=visa.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -408,6 +423,7 @@
   {
     "id": "walmart-labs",
     "name": "Walmart Labs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=walmart-labs.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -435,6 +451,7 @@
   {
     "id": "accenture",
     "name": "Accenture",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=accenture.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -462,6 +479,7 @@
   {
     "id": "nvidia",
     "name": "Nvidia",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nvidia.com&sz=128",
     "categories": [
       "Big Tech",
       "AI & Gaming"
@@ -490,6 +508,7 @@
   {
     "id": "yandex",
     "name": "Yandex",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=yandex.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -517,6 +536,7 @@
   {
     "id": "de-shaw",
     "name": "DE Shaw",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=deshaw.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -544,6 +564,7 @@
   {
     "id": "flipkart",
     "name": "Flipkart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=flipkart.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -572,6 +593,7 @@
   {
     "id": "paypal",
     "name": "PayPal",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=paypal.com&sz=128",
     "categories": [
       "Big Tech",
       "Fintech & Payments"
@@ -600,6 +622,7 @@
   {
     "id": "citadel",
     "name": "Citadel",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=citadel.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -627,6 +650,7 @@
   {
     "id": "ibm",
     "name": "IBM",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ibm.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -654,6 +678,7 @@
   {
     "id": "infosys",
     "name": "Infosys",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=infosys.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -681,6 +706,7 @@
   {
     "id": "linkedin",
     "name": "LinkedIn",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=linkedin.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -708,6 +734,7 @@
   {
     "id": "microsoft",
     "name": "Microsoft",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=microsoft.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -735,6 +762,7 @@
   {
     "id": "snowflake",
     "name": "Snowflake",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=snowflake.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -762,6 +790,7 @@
   {
     "id": "phonepe",
     "name": "PhonePe",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=phonepe.com&sz=128",
     "categories": [
       "Fintech & Payments",
       "Indian Tech & Global Services"
@@ -790,6 +819,7 @@
   {
     "id": "cisco",
     "name": "Cisco",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cisco.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -817,6 +847,7 @@
   {
     "id": "snap",
     "name": "Snap",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=snapchat.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -844,6 +875,7 @@
   {
     "id": "j-p-morgan",
     "name": "J.P. Morgan",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=jpmorgan.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -871,6 +903,7 @@
   {
     "id": "doordash",
     "name": "DoorDash",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=doordash.com&sz=128",
     "categories": [
       "Big Tech",
       "E-Commerce & Food Tech"
@@ -899,6 +932,7 @@
   {
     "id": "intuit",
     "name": "Intuit",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=intuit.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -926,6 +960,7 @@
   {
     "id": "servicenow",
     "name": "ServiceNow",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=servicenow.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -953,6 +988,7 @@
   {
     "id": "nutanix",
     "name": "Nutanix",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nutanix.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -980,6 +1016,7 @@
   {
     "id": "samsung",
     "name": "Samsung",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=samsung.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1007,6 +1044,7 @@
   {
     "id": "bytedance",
     "name": "ByteDance",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bytedance.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1034,6 +1072,7 @@
   {
     "id": "expedia",
     "name": "Expedia",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=expediagroup.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1061,6 +1100,7 @@
   {
     "id": "airbnb",
     "name": "Airbnb",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=airbnb.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1088,6 +1128,7 @@
   {
     "id": "atlassian",
     "name": "Atlassian",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=atlassian.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1115,6 +1156,7 @@
   {
     "id": "ebay",
     "name": "eBay",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ebay.com&sz=128",
     "categories": [
       "Big Tech",
       "E-Commerce & Food Tech"
@@ -1143,6 +1185,7 @@
   {
     "id": "qualcomm",
     "name": "Qualcomm",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=qualcomm.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1170,6 +1213,7 @@
   {
     "id": "morgan-stanley",
     "name": "Morgan Stanley",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=morganstanley.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -1197,6 +1241,7 @@
   {
     "id": "roblox",
     "name": "Roblox",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=roblox.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -1224,6 +1269,7 @@
   {
     "id": "anduril",
     "name": "Anduril",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=anduril.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1251,6 +1297,7 @@
   {
     "id": "wix",
     "name": "Wix",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wix.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1278,6 +1325,7 @@
   {
     "id": "x",
     "name": "X",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=x.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1305,6 +1353,7 @@
   {
     "id": "coupang",
     "name": "Coupang",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=coupang.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -1332,6 +1381,7 @@
   {
     "id": "pinterest",
     "name": "Pinterest",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pinterest.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1359,6 +1409,7 @@
   {
     "id": "capital-one",
     "name": "Capital One",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=capital-one.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -1386,6 +1437,7 @@
   {
     "id": "epam-systems",
     "name": "EPAM Systems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=epam-systems.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1413,6 +1465,7 @@
   {
     "id": "palo-alto-networks",
     "name": "Palo Alto Networks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=palo-alto-networks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1440,6 +1493,7 @@
   {
     "id": "agoda",
     "name": "Agoda",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=agoda.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1467,6 +1521,7 @@
   {
     "id": "deloitte",
     "name": "Deloitte",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=deloitte.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1494,6 +1549,7 @@
   {
     "id": "sap",
     "name": "SAP",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sap.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1521,6 +1577,7 @@
   {
     "id": "tesla",
     "name": "Tesla",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tesla.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1548,6 +1605,7 @@
   {
     "id": "arista-networks",
     "name": "Arista Networks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=arista-networks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1575,6 +1633,7 @@
   {
     "id": "media-net",
     "name": "Media.net",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=media-net.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1602,6 +1661,7 @@
   {
     "id": "sprinklr",
     "name": "Sprinklr",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sprinklr.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1629,6 +1689,7 @@
   {
     "id": "turing",
     "name": "Turing",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=turing.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1656,6 +1717,7 @@
   {
     "id": "docusign",
     "name": "Docusign",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=docusign.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1683,6 +1745,7 @@
   {
     "id": "swiggy",
     "name": "Swiggy",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=swiggy.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -1711,6 +1774,7 @@
   {
     "id": "josh-technology",
     "name": "josh technology",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=josh-technology.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1738,6 +1802,7 @@
   {
     "id": "rubrik",
     "name": "Rubrik",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rubrik.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1765,6 +1830,7 @@
   {
     "id": "yahoo",
     "name": "Yahoo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=yahoo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1792,6 +1858,7 @@
   {
     "id": "autodesk",
     "name": "Autodesk",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=autodesk.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1819,6 +1886,7 @@
   {
     "id": "databricks",
     "name": "Databricks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=databricks.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -1846,6 +1914,7 @@
   {
     "id": "grammarly",
     "name": "Grammarly",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=grammarly.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1873,6 +1942,7 @@
   {
     "id": "zeta",
     "name": "Zeta",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zeta.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1900,6 +1970,7 @@
   {
     "id": "cognizant",
     "name": "Cognizant",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cognizant.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -1927,6 +1998,7 @@
   {
     "id": "makemytrip",
     "name": "MakeMyTrip",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=makemytrip.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -1955,6 +2027,7 @@
   {
     "id": "mathworks",
     "name": "MathWorks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mathworks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -1982,6 +2055,7 @@
   {
     "id": "paytm",
     "name": "Paytm",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=paytm.com&sz=128",
     "categories": [
       "Fintech & Payments",
       "Indian Tech & Global Services"
@@ -2010,6 +2084,7 @@
   {
     "id": "squarepoint-capital",
     "name": "Squarepoint Capital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=squarepoint-capital.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -2037,6 +2112,7 @@
   {
     "id": "yelp",
     "name": "Yelp",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=yelp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2064,6 +2140,7 @@
   {
     "id": "zomato",
     "name": "Zomato",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zomato.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -2092,6 +2169,7 @@
   {
     "id": "lyft",
     "name": "Lyft",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lyft.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -2119,6 +2197,7 @@
   {
     "id": "capgemini",
     "name": "Capgemini",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=capgemini.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2146,6 +2225,7 @@
   {
     "id": "intel",
     "name": "Intel",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=intel.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -2173,6 +2253,7 @@
   {
     "id": "siemens",
     "name": "Siemens",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=siemens.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2200,6 +2281,7 @@
   {
     "id": "waymo",
     "name": "Waymo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=waymo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2227,6 +2309,7 @@
   {
     "id": "mongodb",
     "name": "MongoDB",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mongodb.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2254,6 +2337,7 @@
   {
     "id": "ola-cabs",
     "name": "Ola Cabs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=olacabs.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -2281,6 +2365,7 @@
   {
     "id": "wells-fargo",
     "name": "Wells Fargo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wells-fargo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2308,6 +2393,7 @@
   {
     "id": "zepto",
     "name": "Zepto",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zeptonow.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -2336,6 +2422,7 @@
   {
     "id": "american-express",
     "name": "American Express",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=american-express.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -2363,6 +2450,7 @@
   {
     "id": "hashedin",
     "name": "HashedIn",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hashedin.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2390,6 +2478,7 @@
   {
     "id": "rippling",
     "name": "Rippling",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rippling.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2417,6 +2506,7 @@
   {
     "id": "tekion",
     "name": "Tekion",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tekion.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2444,6 +2534,7 @@
   {
     "id": "dropbox",
     "name": "Dropbox",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dropbox.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -2471,6 +2562,7 @@
   {
     "id": "meesho",
     "name": "Meesho",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=meesho.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -2499,6 +2591,7 @@
   {
     "id": "deutsche-bank",
     "name": "Deutsche Bank",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=db.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -2526,6 +2619,7 @@
   {
     "id": "zenefits",
     "name": "Zenefits",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zenefits.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2553,6 +2647,7 @@
   {
     "id": "myntra",
     "name": "Myntra",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=myntra.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2580,6 +2675,7 @@
   {
     "id": "okta",
     "name": "Okta",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=okta.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2607,6 +2703,7 @@
   {
     "id": "wayfair",
     "name": "Wayfair",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wayfair.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -2634,6 +2731,7 @@
   {
     "id": "accolite",
     "name": "Accolite",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=accolite.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2661,6 +2759,7 @@
   {
     "id": "quora",
     "name": "Quora",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=quora.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2688,6 +2787,7 @@
   {
     "id": "roku",
     "name": "Roku",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=roku.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2715,6 +2815,7 @@
   {
     "id": "two-sigma",
     "name": "Two Sigma",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=twosigma.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -2742,6 +2843,7 @@
   {
     "id": "verkada",
     "name": "Verkada",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=verkada.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2769,6 +2871,7 @@
   {
     "id": "geico",
     "name": "Geico",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=geico.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2796,6 +2899,7 @@
   {
     "id": "tinkoff",
     "name": "Tinkoff",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tinkoff.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2823,6 +2927,7 @@
   {
     "id": "wipro",
     "name": "Wipro",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wipro.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -2850,6 +2955,7 @@
   {
     "id": "amd",
     "name": "AMD",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=amd.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2877,6 +2983,7 @@
   {
     "id": "bny-mellon",
     "name": "BNY Mellon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bny-mellon.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -2904,6 +3011,7 @@
   {
     "id": "ixl",
     "name": "IXL",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ixl.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2931,6 +3039,7 @@
   {
     "id": "openai",
     "name": "OpenAI",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=openai.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -2958,6 +3067,7 @@
   {
     "id": "zopsmart",
     "name": "Zopsmart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zopsmart.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -2985,6 +3095,7 @@
   {
     "id": "akuna-capital",
     "name": "Akuna Capital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=akunacapital.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -3012,6 +3123,7 @@
   {
     "id": "barclays",
     "name": "Barclays",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=barclays.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -3039,6 +3151,7 @@
   {
     "id": "hcl",
     "name": "HCL",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hcltech.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -3066,6 +3179,7 @@
   {
     "id": "mitsogo",
     "name": "Mitsogo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mitsogo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3093,6 +3207,7 @@
   {
     "id": "bitgo",
     "name": "BitGo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bitgo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3120,6 +3235,7 @@
   {
     "id": "datadog",
     "name": "Datadog",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=datadog.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3147,6 +3263,7 @@
   {
     "id": "epic-systems",
     "name": "Epic Systems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=epic.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -3174,6 +3291,7 @@
   {
     "id": "huawei",
     "name": "Huawei",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=huawei.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3201,6 +3319,7 @@
   {
     "id": "instacart",
     "name": "Instacart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=instacart.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -3228,6 +3347,7 @@
   {
     "id": "karat",
     "name": "Karat",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=karat.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3255,6 +3375,7 @@
   {
     "id": "moloco",
     "name": "Moloco",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=moloco.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3282,6 +3403,7 @@
   {
     "id": "pocket-gems",
     "name": "Pocket Gems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pocket-gems.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3309,6 +3431,7 @@
   {
     "id": "robinhood",
     "name": "Robinhood",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=robinhood.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -3336,6 +3459,7 @@
   {
     "id": "sofi",
     "name": "SoFi",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sofi.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3363,6 +3487,7 @@
   {
     "id": "verily",
     "name": "Verily",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=verily.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3390,6 +3515,7 @@
   {
     "id": "zscaler",
     "name": "ZScaler",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zscaler.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3417,6 +3543,7 @@
   {
     "id": "arcesium",
     "name": "Arcesium",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=arcesium.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -3444,6 +3571,7 @@
   {
     "id": "aurora",
     "name": "Aurora",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=aurora.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3471,6 +3599,7 @@
   {
     "id": "blackrock",
     "name": "BlackRock",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=blackrock.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3498,6 +3627,7 @@
   {
     "id": "booking-com",
     "name": "Booking.com",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=booking-com.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3525,6 +3655,7 @@
   {
     "id": "grab",
     "name": "Grab",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=grab.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -3552,6 +3683,7 @@
   {
     "id": "nike",
     "name": "Nike",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nike.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3579,6 +3711,7 @@
   {
     "id": "nuro",
     "name": "Nuro",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nuro.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3606,6 +3739,7 @@
   {
     "id": "sigmoid",
     "name": "Sigmoid",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sigmoid.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3633,6 +3767,7 @@
   {
     "id": "spotify",
     "name": "Spotify",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=spotify.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -3660,6 +3795,7 @@
   {
     "id": "uipath",
     "name": "UiPath",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=uipath.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3687,6 +3823,7 @@
   {
     "id": "dream11",
     "name": "Dream11",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dream11.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -3714,6 +3851,7 @@
   {
     "id": "splunk",
     "name": "Splunk",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=splunk.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3741,6 +3879,7 @@
   {
     "id": "vk",
     "name": "VK",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=vk.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3768,6 +3907,7 @@
   {
     "id": "whatnot",
     "name": "Whatnot",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=whatnot.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3795,6 +3935,7 @@
   {
     "id": "coinbase",
     "name": "Coinbase",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=coinbase.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -3822,6 +3963,7 @@
   {
     "id": "confluent",
     "name": "Confluent",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=confluent.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3849,6 +3991,7 @@
   {
     "id": "dp-world",
     "name": "DP world",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dp-world.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3876,6 +4019,7 @@
   {
     "id": "mastercard",
     "name": "Mastercard",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mastercard.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -3903,6 +4047,7 @@
   {
     "id": "razorpay",
     "name": "razorpay",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=razorpay.com&sz=128",
     "categories": [
       "Fintech & Payments",
       "Indian Tech & Global Services"
@@ -3931,6 +4076,7 @@
   {
     "id": "akamai",
     "name": "Akamai",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=akamai.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3958,6 +4104,7 @@
   {
     "id": "applied-intuition",
     "name": "Applied Intuition",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=applied-intuition.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -3985,6 +4132,7 @@
   {
     "id": "baidu",
     "name": "Baidu",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=baidu.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4012,6 +4160,7 @@
   {
     "id": "commvault",
     "name": "Commvault",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=commvault.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4039,6 +4188,7 @@
   {
     "id": "consultadd",
     "name": "ConsultAdd",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=consultadd.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4066,6 +4216,7 @@
   {
     "id": "coursera",
     "name": "Coursera",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=coursera.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4093,6 +4244,7 @@
   {
     "id": "crowdstrike",
     "name": "CrowdStrike",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=crowdstrike.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4120,6 +4272,7 @@
   {
     "id": "dell",
     "name": "Dell",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dell.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4147,6 +4300,7 @@
   {
     "id": "general-motors",
     "name": "General Motors",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=general-motors.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4174,6 +4328,7 @@
   {
     "id": "jane-street",
     "name": "Jane Street",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=janestreet.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -4201,6 +4356,7 @@
   {
     "id": "juspay",
     "name": "Juspay",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=juspay.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4228,6 +4384,7 @@
   {
     "id": "ozon",
     "name": "Ozon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ozon.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4255,6 +4412,7 @@
   {
     "id": "stripe",
     "name": "Stripe",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=stripe.com&sz=128",
     "categories": [
       "Big Tech",
       "Fintech & Payments"
@@ -4283,6 +4441,7 @@
   {
     "id": "affirm",
     "name": "Affirm",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=affirm.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -4310,6 +4469,7 @@
   {
     "id": "cloudflare",
     "name": "Cloudflare",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cloudflare.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -4337,6 +4497,7 @@
   {
     "id": "flexport",
     "name": "Flexport",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=flexport.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4364,6 +4525,7 @@
   {
     "id": "hubspot",
     "name": "Hubspot",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hubspot.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -4391,6 +4553,7 @@
   {
     "id": "netapp",
     "name": "NetApp",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=netapp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4418,6 +4581,7 @@
   {
     "id": "revolut",
     "name": "Revolut",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=revolut.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -4445,6 +4609,7 @@
   {
     "id": "sig",
     "name": "SIG",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sig.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -4472,6 +4637,7 @@
   {
     "id": "ukg",
     "name": "UKG",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ukg.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4499,6 +4665,7 @@
   {
     "id": "weride",
     "name": "WeRide",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=weride.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4526,6 +4693,7 @@
   {
     "id": "avito",
     "name": "Avito",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=avito.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4553,6 +4721,7 @@
   {
     "id": "axon",
     "name": "Axon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=axon.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4580,6 +4749,7 @@
   {
     "id": "disney",
     "name": "Disney",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=disney.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4607,6 +4777,7 @@
   {
     "id": "freshworks",
     "name": "FreshWorks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=freshworks.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -4634,6 +4805,7 @@
   {
     "id": "hudson-river-trading",
     "name": "Hudson River Trading",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hudson-river-trading.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -4661,6 +4833,7 @@
   {
     "id": "microstrategy",
     "name": "Microstrategy",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=microstrategy.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4688,6 +4861,7 @@
   {
     "id": "persistent-systems",
     "name": "persistent systems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=persistent-systems.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4715,6 +4889,7 @@
   {
     "id": "pornhub",
     "name": "PornHub",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pornhub.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4742,6 +4917,7 @@
   {
     "id": "rivian",
     "name": "Rivian",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rivian.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4769,6 +4945,7 @@
   {
     "id": "twilio",
     "name": "Twilio",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=twilio.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -4796,6 +4973,7 @@
   {
     "id": "vmware",
     "name": "VMware",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=vmware.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -4823,6 +5001,7 @@
   {
     "id": "warnermedia",
     "name": "Warnermedia",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=warnermedia.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4850,6 +5029,7 @@
   {
     "id": "zs-associates",
     "name": "ZS Associates",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zs-associates.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4877,6 +5057,7 @@
   {
     "id": "cadence",
     "name": "Cadence",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cadence.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4904,6 +5085,7 @@
   {
     "id": "criteo",
     "name": "Criteo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=criteo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4931,6 +5113,7 @@
   {
     "id": "directi",
     "name": "Directi",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=directi.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -4958,6 +5141,7 @@
   {
     "id": "imc",
     "name": "IMC",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=imc.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -4985,6 +5169,7 @@
   {
     "id": "kla",
     "name": "KLA",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=kla.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5012,6 +5197,7 @@
   {
     "id": "lucid",
     "name": "Lucid",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lucid.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5039,6 +5225,7 @@
   {
     "id": "nagarro",
     "name": "Nagarro",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nagarro.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5066,6 +5253,7 @@
   {
     "id": "netskope",
     "name": "Netskope",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=netskope.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5093,6 +5281,7 @@
   {
     "id": "nokia",
     "name": "Nokia",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nokia.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5120,6 +5309,7 @@
   {
     "id": "oyo",
     "name": "oyo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=oyo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5147,6 +5337,7 @@
   {
     "id": "point72",
     "name": "Point72",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=point72.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -5174,6 +5365,7 @@
   {
     "id": "pure-storage",
     "name": "Pure Storage",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pure-storage.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5201,6 +5393,7 @@
   {
     "id": "ripple",
     "name": "Ripple",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ripple.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5228,6 +5421,7 @@
   {
     "id": "shopee",
     "name": "Shopee",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=shopee.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5255,6 +5449,7 @@
   {
     "id": "airtel",
     "name": "Airtel",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=airtel.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -5282,6 +5477,7 @@
   {
     "id": "box",
     "name": "Box",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=box.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5309,6 +5505,7 @@
   {
     "id": "citrix",
     "name": "Citrix",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=citrix.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5336,6 +5533,7 @@
   {
     "id": "dunzo",
     "name": "Dunzo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dunzo.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -5363,6 +5561,7 @@
   {
     "id": "graviton",
     "name": "Graviton",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=graviton.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5390,6 +5589,7 @@
   {
     "id": "indeed",
     "name": "Indeed",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=indeed.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5417,6 +5617,7 @@
   {
     "id": "info-edge",
     "name": "Info Edge",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=info-edge.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5444,6 +5645,7 @@
   {
     "id": "jio",
     "name": "jio",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=jio.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -5471,6 +5673,7 @@
   {
     "id": "millennium",
     "name": "Millennium",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mlp.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -5498,6 +5701,7 @@
   {
     "id": "optiver",
     "name": "Optiver",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=optiver.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -5525,6 +5729,7 @@
   {
     "id": "rakuten",
     "name": "Rakuten",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rakuten.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5552,6 +5757,7 @@
   {
     "id": "target",
     "name": "Target",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=target.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5579,6 +5785,7 @@
   {
     "id": "trilogy",
     "name": "Trilogy",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=trilogy.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5606,6 +5813,7 @@
   {
     "id": "twitch",
     "name": "Twitch",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=twitch.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5633,6 +5841,7 @@
   {
     "id": "urban-company",
     "name": "Urban Company",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=urbancompany.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -5660,6 +5869,7 @@
   {
     "id": "vimeo",
     "name": "Vimeo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=vimeo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5687,6 +5897,7 @@
   {
     "id": "virtusa",
     "name": "Virtusa",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=virtusa.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5714,6 +5925,7 @@
   {
     "id": "attentive",
     "name": "Attentive",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=attentive.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5741,6 +5953,7 @@
   {
     "id": "audible",
     "name": "Audible",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=audible.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5768,6 +5981,7 @@
   {
     "id": "chewy",
     "name": "Chewy",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=chewy.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -5795,6 +6009,7 @@
   {
     "id": "compass",
     "name": "Compass",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=compass.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5822,6 +6037,7 @@
   {
     "id": "darwinbox",
     "name": "Darwinbox",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=darwinbox.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5849,6 +6065,7 @@
   {
     "id": "deliveroo",
     "name": "Deliveroo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=deliveroo.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -5876,6 +6093,7 @@
   {
     "id": "faire",
     "name": "Faire",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=faire.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5903,6 +6121,7 @@
   {
     "id": "hsbc",
     "name": "HSBC",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hsbc.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -5930,6 +6149,7 @@
   {
     "id": "inmobi",
     "name": "InMobi",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=inmobi.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -5957,6 +6177,7 @@
   {
     "id": "jump-trading",
     "name": "Jump Trading",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=jump-trading.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -5984,6 +6205,7 @@
   {
     "id": "liveramp",
     "name": "LiveRamp",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=liveramp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6011,6 +6233,7 @@
   {
     "id": "moveworks",
     "name": "Moveworks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=moveworks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6038,6 +6261,7 @@
   {
     "id": "nielsen",
     "name": "Nielsen",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nielsen.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6065,6 +6289,7 @@
   {
     "id": "opentext",
     "name": "opentext",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=opentext.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6092,6 +6317,7 @@
   {
     "id": "optum",
     "name": "Optum",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=optum.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6119,6 +6345,7 @@
   {
     "id": "paypay",
     "name": "PayPay",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=paypay.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6146,6 +6373,7 @@
   {
     "id": "rokt",
     "name": "Rokt",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rokt.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6173,6 +6401,7 @@
   {
     "id": "shopify",
     "name": "Shopify",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=shopify.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -6200,6 +6429,7 @@
   {
     "id": "tencent",
     "name": "Tencent",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tencent.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6227,6 +6457,7 @@
   {
     "id": "texas-instruments",
     "name": "Texas Instruments",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=texas-instruments.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6254,6 +6485,7 @@
   {
     "id": "the-trade-desk",
     "name": "The Trade Desk",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=the-trade-desk.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6281,6 +6513,7 @@
   {
     "id": "tripadvisor",
     "name": "Tripadvisor",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tripadvisor.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6308,6 +6541,7 @@
   {
     "id": "upstart",
     "name": "Upstart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=upstart.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6335,6 +6569,7 @@
   {
     "id": "workday",
     "name": "Workday",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=workday.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -6362,6 +6597,7 @@
   {
     "id": "zoox",
     "name": "Zoox",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zoox.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6389,6 +6625,7 @@
   {
     "id": "alibaba",
     "name": "Alibaba",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=alibaba.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6416,6 +6653,7 @@
   {
     "id": "amdocs",
     "name": "Amdocs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=amdocs.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6443,6 +6681,7 @@
   {
     "id": "aon",
     "name": "Aon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=aon.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6470,6 +6709,7 @@
   {
     "id": "athenahealth",
     "name": "athenahealth",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=athenahealth.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6497,6 +6737,7 @@
   {
     "id": "blinkit",
     "name": "blinkit",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=blinkit.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech",
       "Indian Tech & Global Services"
@@ -6525,6 +6766,7 @@
   {
     "id": "bolt",
     "name": "Bolt",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bolt.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6552,6 +6794,7 @@
   {
     "id": "cloudera",
     "name": "Cloudera",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cloudera.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6579,6 +6822,7 @@
   {
     "id": "delhivery",
     "name": "Delhivery",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=delhivery.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -6606,6 +6850,7 @@
   {
     "id": "duolingo",
     "name": "Duolingo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=duolingo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6633,6 +6878,7 @@
   {
     "id": "earnin",
     "name": "EarnIn",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=earnin.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6660,6 +6906,7 @@
   {
     "id": "fidelity",
     "name": "Fidelity",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fidelity.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6687,6 +6934,7 @@
   {
     "id": "garmin",
     "name": "Garmin",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=garmin.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6714,6 +6962,7 @@
   {
     "id": "godaddy",
     "name": "GoDaddy",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=godaddy.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -6741,6 +6990,7 @@
   {
     "id": "gojek",
     "name": "Gojek",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=gojek.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -6768,6 +7018,7 @@
   {
     "id": "groww",
     "name": "Groww",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=groww.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -6795,6 +7046,7 @@
   {
     "id": "gsn-games",
     "name": "GSN Games",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=gsn-games.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6818,6 +7070,7 @@
   {
     "id": "guidewire",
     "name": "Guidewire",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=guidewire.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6845,6 +7098,7 @@
   {
     "id": "gusto",
     "name": "Gusto",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=gusto.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6872,6 +7126,7 @@
   {
     "id": "hulu",
     "name": "Hulu",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hulu.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6899,6 +7154,7 @@
   {
     "id": "maq-software",
     "name": "MAQ Software",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=maq-software.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6926,6 +7182,7 @@
   {
     "id": "mercari",
     "name": "Mercari",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mercari.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6953,6 +7210,7 @@
   {
     "id": "publicis-sapient",
     "name": "Publicis Sapient",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=publicis-sapient.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -6980,6 +7238,7 @@
   {
     "id": "qualtrics",
     "name": "Qualtrics",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=qualtrics.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7007,6 +7266,7 @@
   {
     "id": "reddit",
     "name": "Reddit",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=reddit.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7034,6 +7294,7 @@
   {
     "id": "remitly",
     "name": "Remitly",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=remitly.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7061,6 +7322,7 @@
   {
     "id": "riot-games",
     "name": "Riot Games",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=riot-games.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -7088,6 +7350,7 @@
   {
     "id": "samsara",
     "name": "Samsara",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=samsara.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7115,6 +7378,7 @@
   {
     "id": "sony",
     "name": "Sony",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sony.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7142,6 +7406,7 @@
   {
     "id": "squarespace",
     "name": "Squarespace",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=squarespace.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7169,6 +7434,7 @@
   {
     "id": "thoughtspot",
     "name": "thoughtspot",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=thoughtspot.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7196,6 +7462,7 @@
   {
     "id": "thoughtworks",
     "name": "ThoughtWorks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=thoughtworks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7223,6 +7490,7 @@
   {
     "id": "toast",
     "name": "Toast",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=toast.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7250,6 +7518,7 @@
   {
     "id": "virtu-financial",
     "name": "Virtu Financial",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=virtu-financial.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -7277,6 +7546,7 @@
   {
     "id": "wise",
     "name": "Wise",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wise.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -7304,6 +7574,7 @@
   {
     "id": "wish",
     "name": "Wish",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wish.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7331,6 +7602,7 @@
   {
     "id": "acko",
     "name": "Acko",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=acko.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7358,6 +7630,7 @@
   {
     "id": "airbus-se",
     "name": "Airbus SE",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=airbus-se.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7383,6 +7656,7 @@
   {
     "id": "altimetrik",
     "name": "Altimetrik",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=altimetrik.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7410,6 +7684,7 @@
   {
     "id": "aqr-capital-management",
     "name": "AQR Capital Management",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=aqr-capital-management.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7437,6 +7712,7 @@
   {
     "id": "asana",
     "name": "Asana",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=asana.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7464,6 +7740,7 @@
   {
     "id": "cleartrip",
     "name": "Cleartrip",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cleartrip.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -7491,6 +7768,7 @@
   {
     "id": "comcast",
     "name": "Comcast",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=comcast.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7518,6 +7796,7 @@
   {
     "id": "factset",
     "name": "FactSet",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=factset.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7545,6 +7824,7 @@
   {
     "id": "fortinet",
     "name": "Fortinet",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fortinet.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7572,6 +7852,7 @@
   {
     "id": "gameskraft",
     "name": "Gameskraft",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=gameskraft.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -7599,6 +7880,7 @@
   {
     "id": "honeywell",
     "name": "Honeywell",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=honeywell.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7626,6 +7908,7 @@
   {
     "id": "hp",
     "name": "HP",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7653,6 +7936,7 @@
   {
     "id": "hpe",
     "name": "HPE",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hpe.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7680,6 +7964,7 @@
   {
     "id": "liftoff",
     "name": "Liftoff",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=liftoff.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7707,6 +7992,7 @@
   {
     "id": "line",
     "name": "LINE",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=line.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7734,6 +8020,7 @@
   {
     "id": "lowe-s",
     "name": "Lowe's",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lowe-s.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7761,6 +8048,7 @@
   {
     "id": "lti",
     "name": "LTI",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lti.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7788,6 +8076,7 @@
   {
     "id": "mckinsey",
     "name": "McKinsey",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mckinsey.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7815,6 +8104,7 @@
   {
     "id": "mindtickle",
     "name": "Mindtickle",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mindtickle.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7842,6 +8132,7 @@
   {
     "id": "nordstrom",
     "name": "Nordstrom",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nordstrom.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7869,6 +8160,7 @@
   {
     "id": "nykaa",
     "name": "Nykaa",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nykaa.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -7896,6 +8188,7 @@
   {
     "id": "otter-ai",
     "name": "Otter.ai",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=otter-ai.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7923,6 +8216,7 @@
   {
     "id": "patreon",
     "name": "Patreon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=patreon.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7950,6 +8244,7 @@
   {
     "id": "pony-ai",
     "name": "Pony.ai",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pony-ai.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -7977,6 +8272,7 @@
   {
     "id": "poshmark",
     "name": "Poshmark",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=poshmark.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8004,6 +8300,7 @@
   {
     "id": "pwc",
     "name": "Pwc",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pwc.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8031,6 +8328,7 @@
   {
     "id": "trexquant",
     "name": "Trexquant",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=trexquant.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -8058,6 +8356,7 @@
   {
     "id": "tusimple",
     "name": "TuSimple",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tusimple.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8085,6 +8384,7 @@
   {
     "id": "ubs",
     "name": "UBS",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ubs.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8112,6 +8412,7 @@
   {
     "id": "valve",
     "name": "Valve",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=valve.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8139,6 +8440,7 @@
   {
     "id": "works-applications",
     "name": "Works Applications",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=works-applications.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8166,6 +8468,7 @@
   {
     "id": "worldquant",
     "name": "WorldQuant",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=worldquant.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -8193,6 +8496,7 @@
   {
     "id": "ziprecruiter",
     "name": "ZipRecruiter",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ziprecruiter.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8220,6 +8524,7 @@
   {
     "id": "zoom",
     "name": "Zoom",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zoom.us&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -8247,6 +8552,7 @@
   {
     "id": "activision",
     "name": "Activision",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=activision.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -8274,6 +8580,7 @@
   {
     "id": "apollo-io",
     "name": "Apollo.io",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=apollo-io.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8301,6 +8608,7 @@
   {
     "id": "appfolio",
     "name": "AppFolio",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=appfolio.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8328,6 +8636,7 @@
   {
     "id": "canonical",
     "name": "Canonical",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=canonical.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8355,6 +8664,7 @@
   {
     "id": "careem",
     "name": "Careem",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=careem.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8382,6 +8692,7 @@
   {
     "id": "cars24",
     "name": "CARS24",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cars24.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8409,6 +8720,7 @@
   {
     "id": "carwale",
     "name": "carwale",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=carwale.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8436,6 +8748,7 @@
   {
     "id": "cashfree",
     "name": "Cashfree",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cashfree.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -8463,6 +8776,7 @@
   {
     "id": "ciena",
     "name": "ciena",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ciena.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8489,6 +8803,7 @@
   {
     "id": "citigroup",
     "name": "Citigroup",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=citigroup.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8516,6 +8831,7 @@
   {
     "id": "clari",
     "name": "Clari",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=clari.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8543,6 +8859,7 @@
   {
     "id": "cme-group",
     "name": "CME Group",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cme-group.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8570,6 +8887,7 @@
   {
     "id": "cohesity",
     "name": "Cohesity",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cohesity.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8597,6 +8915,7 @@
   {
     "id": "credit-karma",
     "name": "Credit Karma",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=credit-karma.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8624,6 +8943,7 @@
   {
     "id": "deltax",
     "name": "DeltaX",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=deltax.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8651,6 +8971,7 @@
   {
     "id": "devrev",
     "name": "DevRev",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=devrev.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8678,6 +8999,7 @@
   {
     "id": "drw",
     "name": "DRW",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=drw.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -8704,6 +9026,7 @@
   {
     "id": "fourkites",
     "name": "fourkites",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fourkites.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8731,6 +9054,7 @@
   {
     "id": "freecharge",
     "name": "Freecharge",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=freecharge.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8758,6 +9082,7 @@
   {
     "id": "ge-digital",
     "name": "GE Digital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ge-digital.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8785,6 +9110,7 @@
   {
     "id": "ge-healthcare",
     "name": "GE Healthcare",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ge-healthcare.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8812,6 +9138,7 @@
   {
     "id": "hilabs",
     "name": "HiLabs",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hilabs.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8839,6 +9166,7 @@
   {
     "id": "hotstar",
     "name": "Hotstar",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hotstar.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8866,6 +9194,7 @@
   {
     "id": "informatica",
     "name": "Informatica",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=informatica.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8893,6 +9222,7 @@
   {
     "id": "instabase",
     "name": "instabase",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=instabase.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8920,6 +9250,7 @@
   {
     "id": "juniper-networks",
     "name": "Juniper Networks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=juniper-networks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8947,6 +9278,7 @@
   {
     "id": "mindtree",
     "name": "MindTree",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mindtree.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -8974,6 +9306,7 @@
   {
     "id": "miro",
     "name": "Miro",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=miro.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9001,6 +9334,7 @@
   {
     "id": "navan",
     "name": "Navan",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=navan.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9028,6 +9362,7 @@
   {
     "id": "navi",
     "name": "Navi",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=navi.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9055,6 +9390,7 @@
   {
     "id": "ncr",
     "name": "NCR",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ncr.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9082,6 +9418,7 @@
   {
     "id": "nextdoor",
     "name": "Nextdoor",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=nextdoor.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9109,6 +9446,7 @@
   {
     "id": "niantic",
     "name": "Niantic",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=niantic.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9136,6 +9474,7 @@
   {
     "id": "peloton",
     "name": "Peloton",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=peloton.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9163,6 +9502,7 @@
   {
     "id": "postmates",
     "name": "Postmates",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=postmates.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9190,6 +9530,7 @@
   {
     "id": "pubmatic",
     "name": "PubMatic",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=pubmatic.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9217,6 +9558,7 @@
   {
     "id": "redbus",
     "name": "redbus",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=redbus.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9244,6 +9586,7 @@
   {
     "id": "societe-generale",
     "name": "Societe Generale",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=societe-generale.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9271,6 +9614,7 @@
   {
     "id": "soundhound",
     "name": "SoundHound",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=soundhound.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9298,6 +9642,7 @@
   {
     "id": "stackadapt",
     "name": "StackAdapt",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=stackadapt.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9325,6 +9670,7 @@
   {
     "id": "sumo-logic",
     "name": "Sumo Logic",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sumo-logic.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9352,6 +9698,7 @@
   {
     "id": "tech-mahindra",
     "name": "Tech Mahindra",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tech-mahindra.com&sz=128",
     "categories": [
       "Indian Tech & Global Services"
     ],
@@ -9378,6 +9725,7 @@
   {
     "id": "teradata",
     "name": "Teradata",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=teradata.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9405,6 +9753,7 @@
   {
     "id": "thousandeyes",
     "name": "ThousandEyes",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=thousandeyes.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9432,6 +9781,7 @@
   {
     "id": "tiger-analytics",
     "name": "Tiger Analytics",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tiger-analytics.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9457,6 +9807,7 @@
   {
     "id": "tinder",
     "name": "Tinder",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tinder.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9484,6 +9835,7 @@
   {
     "id": "tower-research-capital",
     "name": "Tower Research Capital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tower-research-capital.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -9511,6 +9863,7 @@
   {
     "id": "zalando",
     "name": "Zalando",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zalando.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9537,6 +9890,7 @@
   {
     "id": "amadeus",
     "name": "Amadeus",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=amadeus.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9564,6 +9918,7 @@
   {
     "id": "analytics-quotient",
     "name": "Analytics quotient",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=analytics-quotient.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9587,6 +9942,7 @@
   {
     "id": "appdynamics",
     "name": "AppDynamics",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=appdynamics.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9614,6 +9970,7 @@
   {
     "id": "bank-of-america",
     "name": "Bank of America",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bank-of-america.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9640,6 +9997,7 @@
   {
     "id": "blackstone",
     "name": "BlackStone",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=blackstone.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9665,6 +10023,7 @@
   {
     "id": "bridgewater-associates",
     "name": "Bridgewater Associates",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bridgewater-associates.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9690,6 +10049,7 @@
   {
     "id": "celigo",
     "name": "Celigo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=celigo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9715,6 +10075,7 @@
   {
     "id": "chime",
     "name": "Chime",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=chime.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -9742,6 +10103,7 @@
   {
     "id": "circle",
     "name": "Circle",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=circle.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9769,6 +10131,7 @@
   {
     "id": "coveo",
     "name": "Coveo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=coveo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9796,6 +10159,7 @@
   {
     "id": "cred",
     "name": "CRED",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cred.club&sz=128",
     "categories": [
       "Fintech & Payments",
       "Indian Tech & Global Services"
@@ -9824,6 +10188,7 @@
   {
     "id": "cruise",
     "name": "Cruise",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cruise.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9851,6 +10216,7 @@
   {
     "id": "cvent",
     "name": "CVENT",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cvent.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9878,6 +10244,7 @@
   {
     "id": "dataminr",
     "name": "Dataminr",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dataminr.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9905,6 +10272,7 @@
   {
     "id": "fiverr",
     "name": "Fiverr",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fiverr.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9932,6 +10300,7 @@
   {
     "id": "flexera",
     "name": "Flexera",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=flexera.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9959,6 +10328,7 @@
   {
     "id": "fpt",
     "name": "FPT",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fpt.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -9985,6 +10355,7 @@
   {
     "id": "groupon",
     "name": "Groupon",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=groupon.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10012,6 +10383,7 @@
   {
     "id": "grubhub",
     "name": "Grubhub",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=grubhub.com&sz=128",
     "categories": [
       "E-Commerce & Food Tech"
     ],
@@ -10039,6 +10411,7 @@
   {
     "id": "gsa-capital",
     "name": "GSA Capital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=gsa-capital.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -10066,6 +10439,7 @@
   {
     "id": "hertz",
     "name": "Hertz",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hertz.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10093,6 +10467,7 @@
   {
     "id": "highspot",
     "name": "Highspot",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=highspot.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10120,6 +10495,7 @@
   {
     "id": "hive",
     "name": "Hive",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hive.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10147,6 +10523,7 @@
   {
     "id": "hiver",
     "name": "Hiver",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=hiver.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10173,6 +10550,7 @@
   {
     "id": "houzz",
     "name": "Houzz",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=houzz.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10199,6 +10577,7 @@
   {
     "id": "iit-bombay",
     "name": "IIT Bombay",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=iit-bombay.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10226,6 +10605,7 @@
   {
     "id": "indmoney",
     "name": "INDmoney",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=indmoney.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10253,6 +10633,7 @@
   {
     "id": "ivp",
     "name": "IVP",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ivp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10280,6 +10661,7 @@
   {
     "id": "kakao",
     "name": "Kakao",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=kakao.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10307,6 +10689,7 @@
   {
     "id": "komprise",
     "name": "Komprise",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=komprise.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10333,6 +10716,7 @@
   {
     "id": "larsen-toubro",
     "name": "Larsen & Toubro",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=larsen-toubro.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10357,6 +10741,7 @@
   {
     "id": "lenskart",
     "name": "Lenskart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lenskart.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10384,6 +10769,7 @@
   {
     "id": "licious",
     "name": "Licious",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=licious.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10410,6 +10796,7 @@
   {
     "id": "luxoft",
     "name": "Luxoft",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=luxoft.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10436,6 +10823,7 @@
   {
     "id": "machine-zone",
     "name": "Machine Zone",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=machine-zone.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -10462,6 +10850,7 @@
   {
     "id": "mapbox",
     "name": "Mapbox",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mapbox.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10489,6 +10878,7 @@
   {
     "id": "mixpanel",
     "name": "Mixpanel",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mixpanel.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10516,6 +10906,7 @@
   {
     "id": "national-payments-corporation-of-india",
     "name": "National Payments Corporation of India",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=national-payments-corporation-of-india.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10541,6 +10932,7 @@
   {
     "id": "netease",
     "name": "NetEase",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=netease.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10568,6 +10960,7 @@
   {
     "id": "netsuite",
     "name": "Netsuite",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=netsuite.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10593,6 +10986,7 @@
   {
     "id": "odoo",
     "name": "Odoo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=odoo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10618,6 +11012,7 @@
   {
     "id": "paycom",
     "name": "Paycom",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=paycom.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10643,6 +11038,7 @@
   {
     "id": "payu",
     "name": "PayU",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=payu.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10670,6 +11066,7 @@
   {
     "id": "peak6",
     "name": "peak6",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=peak6.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -10695,6 +11092,7 @@
   {
     "id": "rbc",
     "name": "RBC",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=rbc.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10721,6 +11119,7 @@
   {
     "id": "sentry",
     "name": "Sentry",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sentry.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10748,6 +11147,7 @@
   {
     "id": "sharechat",
     "name": "ShareChat",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=sharechat.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10775,6 +11175,7 @@
   {
     "id": "smartnews",
     "name": "smartnews",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=smartnews.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10802,6 +11203,7 @@
   {
     "id": "snapdeal",
     "name": "Snapdeal",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=snapdeal.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10829,6 +11231,7 @@
   {
     "id": "softwire",
     "name": "Softwire",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=softwire.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10855,6 +11258,7 @@
   {
     "id": "stackline",
     "name": "Stackline",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=stackline.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10882,6 +11286,7 @@
   {
     "id": "tanium",
     "name": "Tanium",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tanium.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10909,6 +11314,7 @@
   {
     "id": "tesco",
     "name": "Tesco",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tesco.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10933,6 +11339,7 @@
   {
     "id": "thomson-reuters",
     "name": "Thomson Reuters",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=thomson-reuters.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10958,6 +11365,7 @@
   {
     "id": "toptal",
     "name": "Toptal",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=toptal.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -10985,6 +11393,7 @@
   {
     "id": "turvo",
     "name": "Turvo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=turvo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11010,6 +11419,7 @@
   {
     "id": "unity",
     "name": "Unity",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=unity.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -11037,6 +11447,7 @@
   {
     "id": "wissen-technology",
     "name": "Wissen Technology",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wissen-technology.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11064,6 +11475,7 @@
   {
     "id": "zendesk",
     "name": "Zendesk",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zendesk.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11088,6 +11500,7 @@
   {
     "id": "zluri",
     "name": "Zluri",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zluri.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11115,6 +11528,7 @@
   {
     "id": "zynga",
     "name": "Zynga",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zynga.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -11142,6 +11556,7 @@
   {
     "id": "airwallex",
     "name": "Airwallex",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=airwallex.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11167,6 +11582,7 @@
   {
     "id": "avalara",
     "name": "Avalara",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=avalara.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11191,6 +11607,7 @@
   {
     "id": "bp",
     "name": "BP",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bp.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11216,6 +11633,7 @@
   {
     "id": "braze",
     "name": "Braze",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=braze.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11242,6 +11660,7 @@
   {
     "id": "ctc",
     "name": "CTC",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ctc.com&sz=128",
     "categories": [
       "Quant & High-Frequency"
     ],
@@ -11267,6 +11686,7 @@
   {
     "id": "curefit",
     "name": "CureFit",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=curefit.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11292,6 +11712,7 @@
   {
     "id": "druva",
     "name": "Druva",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=druva.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11317,6 +11738,7 @@
   {
     "id": "edelweiss-group",
     "name": "Edelweiss Group",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=edelweiss-group.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11342,6 +11764,7 @@
   {
     "id": "ey",
     "name": "EY",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ey.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11366,6 +11789,7 @@
   {
     "id": "fastenal",
     "name": "Fastenal",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=fastenal.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11392,6 +11816,7 @@
   {
     "id": "harness",
     "name": "Harness",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=harness.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11419,6 +11844,7 @@
   {
     "id": "lendingkart-technologies",
     "name": "Lendingkart Technologies",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=lendingkart-technologies.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11443,6 +11869,7 @@
   {
     "id": "mobileye",
     "name": "Mobileye",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mobileye.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11467,6 +11894,7 @@
   {
     "id": "moengage",
     "name": "Moengage",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=moengage.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11492,6 +11920,7 @@
   {
     "id": "msci",
     "name": "MSCI",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=msci.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11518,6 +11947,7 @@
   {
     "id": "national-instruments",
     "name": "National Instruments",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=national-instruments.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11542,6 +11972,7 @@
   {
     "id": "notion",
     "name": "Notion",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=notion.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11567,6 +11998,7 @@
   {
     "id": "okx",
     "name": "OKX",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=okx.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11594,6 +12026,7 @@
   {
     "id": "scale-ai",
     "name": "Scale AI",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=scale.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -11618,6 +12051,7 @@
   {
     "id": "slice",
     "name": "Slice",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=slice.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11643,6 +12077,7 @@
   {
     "id": "soti",
     "name": "SOTI",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=soti.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11667,6 +12102,7 @@
   {
     "id": "synopsys",
     "name": "Synopsys",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=synopsys.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11691,6 +12127,7 @@
   {
     "id": "veeva-systems",
     "name": "Veeva Systems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=veeva-systems.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11714,6 +12151,7 @@
   {
     "id": "veritas",
     "name": "Veritas",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=veritas.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11739,6 +12177,7 @@
   {
     "id": "wealthfront",
     "name": "Wealthfront",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=wealthfront.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11764,6 +12203,7 @@
   {
     "id": "western-digital",
     "name": "Western Digital",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=western-digital.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11788,6 +12228,7 @@
   {
     "id": "winzo",
     "name": "WinZO",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=winzo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11815,6 +12256,7 @@
   {
     "id": "zeta-suite",
     "name": "zeta suite",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zeta-suite.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11838,6 +12280,7 @@
   {
     "id": "zillow",
     "name": "Zillow",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=zillow.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11863,6 +12306,7 @@
   {
     "id": "bentley-systems",
     "name": "Bentley Systems",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bentley-systems.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11884,6 +12328,7 @@
   {
     "id": "bharatpe",
     "name": "BharatPe",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bharatpe.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11905,6 +12350,7 @@
   {
     "id": "bill-holdings",
     "name": "BILL Holdings",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bill-holdings.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11926,6 +12372,7 @@
   {
     "id": "blizzard",
     "name": "Blizzard",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=blizzard.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -11947,6 +12394,7 @@
   {
     "id": "block",
     "name": "Block",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=block.xyz&sz=128",
     "categories": [
       "Big Tech",
       "Fintech & Payments"
@@ -11969,6 +12417,7 @@
   {
     "id": "bosch",
     "name": "Bosch",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=bosch.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -11990,6 +12439,7 @@
   {
     "id": "brex",
     "name": "Brex",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=brex.com&sz=128",
     "categories": [
       "Fintech & Payments"
     ],
@@ -12011,6 +12461,7 @@
   {
     "id": "cedcoss",
     "name": "CEDCOSS",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=cedcoss.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12032,6 +12483,7 @@
   {
     "id": "coforge",
     "name": "Coforge",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=coforge.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12053,6 +12505,7 @@
   {
     "id": "devsinc",
     "name": "Devsinc",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=devsinc.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12074,6 +12527,7 @@
   {
     "id": "devtron",
     "name": "Devtron",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=devtron.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12095,6 +12549,7 @@
   {
     "id": "dxc-technology",
     "name": "DXC Technology",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=dxc-technology.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12116,6 +12571,7 @@
   {
     "id": "electronic-arts",
     "name": "Electronic Arts",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ea.com&sz=128",
     "categories": [
       "AI & Gaming"
     ],
@@ -12137,6 +12593,7 @@
   {
     "id": "genpact",
     "name": "Genpact",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=genpact.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12158,6 +12615,7 @@
   {
     "id": "mountblue",
     "name": "Mountblue",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=mountblue.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12179,6 +12637,7 @@
   {
     "id": "ninjacart",
     "name": "NinjaCart",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=ninjacart.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12200,6 +12659,7 @@
   {
     "id": "opendoor",
     "name": "Opendoor",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=opendoor.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12221,6 +12681,7 @@
   {
     "id": "palantir-technologies",
     "name": "Palantir Technologies",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=palantir.com&sz=128",
     "categories": [
       "Big Tech"
     ],
@@ -12242,6 +12703,7 @@
   {
     "id": "qburst",
     "name": "QBurst",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=qburst.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12263,6 +12725,7 @@
   {
     "id": "roche",
     "name": "Roche",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=roche.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12284,6 +12747,7 @@
   {
     "id": "smartsheet",
     "name": "Smartsheet",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=smartsheet.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12305,6 +12769,7 @@
   {
     "id": "tejas-networks",
     "name": "Tejas Networks",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=tejas-networks.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12326,6 +12791,7 @@
   {
     "id": "turo",
     "name": "Turo",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=turo.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12347,6 +12813,7 @@
   {
     "id": "usaa",
     "name": "USAA",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=usaa.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12368,6 +12835,7 @@
   {
     "id": "vanguard",
     "name": "Vanguard",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=vanguard.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12389,6 +12857,7 @@
   {
     "id": "watchguard",
     "name": "WatchGuard",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=watchguard.com&sz=128",
     "categories": [
       "Other Companies"
     ],
@@ -12410,6 +12879,7 @@
   {
     "id": "yext",
     "name": "Yext",
+    "logoUrl": "https://www.google.com/s2/favicons?domain=yext.com&sz=128",
     "categories": [
       "Other Companies"
     ],

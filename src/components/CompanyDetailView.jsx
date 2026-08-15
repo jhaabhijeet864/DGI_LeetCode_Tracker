@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowLeft, Clock, Layers, Award, CheckCircle2, Star, ExternalLink } from 'lucide-react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { ProblemTable } from './ProblemTable';
 
 const PERIOD_TABS = [
@@ -11,17 +12,26 @@ const PERIOD_TABS = [
 ];
 
 export function CompanyDetailView({ 
-  company, 
+  companies, 
   problemsMap, 
-  onBack, 
   solvedSet, 
   bookmarkSet, 
   onToggleSolved, 
   onToggleBookmark 
 }) {
+  const { companyId } = useParams();
+  const navigate = useNavigate();
   const [activePeriod, setActivePeriod] = useState('all');
+  const [imgError, setImgError] = useState(false);
 
-  const companyProblemsObj = problemsMap[company.id] || {};
+  const company = useMemo(() => {
+    return companies.find(c => c.id === companyId) || null;
+  }, [companies, companyId]);
+
+  const companyProblemsObj = useMemo(() => {
+    return (problemsMap && companyId && problemsMap[companyId]) ? problemsMap[companyId] : {};
+  }, [problemsMap, companyId]);
+
   const currentProblems = companyProblemsObj[activePeriod] || [];
 
   // Topics for filter
@@ -46,42 +56,71 @@ export function CompanyDetailView({
     ? Math.round((companySolvedCount / currentProblems.length) * 100) 
     : 0;
 
+  if (!company) {
+    return (
+      <div className="glass-card" style={{ padding: '3rem', textAlign: 'center' }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
+          Company Not Found
+        </h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
+          The requested company ID "{companyId}" does not exist.
+        </p>
+        <button onClick={() => navigate('/')} className="btn btn-primary">
+          <ArrowLeft size={16} /> Back to Companies
+        </button>
+      </div>
+    );
+  }
+
+  const initial = company.name.charAt(0).toUpperCase();
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       {/* Navigation Header */}
       <div>
         <button
-          onClick={onBack}
+          onClick={() => navigate('/')}
           className="btn btn-secondary"
-          style={{ padding: '0.45rem 0.85rem', fontSize: '0.85rem', marginBottom: '1rem' }}
+          style={{ padding: '0.4rem 0.8rem', fontSize: '0.825rem', marginBottom: '1rem' }}
         >
           <ArrowLeft size={16} />
           Back to Companies
         </button>
 
         {/* Company Header Card */}
-        <div className="glass-card" style={{ padding: '1.75rem', background: 'linear-gradient(135deg, rgba(17, 24, 39, 0.9) 0%, rgba(31, 41, 55, 0.8) 100%)' }}>
+        <div className="glass-card" style={{ padding: '1.5rem' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              {/* Company Logo Image */}
               <div style={{
-                width: '60px',
-                height: '60px',
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
+                width: '56px',
+                height: '56px',
+                borderRadius: '12px',
+                background: '#ffffff',
+                border: '1px solid var(--border-color)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 800,
-                fontSize: '1.75rem',
-                color: '#ffffff',
-                boxShadow: '0 8px 20px rgba(99, 102, 241, 0.35)'
+                overflow: 'hidden',
+                flexShrink: 0
               }}>
-                {company.name.charAt(0).toUpperCase()}
+                {!imgError && company.logoUrl ? (
+                  <img
+                    src={company.logoUrl}
+                    alt={company.name}
+                    onError={() => setImgError(true)}
+                    style={{ width: '36px', height: '36px', objectFit: 'contain' }}
+                  />
+                ) : (
+                  <span style={{ fontWeight: 800, fontSize: '1.5rem', color: '#1c1917' }}>
+                    {initial}
+                  </span>
+                )}
               </div>
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                  <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#ffffff', letterSpacing: '-0.02em' }}>
+                  <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
                     {company.name}
                   </h1>
                   {company.categories.map((cat, i) => (
@@ -90,8 +129,8 @@ export function CompanyDetailView({
                     </span>
                   ))}
                 </div>
-                <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-                  Most asked LeetCode questions in technical interviews
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                  Curated LeetCode DSA interview questions
                 </p>
               </div>
             </div>
@@ -99,29 +138,29 @@ export function CompanyDetailView({
             {/* Quick Stats Badges */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
               <div style={{
-                background: 'var(--bg-elevated)',
+                background: 'var(--bg-secondary)',
                 border: '1px solid var(--border-color)',
-                padding: '0.75rem 1.25rem',
+                padding: '0.65rem 1.1rem',
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'center'
               }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Total Questions</span>
-                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: '#ffffff' }}>
+                <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
                   {company.totalProblems}
                 </span>
               </div>
 
               <div style={{
-                background: 'rgba(16, 185, 129, 0.1)',
-                border: '1px solid rgba(16, 185, 129, 0.25)',
-                padding: '0.75rem 1.25rem',
+                background: 'var(--easy-bg)',
+                border: '1px solid var(--easy-border)',
+                padding: '0.65rem 1.1rem',
                 borderRadius: 'var(--radius-md)',
                 textAlign: 'center'
               }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--easy-color)', display: 'block', fontWeight: 600 }}>
                   Progress Solved
                 </span>
-                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--easy-color)' }}>
+                <span style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--easy-color)' }}>
                   {companySolvedCount} / {currentProblems.length} ({solvedPct}%)
                 </span>
               </div>
@@ -134,9 +173,9 @@ export function CompanyDetailView({
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '0.5rem',
+        gap: '0.4rem',
         background: 'var(--bg-secondary)',
-        padding: '0.35rem',
+        padding: '0.3rem',
         borderRadius: 'var(--radius-md)',
         border: '1px solid var(--border-color)',
         overflowX: 'auto'
@@ -151,8 +190,8 @@ export function CompanyDetailView({
               onClick={() => setActivePeriod(tab.id)}
               className={`btn ${isActive ? 'btn-primary' : 'btn-secondary'}`}
               style={{
-                padding: '0.55rem 1.1rem',
-                fontSize: '0.85rem',
+                padding: '0.5rem 1rem',
+                fontSize: '0.825rem',
                 whiteSpace: 'nowrap'
               }}
             >
@@ -160,8 +199,9 @@ export function CompanyDetailView({
               <span>{tab.label}</span>
               <span style={{
                 fontSize: '0.7rem',
-                background: isActive ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.08)',
-                padding: '0.15rem 0.45rem',
+                background: isActive ? 'var(--bg-card)' : 'var(--bg-secondary)',
+                color: isActive ? 'var(--accent-btn-text)' : 'var(--text-muted)',
+                padding: '0.1rem 0.4rem',
                 borderRadius: '999px',
                 fontWeight: 700
               }}>

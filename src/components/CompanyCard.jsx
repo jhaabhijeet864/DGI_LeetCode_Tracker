@@ -1,18 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight, Layers, Award } from 'lucide-react';
 
 export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
-  const { name, categories, totalProblems, difficulty, topTopics } = company;
+  const { name, logoUrl, categories, totalProblems, difficulty, topTopics } = company;
+  const [imgError, setImgError] = useState(false);
+
   const totalDiff = (difficulty.EASY || 0) + (difficulty.MEDIUM || 0) + (difficulty.HARD || 0);
 
   const easyPct = totalDiff > 0 ? ((difficulty.EASY || 0) / totalDiff) * 100 : 0;
   const medPct = totalDiff > 0 ? ((difficulty.MEDIUM || 0) / totalDiff) * 100 : 0;
   const hardPct = totalDiff > 0 ? ((difficulty.HARD || 0) / totalDiff) * 100 : 0;
 
-  // Generate color gradient based on company initial
   const initial = name.charAt(0).toUpperCase();
-  const isFAANG = categories.includes('FAANG / MAANG');
-  const isQuant = categories.includes('Quant & High-Frequency');
 
   const solvedPct = totalProblems > 0 && solvedInCompanyCount > 0
     ? Math.round((solvedInCompanyCount / totalProblems) * 100)
@@ -29,64 +28,49 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
         flexDirection: 'column',
         justify: 'space-between',
         height: '100%',
-        position: 'relative',
-        overflow: 'hidden'
+        position: 'relative'
       }}
     >
-      {/* Top Banner Accent for FAANG/Quant */}
-      {isFAANG && (
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '3px',
-          background: 'linear-gradient(90deg, #6366f1, #a855f7, #ec4899)'
-        }} />
-      )}
-      {isQuant && !isFAANG && (
-        <div style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          height: '3px',
-          background: 'linear-gradient(90deg, #3b82f6, #06b6d4, #10b981)'
-        }} />
-      )}
-
       <div>
         {/* Company Header */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            {/* Real Logo or Fallback Avatar */}
             <div style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              background: isFAANG 
-                ? 'linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(168, 85, 247, 0.3))'
-                : 'linear-gradient(135deg, rgba(31, 41, 55, 0.8), rgba(55, 65, 81, 0.8))',
+              width: '42px',
+              height: '42px',
+              borderRadius: '8px',
+              background: '#ffffff',
               border: '1px solid var(--border-color)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontWeight: 800,
-              fontSize: '1.2rem',
-              color: isFAANG ? '#a5b4fc' : 'var(--text-main)',
-              boxShadow: 'inset 0 1px 1px rgba(255, 255, 255, 0.1)'
+              overflow: 'hidden',
+              flexShrink: 0
             }}>
-              {initial}
+              {!imgError && logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt={name}
+                  onError={() => setImgError(true)}
+                  style={{ width: '28px', height: '28px', objectFit: 'contain' }}
+                />
+              ) : (
+                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#1c1917' }}>
+                  {initial}
+                </span>
+              )}
             </div>
 
             <div>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#ffffff', lineHeight: 1.2 }}>
+              <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.2 }}>
                 {name}
               </h3>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.25rem' }}>
                 {categories.slice(0, 1).map((cat, idx) => (
                   <span 
                     key={idx} 
-                    className={`badge ${cat.includes('FAANG') ? 'badge-accent' : 'badge-neutral'}`}
+                    className="badge badge-neutral"
                     style={{ fontSize: '0.65rem' }}
                   >
                     {cat}
@@ -97,18 +81,18 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
           </div>
 
           <div style={{
-            background: 'var(--bg-elevated)',
+            background: 'var(--bg-secondary)',
             border: '1px solid var(--border-color)',
-            padding: '0.25rem 0.6rem',
+            padding: '0.25rem 0.55rem',
             borderRadius: 'var(--radius-sm)',
             fontSize: '0.75rem',
             fontWeight: 700,
-            color: '#ffffff',
+            color: 'var(--text-main)',
             display: 'flex',
             alignItems: 'center',
             gap: '0.35rem'
           }}>
-            <Layers size={13} color="var(--accent-primary)" />
+            <Layers size={13} color="var(--text-muted)" />
             {totalProblems} Qs
           </div>
         </div>
@@ -118,8 +102,8 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
           <div style={{
             marginBottom: '0.85rem',
             padding: '0.4rem 0.6rem',
-            background: 'rgba(16, 185, 129, 0.08)',
-            border: '1px solid rgba(16, 185, 129, 0.2)',
+            background: 'var(--easy-bg)',
+            border: '1px solid var(--easy-border)',
             borderRadius: 'var(--radius-sm)',
             display: 'flex',
             alignItems: 'center',
@@ -149,10 +133,10 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
 
           <div style={{
             display: 'flex',
-            height: '6px',
+            height: '5px',
             borderRadius: '3px',
             overflow: 'hidden',
-            background: 'var(--bg-elevated)'
+            background: 'var(--bg-secondary)'
           }}>
             <div style={{ width: `${easyPct}%`, background: 'var(--easy-color)' }} title={`Easy: ${difficulty.EASY}`} />
             <div style={{ width: `${medPct}%`, background: 'var(--medium-color)' }} title={`Medium: ${difficulty.MEDIUM}`} />
@@ -168,7 +152,7 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
             </span>
           ))}
           {topTopics.length > 3 && (
-            <span className="badge badge-neutral" style={{ fontSize: '0.65rem', opacity: 0.7 }}>
+            <span className="badge badge-neutral" style={{ fontSize: '0.65rem', opacity: 0.6 }}>
               +{topTopics.length - 3}
             </span>
           )}
@@ -184,7 +168,7 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         fontSize: '0.8rem',
-        color: 'var(--accent-primary)',
+        color: 'var(--text-main)',
         fontWeight: 600
       }}>
         <span>Explore Questions</span>
