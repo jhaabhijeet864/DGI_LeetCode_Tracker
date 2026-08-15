@@ -238,7 +238,17 @@ export function AuthModal() {
                 <button
                   type="button"
                   onClick={() => { setAuthMode('forgot_email'); setLocalError(''); }}
-                  style={{ background: 'none', border: 'none', color: 'var(--medium-color)', fontSize: '0.725rem', cursor: 'pointer', fontWeight: 600 }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    fontSize: '0.725rem',
+                    cursor: 'pointer',
+                    fontWeight: 600,
+                    transition: 'color 0.15s ease'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-main)'}
+                  onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
                   Forgot Password?
                 </button>
