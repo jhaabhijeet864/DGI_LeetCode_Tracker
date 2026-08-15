@@ -1,0 +1,302 @@
+[
+  {
+    "topic": "Array",
+    "count": 18652
+  },
+  {
+    "topic": "String",
+    "count": 8347
+  },
+  {
+    "topic": "Hash Table",
+    "count": 7791
+  },
+  {
+    "topic": "Dynamic Programming",
+    "count": 5538
+  },
+  {
+    "topic": "Sorting",
+    "count": 4872
+  },
+  {
+    "topic": "Math",
+    "count": 4391
+  },
+  {
+    "topic": "Two Pointers",
+    "count": 3731
+  },
+  {
+    "topic": "Depth-First Search",
+    "count": 3512
+  },
+  {
+    "topic": "Breadth-First Search",
+    "count": 3210
+  },
+  {
+    "topic": "Binary Search",
+    "count": 3163
+  },
+  {
+    "topic": "Greedy",
+    "count": 3083
+  },
+  {
+    "topic": "Matrix",
+    "count": 2833
+  },
+  {
+    "topic": "Stack",
+    "count": 2535
+  },
+  {
+    "topic": "Heap (Priority Queue)",
+    "count": 2215
+  },
+  {
+    "topic": "Tree",
+    "count": 2128
+  },
+  {
+    "topic": "Design",
+    "count": 2094
+  },
+  {
+    "topic": "Binary Tree",
+    "count": 1802
+  },
+  {
+    "topic": "Linked List",
+    "count": 1787
+  },
+  {
+    "topic": "Prefix Sum",
+    "count": 1699
+  },
+  {
+    "topic": "Sliding Window",
+    "count": 1633
+  },
+  {
+    "topic": "Simulation",
+    "count": 1604
+  },
+  {
+    "topic": "Bit Manipulation",
+    "count": 1477
+  },
+  {
+    "topic": "Backtracking",
+    "count": 1383
+  },
+  {
+    "topic": "Counting",
+    "count": 1301
+  },
+  {
+    "topic": "Graph Theory",
+    "count": 1245
+  },
+  {
+    "topic": "Divide and Conquer",
+    "count": 1086
+  },
+  {
+    "topic": "Recursion",
+    "count": 1062
+  },
+  {
+    "topic": "Database",
+    "count": 961
+  },
+  {
+    "topic": "Union-Find",
+    "count": 939
+  },
+  {
+    "topic": "Monotonic Stack",
+    "count": 888
+  },
+  {
+    "topic": "Trie",
+    "count": 780
+  },
+  {
+    "topic": "Queue",
+    "count": 657
+  },
+  {
+    "topic": "Enumeration",
+    "count": 498
+  },
+  {
+    "topic": "Ordered Set",
+    "count": 494
+  },
+  {
+    "topic": "Topological Sort",
+    "count": 479
+  },
+  {
+    "topic": "Doubly-Linked List",
+    "count": 464
+  },
+  {
+    "topic": "Memoization",
+    "count": 452
+  },
+  {
+    "topic": "Binary Search Tree",
+    "count": 405
+  },
+  {
+    "topic": "Data Stream",
+    "count": 369
+  },
+  {
+    "topic": "Segment Tree",
+    "count": 324
+  },
+  {
+    "topic": "Number Theory",
+    "count": 298
+  },
+  {
+    "topic": "Hash Function",
+    "count": 275
+  },
+  {
+    "topic": "Shortest Path",
+    "count": 251
+  },
+  {
+    "topic": "Quickselect",
+    "count": 250
+  },
+  {
+    "topic": "Geometry",
+    "count": 246
+  },
+  {
+    "topic": "String Matching",
+    "count": 244
+  },
+  {
+    "topic": "Bitmask",
+    "count": 244
+  },
+  {
+    "topic": "Bucket Sort",
+    "count": 235
+  },
+  {
+    "topic": "Monotonic Queue",
+    "count": 233
+  },
+  {
+    "topic": "Randomized",
+    "count": 221
+  },
+  {
+    "topic": "Combinatorics",
+    "count": 214
+  },
+  {
+    "topic": "Merge Sort",
+    "count": 209
+  },
+  {
+    "topic": "Binary Indexed Tree",
+    "count": 204
+  },
+  {
+    "topic": "Graph",
+    "count": 172
+  },
+  {
+    "topic": "Interactive",
+    "count": 157
+  },
+  {
+    "topic": "Rolling Hash",
+    "count": 155
+  },
+  {
+    "topic": "Union Find",
+    "count": 140
+  },
+  {
+    "topic": "Game Theory",
+    "count": 122
+  },
+  {
+    "topic": "Counting Sort",
+    "count": 90
+  },
+  {
+    "topic": "Brainteaser",
+    "count": 86
+  },
+  {
+    "topic": "Iterator",
+    "count": 86
+  },
+  {
+    "topic": "Sweep Line",
+    "count": 82
+  },
+  {
+    "topic": "Eulerian Circuit",
+    "count": 45
+  },
+  {
+    "topic": "Radix Sort",
+    "count": 42
+  },
+  {
+    "topic": "Minimum Spanning Tree",
+    "count": 37
+  },
+  {
+    "topic": "Suffix Array",
+    "count": 35
+  },
+  {
+    "topic": "Concurrency",
+    "count": 31
+  },
+  {
+    "topic": "Probability and Statistics",
+    "count": 25
+  },
+  {
+    "topic": "Shell",
+    "count": 21
+  },
+  {
+    "topic": "Sort",
+    "count": 21
+  },
+  {
+    "topic": "Reservoir Sampling",
+    "count": 16
+  },
+  {
+    "topic": "Biconnected Component",
+    "count": 14
+  },
+  {
+    "topic": "Strongly Connected Component",
+    "count": 11
+  },
+  {
+    "topic": "Line Sweep",
+    "count": 10
+  },
+  {
+    "topic": "Rejection Sampling",
+    "count": 8
+  }
+]

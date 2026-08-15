@@ -1,0 +1,260 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const REPO_PATH = path.resolve(__dirname, '../leetcode-company-wise-problems');
+const SRC_OUTPUT_DIR = path.resolve(__dirname, '../src/data');
+const PUBLIC_OUTPUT_DIR = path.resolve(__dirname, '../public/data');
+
+// Categorization helper
+const CATEGORY_RULES = {
+  'FAANG / MAANG': ['Meta', 'Apple', 'Amazon', 'Netflix', 'Google'],
+  'Big Tech': [
+    'Microsoft', 'Adobe', 'Salesforce', 'Oracle', 'IBM', 'Nvidia', 'Intel', 'Cisco',
+    'VMware', 'ServiceNow', 'Workday', 'Intuit', 'SAP', 'Twitter', 'X', 'Uber',
+    'Airbnb', 'Lyft', 'Snap', 'Pinterest', 'LinkedIn', 'Spotify', 'PayPal', 'Stripe',
+    'Block', 'DoorDash', 'Snowflake', 'Databricks', 'Palantir Technologies', 'Atlassian',
+    'Twilio', 'Zoom', 'eBay', 'Expedia', 'GoDaddy', 'Dropbox', 'Hubspot', 'Cloudflare'
+  ],
+  'Quant & High-Frequency': [
+    'Citadel', 'Jane Street', 'Hudson River Trading', 'Two Sigma', 'Jump Trading',
+    'Optiver', 'Tower Research Capital', 'Akuna Capital', 'DE Shaw', 'Point72',
+    'Millennium', 'WorldQuant', 'DRW', 'IMC', 'SIG', 'Virtu Financial', 'Squarepoint Capital',
+    'CTC', 'GSA Capital', 'Peak6', 'Trexquant'
+  ],
+  'Fintech & Payments': [
+    'Stripe', 'PayPal', 'Block', 'Robinhood', 'Coinbase', 'Affirm', 'Brex',
+    'Razorpay', 'CRED', 'PhonePe', 'Paytm', 'Cashfree', 'Wise', 'Revolut', 'Chime',
+    'Mastercard', 'Visa', 'American Express', 'Capital One', 'Goldman Sachs', 'Morgan Stanley',
+    'J.P. Morgan', 'Barclays', 'Deutsche Bank', 'BNY Mellon'
+  ],
+  'E-Commerce & Food Tech': [
+    'Amazon', 'Flipkart', 'eBay', 'Instacart', 'DoorDash', 'Swiggy', 'Zomato',
+    'Zepto', 'blinkit', 'Meesho', 'Coupang', 'Shopify', 'Wayfair', 'Chewy', 'Deliveroo',
+    'Gojek', 'Grab', 'Grubhub', 'MakeMyTrip', 'Cleartrip'
+  ],
+  'Indian Tech & Global Services': [
+    'Flipkart', 'Swiggy', 'Zomato', 'CRED', 'PhonePe', 'Paytm', 'Razorpay', 'Ola Cabs',
+    'Meesho', 'Groww', 'Urban Company', 'InMobi', 'Nykaa', 'Zepto', 'blinkit', 'Dream11',
+    'Gameskraft', 'MakeMyTrip', 'FreshWorks', 'Zoho', 'tcs', 'Infosys', 'Wipro', 'HCL',
+    'Tech Mahindra', 'Cognizant', 'Jio', 'Airtel', 'Paytm', 'Delhivery', 'Dunzo', 'Arcesium'
+  ],
+  'AI & Gaming': [
+    'OpenAI', 'Scale AI', 'Nvidia', 'Epic Systems', 'Electronic Arts', 'Activision',
+    'Blizzard', 'Riot Games', 'Roblox', 'Unity', 'Zynga', 'Machine Zone'
+  ]
+};
+
+const FILE_MAP = {
+  '1. Thirty Days.csv': '30d',
+  '2. Three Months.csv': '3m',
+  '3. Six Months.csv': '6m',
+  '4. More Than Six Months.csv': 'more_6m',
+  '5. All.csv': 'all'
+};
+
+function getCategory(companyName) {
+  const categories = [];
+  for (const [cat, names] of Object.entries(CATEGORY_RULES)) {
+    if (names.some(n => n.toLowerCase() === companyName.toLowerCase())) {
+      categories.push(cat);
+    }
+  }
+  return categories.length > 0 ? categories : ['Other Companies'];
+}
+
+function slugify(text) {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (char === '"') {
+      inQuotes = !inQuotes;
+    } else if (char === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+function run() {
+  console.log('🚀 Starting Data Build Pipeline...');
+
+  if (!fs.existsSync(REPO_PATH)) {
+    console.error(`❌ Repository directory not found at: ${REPO_PATH}`);
+    process.exit(1);
+  }
+
+  const items = fs.readdirSync(REPO_PATH);
+  const companyDirs = items.filter(item => {
+    const full = path.join(REPO_PATH, item);
+    return fs.statSync(full).isDirectory() && item !== '.git';
+  });
+
+  console.log(`Found ${companyDirs.length} company folders.`);
+
+  const companiesList = [];
+  const companyProblemsMap = {};
+  const globalTopicCount = {};
+  let totalProblemsProcessed = 0;
+
+  companyDirs.forEach(companyName => {
+    const companyId = slugify(companyName);
+    const companyDir = path.join(REPO_PATH, companyName);
+    const files = fs.readdirSync(companyDir);
+
+    const companyData = {
+      id: companyId,
+      name: companyName,
+      categories: getCategory(companyName),
+      totalProblems: 0,
+      difficulty: { EASY: 0, MEDIUM: 0, HARD: 0 },
+      periods: { '30d': 0, '3m': 0, '6m': 0, 'more_6m': 0, 'all': 0 },
+      topTopics: []
+    };
+
+    const problemsByPeriod = {
+      '30d': [],
+      '3m': [],
+      '6m': [],
+      'more_6m': [],
+      'all': []
+    };
+
+    const companyTopicMap = {};
+    const allUniqueTitlesInCompany = new Set();
+
+    files.forEach(file => {
+      const periodKey = FILE_MAP[file];
+      if (!periodKey) return;
+
+      const filePath = path.join(companyDir, file);
+      const content = fs.readFileSync(filePath, 'utf-8');
+      const lines = content.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+
+      if (lines.length <= 1) return;
+
+      for (let i = 1; i < lines.length; i++) {
+        const parts = parseCSVLine(lines[i]);
+        if (parts.length >= 5) {
+          const [rawDifficulty, title, rawFreq, rawAcc, link, rawTopics] = parts;
+          if (!title) continue;
+
+          const difficulty = (rawDifficulty || 'MEDIUM').toUpperCase();
+          const frequency = parseFloat(rawFreq) || 0;
+          const acceptanceRate = parseFloat(rawAcc) || 0;
+          const topics = rawTopics
+            ? rawTopics.replace(/^"|"$/g, '').split(',').map(t => t.trim()).filter(Boolean)
+            : [];
+
+          topics.forEach(t => {
+            companyTopicMap[t] = (companyTopicMap[t] || 0) + 1;
+            globalTopicCount[t] = (globalTopicCount[t] || 0) + 1;
+          });
+
+          allUniqueTitlesInCompany.add(title);
+
+          problemsByPeriod[periodKey].push({
+            id: slugify(title),
+            title,
+            difficulty,
+            frequency,
+            acceptanceRate,
+            link,
+            topics
+          });
+
+          totalProblemsProcessed++;
+        }
+      }
+    });
+
+    const allProblems = problemsByPeriod['all'].length > 0
+      ? problemsByPeriod['all']
+      : problemsByPeriod['more_6m'];
+
+    companyData.totalProblems = allProblems.length > 0 ? allProblems.length : allUniqueTitlesInCompany.size;
+    
+    companyData.periods['30d'] = problemsByPeriod['30d'].length;
+    companyData.periods['3m'] = problemsByPeriod['3m'].length;
+    companyData.periods['6m'] = problemsByPeriod['6m'].length;
+    companyData.periods['more_6m'] = problemsByPeriod['more_6m'].length;
+    companyData.periods['all'] = problemsByPeriod['all'].length;
+
+    allProblems.forEach(p => {
+      if (companyData.difficulty[p.difficulty] !== undefined) {
+        companyData.difficulty[p.difficulty]++;
+      }
+    });
+
+    companyData.topTopics = Object.entries(companyTopicMap)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(entry => entry[0]);
+
+    companiesList.push(companyData);
+    companyProblemsMap[companyId] = problemsByPeriod;
+  });
+
+  companiesList.sort((a, b) => {
+    const isA_FAANG = a.categories.includes('FAANG / MAANG');
+    const isB_FAANG = b.categories.includes('FAANG / MAANG');
+    if (isA_FAANG && !isB_FAANG) return -1;
+    if (!isA_FAANG && isB_FAANG) return 1;
+    return b.totalProblems - a.totalProblems;
+  });
+
+  const sortedGlobalTopics = Object.entries(globalTopicCount)
+    .sort((a, b) => b[1] - a[1])
+    .map(entry => ({ topic: entry[0], count: entry[1] }));
+
+  // Create directories
+  if (!fs.existsSync(SRC_OUTPUT_DIR)) {
+    fs.mkdirSync(SRC_OUTPUT_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(PUBLIC_OUTPUT_DIR)) {
+    fs.mkdirSync(PUBLIC_OUTPUT_DIR, { recursive: true });
+  }
+
+  // Save metadata to src/data
+  fs.writeFileSync(
+    path.join(SRC_OUTPUT_DIR, 'companies.json'),
+    JSON.stringify(companiesList, null, 2)
+  );
+
+  fs.writeFileSync(
+    path.join(SRC_OUTPUT_DIR, 'topics.json'),
+    JSON.stringify(sortedGlobalTopics, null, 2)
+  );
+
+  // Save heavy problems dataset to public/data for fast async loading
+  fs.writeFileSync(
+    path.join(PUBLIC_OUTPUT_DIR, 'problems.json'),
+    JSON.stringify(companyProblemsMap)
+  );
+
+  console.log(`✅ Build Complete!`);
+  console.log(`  - Total Companies: ${companiesList.length}`);
+  console.log(`  - Total Problem Entries: ${totalProblemsProcessed}`);
+  console.log(`  - Total Unique Global Topics: ${sortedGlobalTopics.length}`);
+  console.log(`  - Metadata written to ${SRC_OUTPUT_DIR}`);
+  console.log(`  - Problems dataset written to ${PUBLIC_OUTPUT_DIR}/problems.json`);
+}
+
+run();
