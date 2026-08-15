@@ -12,13 +12,14 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
     const path = location.pathname;
     if (path.startsWith('/analytics')) return 'analytics';
     if (path.startsWith('/tracker')) return 'tracker';
+    if (path.startsWith('/profile')) return 'profile';
     return 'explorer';
   };
 
   const activeTab = getActiveTab();
 
   const handleTabClick = (tabName, route) => {
-    if ((tabName === 'analytics' || tabName === 'tracker') && !isAuthenticated) {
+    if ((tabName === 'analytics' || tabName === 'tracker' || tabName === 'profile') && !isAuthenticated) {
       openAuthModal('login');
     } else {
       navigate(route);
@@ -134,7 +135,7 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
           </button>
         </nav>
 
-        {/* Right: Badge + Log In Button + Light/Dark Switch */}
+        {/* Right: Badge + User Profile / Log In Button + Light/Dark Switch */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
           <span className="badge badge-neutral" style={{ fontSize: '0.725rem', padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Layers size={13} color="var(--text-muted)" />
@@ -143,18 +144,24 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
 
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                background: 'var(--bg-secondary)',
-                padding: '0.35rem 0.65rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--border-color)',
-                fontSize: '0.775rem',
-                color: 'var(--text-main)',
-                fontWeight: 600
-              }}>
+              <div 
+                onClick={() => navigate('/profile')}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  background: 'var(--bg-secondary)',
+                  padding: '0.35rem 0.65rem',
+                  borderRadius: 'var(--radius-sm)',
+                  border: activeTab === 'profile' ? '1px solid var(--text-main)' : '1px solid var(--border-color)',
+                  fontSize: '0.775rem',
+                  color: 'var(--text-main)',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'border-color 0.2s ease'
+                }}
+                title="View & Edit User Profile"
+              >
                 <User size={13} color="var(--text-muted)" />
                 <span>{user.name}</span>
               </div>

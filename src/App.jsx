@@ -5,6 +5,7 @@ import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
 import { AnalyticsView } from './components/AnalyticsView';
 import { MyTrackerView } from './components/MyTrackerView';
+import { ProfileView } from './components/ProfileView';
 import { LockedFeatureGate } from './components/LockedFeatureGate';
 import { AuthProvider } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
@@ -108,6 +109,21 @@ function AppContent({ theme, onToggleTheme, problemsData }) {
                   tracker={tracker}
                   problemsMap={problemsData || {}}
                   companies={companiesData}
+                />
+              </LockedFeatureGate>
+            } 
+          />
+          <Route 
+            path="/profile" 
+            element={
+              <LockedFeatureGate
+                title="Unlock User Profile"
+                description="Sign in or create a free account to view and customize your candidate profile, avatar, and social links."
+              >
+                <ProfileView
+                  companies={companiesData}
+                  solvedSet={tracker.solved}
+                  problemsMap={problemsData || {}}
                 />
               </LockedFeatureGate>
             } 
