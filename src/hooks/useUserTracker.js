@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { useAuth } from '../context/AuthContext';
 
 const STORAGE_KEY_SOLVED = 'algovault_solved_problems';
 const STORAGE_KEY_BOOKMARKS = 'algovault_bookmarked_problems';
 
 export function useUserTracker() {
+  const { user } = useAuth();
+
   const [solved, setSolved] = useState(() => {
     try {
       const item = localStorage.getItem(STORAGE_KEY_SOLVED);
       return item ? new Set(JSON.parse(item)) : new Set();
     } catch (e) {
-      console.error('Error loading solved problems', e);
       return new Set();
     }
   });
@@ -19,12 +22,48 @@ export function useUserTracker() {
       const item = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
       return item ? new Set(JSON.parse(item)) : new Set();
     } catch (e) {
-      console.error('Error loading bookmarked problems', e);
       return new Set();
     }
   });
 
-  // Save to localStorage
+  // Hydrate user progress from Supabase DB on login
+  useEffect(() => {
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
+
+    let isMounted = true;
+
+    async function fetchUserProgress() {
+      try {
+        const { data, error } = await supabase
+          .from('user_progress')
+          .select('solved_problems, bookmarked_problems')
+          .eq('user_id', user.id)
+          .single();
+
+        if (error && error.code !== 'PGRST116') {
+          console.error('Error fetching Supabase user progress:', error);
+          return;
+        }
+
+        if (data && isMounted) {
+          if (Array.isArray(data.solved_problems)) {
+            setSolved(new Set(data.solved_problems));
+          }
+          if (Array.isArray(data.bookmarked_problems)) {
+            setBookmarks(new Set(data.bookmarked_problems));
+          }
+        }
+      } catch (err) {
+        console.error('Failed to sync progress from Supabase:', err);
+      }
+    }
+
+    fetchUserProgress();
+
+    return () => { isMounted = false; };
+  }, [user]);
+
+  // Sync to LocalStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY_SOLVED, JSON.stringify(Array.from(solved)));
@@ -41,6 +80,22 @@ export function useUserTracker() {
     }
   }, [bookmarks]);
 
+  // Sync to Supabase Database on change if logged in
+  const syncToSupabase = async (newSolvedSet, newBookmarksSet) => {
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
+
+    try {
+      await supabase.from('user_progress').upsert({
+        user_id: user.id,
+        solved_problems: Array.from(newSolvedSet),
+        bookmarked_problems: Array.from(newBookmarksSet),
+        updated_at: new Date().toISOString()
+      });
+    } catch (err) {
+      console.error('Error upserting to Supabase:', err);
+    }
+  };
+
   const toggleSolved = (problemId) => {
     setSolved(prev => {
       const next = new Set(prev);
@@ -49,6 +104,7 @@ export function useUserTracker() {
       } else {
         next.add(problemId);
       }
+      syncToSupabase(next, bookmarks);
       return next;
     });
   };
@@ -61,6 +117,7 @@ export function useUserTracker() {
       } else {
         next.add(problemId);
       }
+      syncToSupabase(solved, next);
       return next;
     });
   };
@@ -75,19 +132,19 @@ export function useUserTracker() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `algovault-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `dgi-leetcode-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
   };
 
   const importData = (jsonData) => {
     try {
       const parsed = JSON.parse(jsonData);
-      if (Array.isArray(parsed.solved)) {
-        setSolved(new Set(parsed.solved));
-      }
-      if (Array.isArray(parsed.bookmarks)) {
-        setBookmarks(new Set(parsed.bookmarks));
-      }
+      const newSolved = Array.isArray(parsed.solved) ? new Set(parsed.solved) : solved;
+      const newBookmarks = Array.isArray(parsed.bookmarks) ? new Set(parsed.bookmarks) : bookmarks;
+
+      setSolved(newSolved);
+      setBookmarks(newBookmarks);
+      syncToSupabase(newSolved, newBookmarks);
       return true;
     } catch (e) {
       console.error('Failed to import progress data', e);
@@ -96,10 +153,12 @@ export function useUserTracker() {
   };
 
   const clearAllData = () => {
-    setSolved(new Set());
-    setBookmarks(new Set());
+    const emptySet = new Set();
+    setSolved(emptySet);
+    setBookmarks(emptySet);
     localStorage.removeItem(STORAGE_KEY_SOLVED);
     localStorage.removeItem(STORAGE_KEY_BOOKMARKS);
+    syncToSupabase(emptySet, emptySet);
   };
 
   return {

@@ -1,9 +1,9 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Building2, BarChart3, BookmarkCheck, Sun, Moon, CheckCircle2, Star, Layers, Lock, LogOut, User } from 'lucide-react';
+import { Building2, BarChart3, BookmarkCheck, Sun, Moon, Layers, Lock, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
+export function Header({ solvedCount, theme, onToggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, openAuthModal, logout } = useAuth();
@@ -16,6 +16,14 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
   };
 
   const activeTab = getActiveTab();
+
+  const handleTabClick = (tabName, route) => {
+    if ((tabName === 'analytics' || tabName === 'tracker') && !isAuthenticated) {
+      openAuthModal('login');
+    } else {
+      navigate(route);
+    }
+  };
 
   return (
     <header style={{
@@ -35,7 +43,7 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
         alignItems: 'center',
         gap: '1rem'
       }}>
-        {/* Left: Brand Logo & Subtitle */}
+        {/* Left: Brand Logo & Title */}
         <div 
           onClick={() => navigate('/')}
           style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', justifySelf: 'start' }}
@@ -79,7 +87,7 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           justifySelf: 'center'
         }}>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => handleTabClick('explorer', '/')}
             className={`btn ${activeTab === 'explorer' ? 'btn-primary' : 'btn-secondary'}`}
             style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
           >
@@ -88,9 +96,9 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           </button>
 
           <button
-            onClick={() => navigate('/analytics')}
+            onClick={() => handleTabClick('analytics', '/analytics')}
             className={`btn ${activeTab === 'analytics' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem', position: 'relative' }}
+            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
           >
             <BarChart3 size={15} />
             Analytics
@@ -100,9 +108,9 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           </button>
 
           <button
-            onClick={() => navigate('/tracker')}
+            onClick={() => handleTabClick('tracker', '/tracker')}
             className={`btn ${activeTab === 'tracker' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem', position: 'relative' }}
+            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
           >
             <BookmarkCheck size={15} />
             Tracker
@@ -126,8 +134,13 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
           </button>
         </nav>
 
-        {/* Right: Auth Profile / Sign In + Stats + Theme Toggle */}
+        {/* Right: Badge + Log In Button + Light/Dark Switch */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
+          <span className="badge badge-neutral" style={{ fontSize: '0.725rem', padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Layers size={13} color="var(--text-muted)" />
+            470+ Companies
+          </span>
+
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <div style={{
@@ -161,11 +174,11 @@ export function Header({ solvedCount, bookmarkCount, theme, onToggleTheme }) {
               className="btn btn-primary"
               style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem' }}
             >
-              Sign In
+              Log In
             </button>
           )}
 
-          {/* Theme Toggle */}
+          {/* Light / Dark Mode Toggle */}
           <button
             onClick={onToggleTheme}
             className="btn btn-secondary"

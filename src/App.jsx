@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Component } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { Header } from './components/Header';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
@@ -13,7 +13,42 @@ import { useUserTracker } from './hooks/useUserTracker';
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
 
-function AppContent({ theme, onToggleTheme, tracker, problemsData }) {
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('App ErrorBoundary caught an error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '3rem', textAlign: 'center', color: '#ffffff', background: '#000000', minHeight: '100vh' }}>
+          <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', color: '#f87171' }}>Something went wrong.</h2>
+          <p style={{ color: '#a1a1aa', marginBottom: '1.5rem' }}>{this.state.error?.toString()}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            style={{ padding: '0.6rem 1.2rem', background: '#27272a', color: '#fff', border: '1px solid #3f3f46', borderRadius: '6px', cursor: 'pointer' }}
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppContent({ theme, onToggleTheme, problemsData }) {
+  const tracker = useUserTracker();
+
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <Header
@@ -109,7 +144,6 @@ export function App() {
   });
 
   const [problemsData, setProblemsData] = useState(null);
-  const tracker = useUserTracker();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -133,16 +167,17 @@ export function App() {
   }, []);
 
   return (
-    <AuthProvider>
-      <HashRouter>
-        <AppContent
-          theme={theme}
-          onToggleTheme={toggleTheme}
-          tracker={tracker}
-          problemsData={problemsData}
-        />
-      </HashRouter>
-    </AuthProvider>
+    <ErrorBoundary>
+      <AuthProvider>
+        <HashRouter>
+          <AppContent
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            problemsData={problemsData}
+          />
+        </HashRouter>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
