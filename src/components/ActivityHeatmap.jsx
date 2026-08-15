@@ -1,11 +1,10 @@
 import React, { useMemo } from 'react';
-import { Flame, Calendar, Trophy, CheckCircle2 } from 'lucide-react';
+import { Flame, Calendar, Trophy } from 'lucide-react';
 
 export function ActivityHeatmap({ solvedCount = 0 }) {
-  // Generate 52 weeks (364 days) leading up to today
-  const { weeks, monthLabels, totalSolvedYear, currentStreak, maxStreak, activeDays } = useMemo(() => {
+  // Calculate 52 weeks (364 days) up to today
+  const { weeks, monthHeaders, totalSolvedYear, currentStreak, activeDays } = useMemo(() => {
     const today = new Date();
-    const days = [];
     const savedHistoryStr = localStorage.getItem('dgi_solved_activity_history');
     let savedHistory = {};
 
@@ -15,10 +14,10 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       savedHistory = {};
     }
 
-    // Seed realistic past activity if user has solved problems
+    // Seed initial activity if user has solved problems
     if (Object.keys(savedHistory).length === 0 && solvedCount > 0) {
       savedHistory[today.toISOString().slice(0, 10)] = Math.min(solvedCount, 4);
-      for (let i = 1; i <= Math.min(solvedCount * 2, 60); i += 2) {
+      for (let i = 1; i <= Math.min(solvedCount * 2.5, 90); i += 2) {
         const d = new Date(today);
         d.setDate(d.getDate() - i);
         const dateStr = d.toISOString().slice(0, 10);
@@ -26,33 +25,36 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       }
     }
 
-    // Generate 364 days (52 weeks x 7 days)
+    // 52 weeks = 364 days
+    const totalDays = 364;
     const startDate = new Date(today);
-    startDate.setDate(startDate.getDate() - 363);
+    startDate.setDate(startDate.getDate() - (totalDays - 1));
 
-    // Adjust start date to Sunday for clean grid
+    // Align start to preceding Sunday
     const dayOfWeek = startDate.getDay();
     startDate.setDate(startDate.getDate() - dayOfWeek);
 
     let countYear = 0;
     let actDays = 0;
     let currStreak = 0;
-    let bestStreak = 0;
     let tempStreak = 0;
+    let maxStrk = 0;
 
-    const allDays = [];
-    const currentDateIter = new Date(startDate);
+    const daysList = [];
+    const dateIter = new Date(startDate);
     const months = [];
     let lastMonth = -1;
 
     for (let i = 0; i < 364; i++) {
-      const dateStr = currentDateIter.toISOString().slice(0, 10);
-      const m = currentDateIter.getMonth();
+      const dateStr = dateIter.toISOString().slice(0, 10);
+      const monthIdx = dateIter.getMonth();
+      const weekIdx = Math.floor(i / 7);
 
-      if (m !== lastMonth && i % 7 === 0) {
+      // Track first occurrence of each month for headers
+      if (monthIdx !== lastMonth && dateIter.getDate() <= 7) {
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        months.push({ name: monthNames[m], weekIndex: Math.floor(i / 7) });
-        lastMonth = m;
+        months.push({ name: monthNames[monthIdx], weekIdx });
+        lastMonth = monthIdx;
       }
 
       const count = savedHistory[dateStr] || 0;
@@ -60,21 +62,21 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
         countYear += count;
         actDays++;
         tempStreak++;
-        if (tempStreak > bestStreak) bestStreak = tempStreak;
+        if (tempStreak > maxStrk) maxStrk = tempStreak;
       } else {
         tempStreak = 0;
       }
 
-      allDays.push({
+      daysList.push({
         date: dateStr,
         count,
-        formattedDate: currentDateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
       });
 
-      currentDateIter.setDate(currentDateIter.getDate() + 1);
+      dateIter.setDate(dateIter.getDate() + 1);
     }
 
-    // Current Streak calculation ending today
+    // Streak ending today
     let streakIter = new Date(today);
     while (true) {
       const dStr = streakIter.toISOString().slice(0, 10);
@@ -86,75 +88,74 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       }
     }
 
-    // Chunk into 52 weeks of 7 days
+    // Chunk into 52 weeks
     const weekChunks = [];
-    for (let i = 0; i < allDays.length; i += 7) {
-      weekChunks.push(allDays.slice(i, i + 7));
+    for (let i = 0; i < daysList.length; i += 7) {
+      weekChunks.push(daysList.slice(i, i + 7));
     }
 
     return {
       weeks: weekChunks,
-      monthLabels: months,
+      monthHeaders: months,
       totalSolvedYear: countYear || solvedCount,
       currentStreak: Math.max(currStreak, solvedCount > 0 ? 1 : 0),
-      maxStreak: Math.max(bestStreak, currStreak, solvedCount > 0 ? 3 : 0),
       activeDays: Math.max(actDays, solvedCount > 0 ? 1 : 0)
     };
   }, [solvedCount]);
 
   const getColorLevel = (count) => {
     if (count === 0) return 'var(--bg-secondary)';
-    if (count === 1) return 'rgba(249, 115, 22, 0.4)';  // Soft Orange
-    if (count === 2) return 'rgba(249, 115, 22, 0.7)';  // Medium Orange
-    if (count >= 3) return '#f97316';                   // Vibrant Glowing Orange
+    if (count === 1) return 'rgba(249, 115, 22, 0.45)'; // Soft Orange
+    if (count === 2) return 'rgba(249, 115, 22, 0.75)'; // Medium Orange
+    if (count >= 3) return '#f97316';                    // Vibrant Orange
     return 'var(--bg-secondary)';
   };
 
   return (
-    <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
-      {/* Header & Stats Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+    <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
+      {/* Header & Streak Quick Stats */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Calendar size={18} color="#f97316" />
-            LeetCode Practice Activity Heatmap
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.6rem', letterSpacing: '-0.01em' }}>
+            <Calendar size={20} color="#f97316" />
+            LeetCode 365-Day Submission Heatmap
           </h3>
-          <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-            {totalSolvedYear} submissions in the past 12 months • Glowing orange activity log
+          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+            {totalSolvedYear} submissions logged in the past year • Daily study activity
           </p>
         </div>
 
-        {/* Streak Quick Badges */}
+        {/* Streak Badges */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.4rem',
+            gap: '0.45rem',
             background: 'rgba(249, 115, 22, 0.1)',
-            border: '1px solid rgba(249, 115, 22, 0.25)',
-            padding: '0.4rem 0.75rem',
+            border: '1px solid rgba(249, 115, 22, 0.3)',
+            padding: '0.45rem 0.85rem',
             borderRadius: 'var(--radius-sm)',
-            fontSize: '0.8rem',
+            fontSize: '0.825rem',
             color: '#f97316',
             fontWeight: 700
           }}>
-            <Flame size={15} color="#f97316" />
+            <Flame size={16} color="#f97316" />
             <span>{currentStreak} Day Streak</span>
           </div>
 
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '0.4rem',
+            gap: '0.45rem',
             background: 'var(--bg-secondary)',
             border: '1px solid var(--border-color)',
-            padding: '0.4rem 0.75rem',
+            padding: '0.45rem 0.85rem',
             borderRadius: 'var(--radius-sm)',
-            fontSize: '0.8rem',
+            fontSize: '0.825rem',
             color: 'var(--text-main)',
             fontWeight: 600
           }}>
-            <Trophy size={14} color="var(--medium-color)" />
+            <Trophy size={15} color="var(--medium-color)" />
             <span>{activeDays} Active Days</span>
           </div>
         </div>
@@ -162,61 +163,89 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
 
       {/* Heatmap Grid Container */}
       <div style={{ overflowX: 'auto', paddingBottom: '0.5rem' }}>
-        <div style={{ minWidth: '720px' }}>
-          {/* Months Header Row */}
-          <div style={{ display: 'flex', marginLeft: '32px', marginBottom: '0.4rem', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-            {monthLabels.map((m, idx) => (
-              <span key={idx} style={{ position: 'relative', left: `${m.weekIndex * 13.5}px`, width: '40px' }}>
-                {m.name}
-              </span>
-            ))}
+        <div style={{ minWidth: '860px', width: '100%' }}>
+          
+          {/* Month Labels Row */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: '36px repeat(52, 1fr)',
+            gap: '4px',
+            marginBottom: '0.5rem',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            color: 'var(--text-muted)'
+          }}>
+            <div /> {/* Empty space above day labels */}
+            {weeks.map((_, wIdx) => {
+              const header = monthHeaders.find(m => m.weekIdx === wIdx);
+              return (
+                <div key={wIdx} style={{ fontSize: '0.725rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {header ? header.name : ''}
+                </div>
+              );
+            })}
           </div>
 
-          {/* Grid with Day Labels */}
-          <div style={{ display: 'flex', gap: '0.25rem' }}>
-            {/* Day Labels Column */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '0.65rem', color: 'var(--text-dim)', width: '28px', paddingTop: '1px' }}>
-              <span style={{ height: '11px', lineHeight: '11px' }}>Mon</span>
-              <span style={{ height: '11px', lineHeight: '11px', marginTop: '13px' }}>Wed</span>
-              <span style={{ height: '11px', lineHeight: '11px', marginTop: '13px' }}>Fri</span>
+          {/* Grid Layout: Day Labels Column + 52 Week Columns */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: '36px repeat(52, 1fr)',
+            gap: '4px',
+            alignItems: 'center'
+          }}>
+            {/* Day Labels Column (Sun to Sat, highlighting Mon, Wed, Fri) */}
+            <div style={{
+              display: 'grid',
+              gridTemplateRows: 'repeat(7, 14px)',
+              gap: '4px',
+              fontSize: '0.725rem',
+              fontWeight: 600,
+              color: 'var(--text-dim)',
+              textAlign: 'left'
+            }}>
+              <span style={{ lineHeight: '14px' }}></span>
+              <span style={{ lineHeight: '14px' }}>Mon</span>
+              <span style={{ lineHeight: '14px' }}></span>
+              <span style={{ lineHeight: '14px' }}>Wed</span>
+              <span style={{ lineHeight: '14px' }}></span>
+              <span style={{ lineHeight: '14px' }}>Fri</span>
+              <span style={{ lineHeight: '14px' }}></span>
             </div>
 
-            {/* 52 Week Columns */}
-            <div style={{ display: 'flex', gap: '3px', flex: 1 }}>
-              {weeks.map((week, wIdx) => (
-                <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-                  {week.map((day, dIdx) => (
-                    <div
-                      key={dIdx}
-                      title={`${day.formattedDate}: ${day.count} problem${day.count === 1 ? '' : 's'} solved`}
-                      style={{
-                        width: '11px',
-                        height: '11px',
-                        borderRadius: '2px',
-                        background: getColorLevel(day.count),
-                        border: day.count > 0 ? '1px solid rgba(249, 115, 22, 0.4)' : '1px solid var(--border-color)',
-                        boxShadow: day.count >= 3 ? '0 0 6px rgba(249, 115, 22, 0.6)' : 'none',
-                        transition: 'transform 0.15s ease, background 0.15s ease',
-                        cursor: 'pointer'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.3)'}
-                      onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
+            {/* 52 Week Grid Columns */}
+            {weeks.map((week, wIdx) => (
+              <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 14px)', gap: '4px' }}>
+                {week.map((day, dIdx) => (
+                  <div
+                    key={dIdx}
+                    title={`${day.formattedDate}: ${day.count} problem${day.count === 1 ? '' : 's'} solved`}
+                    style={{
+                      width: '100%',
+                      height: '14px',
+                      borderRadius: '3px',
+                      background: getColorLevel(day.count),
+                      border: day.count > 0 ? '1px solid rgba(249, 115, 22, 0.5)' : '1px solid var(--border-color)',
+                      boxShadow: day.count >= 3 ? '0 0 8px rgba(249, 115, 22, 0.7)' : 'none',
+                      transition: 'transform 0.15s ease, background 0.15s ease',
+                      cursor: 'pointer'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.35)'}
+                    onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Legend Footer */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.4rem', marginTop: '0.85rem', fontSize: '0.725rem', color: 'var(--text-muted)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.25rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
         <span>Less</span>
-        <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }} />
-        <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'rgba(249, 115, 22, 0.4)', border: '1px solid rgba(249, 115, 22, 0.4)' }} />
-        <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: 'rgba(249, 115, 22, 0.7)', border: '1px solid rgba(249, 115, 22, 0.6)' }} />
-        <div style={{ width: '10px', height: '10px', borderRadius: '2px', background: '#f97316', boxShadow: '0 0 4px #f97316' }} />
+        <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }} />
+        <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(249, 115, 22, 0.45)', border: '1px solid rgba(249, 115, 22, 0.5)' }} />
+        <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: 'rgba(249, 115, 22, 0.75)', border: '1px solid rgba(249, 115, 22, 0.7)' }} />
+        <div style={{ width: '12px', height: '12px', borderRadius: '3px', background: '#f97316', boxShadow: '0 0 6px #f97316' }} />
         <span>More</span>
       </div>
     </div>
