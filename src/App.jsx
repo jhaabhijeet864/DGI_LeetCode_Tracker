@@ -92,6 +92,7 @@ function AppContent({ theme, onToggleTheme, problemsData }) {
                 <AnalyticsView
                   companies={companiesData}
                   topics={topicsData}
+                  solvedCount={tracker.solvedCount}
                 />
               </LockedFeatureGate>
             } 

@@ -1,11 +1,12 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { BarChart3, TrendingUp, Layers, Code, Hash } from 'lucide-react';
+import { ActivityHeatmap } from './ActivityHeatmap';
 import { CompanyComparator } from './CompanyComparator';
 import { TopicHeatmapMatrix } from './TopicHeatmapMatrix';
 import { SectorDifficultyMatrix } from './SectorDifficultyMatrix';
 
-export function AnalyticsView({ companies, topics }) {
+export function AnalyticsView({ companies, topics, solvedCount = 0 }) {
   // Top 10 Companies by question count
   const topCompaniesData = companies.slice(0, 10).map(c => ({
     name: c.name,
@@ -23,7 +24,7 @@ export function AnalyticsView({ companies, topics }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-      {/* Hero Header */}
+      {/* 1. Top Hero Header: Interview Intelligence & Analytics */}
       <div className="glass-card" style={{ padding: '2rem 1.75rem', borderRadius: 'var(--radius-lg)' }}>
         <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.4rem', letterSpacing: '-0.02em' }}>
           Interview Intelligence & Analytics
@@ -68,16 +69,19 @@ export function AnalyticsView({ companies, topics }) {
         </div>
       </div>
 
-      {/* Head-to-Head Company Comparator */}
+      {/* 2. LeetCode / GitHub Year-Long Orange Activity Heatmap */}
+      <ActivityHeatmap solvedCount={solvedCount} />
+
+      {/* 3. Head-to-Head Company Comparator */}
       <CompanyComparator companies={companies} />
 
-      {/* Industry Sector Difficulty Ratios */}
+      {/* 4. Industry Sector Difficulty Ratios */}
       <SectorDifficultyMatrix companies={companies} />
 
-      {/* Interactive Topic Heatmap Matrix */}
+      {/* 5. Interactive Topic Heatmap Matrix */}
       <TopicHeatmapMatrix topics={topics} companies={companies} />
 
-      {/* Recharts Analytics Section */}
+      {/* 6. Recharts Analytics Section */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(450px, 1fr))', gap: '1.25rem' }}>
         {/* Top 12 Most Frequency Topics Bar Chart */}
         <div className="glass-card" style={{ padding: '1.5rem' }}>
