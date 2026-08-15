@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, Key, UserCheck, ShieldCheck, AlertCircle } from 'lucide-react';
+import { X, Lock, Mail, User, Key, UserCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthModal() {
   const { 
     isAuthModalOpen, closeAuthModal, authMode, setAuthMode, 
-    login, signup, guestLogin, authError, isAuthLoading, isSupabaseConfigured 
+    login, signup, guestLogin, authError, isAuthLoading 
   } = useAuth();
 
   const [name, setName] = useState('');
@@ -99,17 +99,6 @@ export function AuthModal() {
           <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
             {authMode === 'login' ? 'Log In to Account' : 'Create Free Account'}
           </h2>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', marginTop: '0.25rem' }}>
-            {isSupabaseConfigured ? (
-              <span className="badge badge-easy" style={{ fontSize: '0.65rem' }}>
-                <ShieldCheck size={12} /> Supabase Auth Connected
-              </span>
-            ) : (
-              <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>
-                Local Mode Active
-              </span>
-            )}
-          </div>
         </div>
 
         {/* Mode Tabs */}
