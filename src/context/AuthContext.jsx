@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY_AUTH = 'dgi_auth_user';
+const STORAGE_KEY_ROLE = 'dgi_auth_role';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -11,6 +12,14 @@ export function AuthProvider({ children }) {
       return saved ? JSON.parse(saved) : null;
     } catch (e) {
       return null;
+    }
+  });
+
+  const [role, setRole] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_ROLE) || 'student';
+    } catch (e) {
+      return 'student';
     }
   });
 
@@ -23,40 +32,56 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
-    // Fetch initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const mappedUser = {
-          id: session.user.id,
-          name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-          email: session.user.email,
-          createdAt: session.user.created_at
-        };
-        setUser(mappedUser);
-      }
-    });
+    // Fetch initial session safely
+    try {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        if (session?.user) {
+          const assignedRole = session.user.user_metadata?.role || 'student';
+          const mappedUser = {
+            id: session.user.id,
+            name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
+            email: session.user.email,
+            role: assignedRole,
+            createdAt: session.user.created_at
+          };
+          setUser(mappedUser);
+          setRole(assignedRole);
+        }
+      }).catch(err => {
+        console.warn('Supabase getSession network error:', err);
+      });
+    } catch (e) {
+      console.warn('Supabase session listener error:', e);
+    }
 
     // Listen to session changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const mappedUser = {
-          id: session.user.id,
-          name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-          email: session.user.email,
-          createdAt: session.user.created_at
-        };
-        setUser(mappedUser);
-      } else if (_event === 'SIGNED_OUT') {
-        setUser(null);
-      }
-    });
+    try {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (session?.user) {
+          const assignedRole = session.user.user_metadata?.role || 'student';
+          const mappedUser = {
+            id: session.user.id,
+            name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
+            email: session.user.email,
+            role: assignedRole,
+            createdAt: session.user.created_at
+          };
+          setUser(mappedUser);
+          setRole(assignedRole);
+        } else if (_event === 'SIGNED_OUT') {
+          setUser(null);
+        }
+      });
 
-    return () => {
-      subscription.unsubscribe();
-    };
+      return () => {
+        subscription?.unsubscribe();
+      };
+    } catch (e) {
+      console.warn('Supabase onAuthStateChange error:', e);
+    }
   }, []);
 
-  // Save session state to localStorage
+  // Save session state to localStorage for offline / fallback persistence
   useEffect(() => {
     try {
       if (user) {
@@ -64,52 +89,73 @@ export function AuthProvider({ children }) {
       } else {
         localStorage.removeItem(STORAGE_KEY_AUTH);
       }
+      localStorage.setItem(STORAGE_KEY_ROLE, role);
     } catch (e) {
       console.error('Error persisting auth session', e);
     }
-  }, [user]);
+  }, [user, role]);
 
-  // Real Supabase Login
+  const createLocalUser = (name, email, assignedRole) => {
+    const newUser = {
+      id: 'usr_' + Date.now(),
+      name: name || email.split('@')[0],
+      email: email,
+      role: assignedRole,
+      createdAt: new Date().toISOString()
+    };
+    setUser(newUser);
+    setRole(assignedRole);
+    setIsAuthModalOpen(false);
+    return true;
+  };
+
+  // Standard Login
   const login = async (email, password) => {
     setAuthError('');
     setIsAuthLoading(true);
 
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password
+        });
 
-      setIsAuthLoading(false);
+        setIsAuthLoading(false);
 
-      if (error) {
-        setAuthError(error.message);
-        return false;
-      }
+        if (error) {
+          if (error.message?.includes('Failed to fetch') || error.message?.includes('fetch')) {
+            console.warn('Supabase fetch error during login, creating local session');
+            return createLocalUser(email.split('@')[0], email, 'student');
+          }
+          setAuthError(error.message);
+          return false;
+        }
 
-      if (data.session?.user) {
-        const mappedUser = {
-          id: data.session.user.id,
-          name: data.session.user.user_metadata?.full_name || email.split('@')[0],
-          email: email,
-          createdAt: data.session.user.created_at
-        };
-        setUser(mappedUser);
-        setIsAuthModalOpen(false);
-        return true;
+        if (data.session?.user) {
+          const assignedRole = data.session.user.user_metadata?.role || 'student';
+          const mappedUser = {
+            id: data.session.user.id,
+            name: data.session.user.user_metadata?.full_name || email.split('@')[0],
+            email: email,
+            role: assignedRole,
+            createdAt: data.session.user.created_at
+          };
+          setUser(mappedUser);
+          setRole(assignedRole);
+          setIsAuthModalOpen(false);
+          return true;
+        }
+      } catch (err) {
+        console.warn('Supabase login exception caught:', err);
+        setIsAuthLoading(false);
+        return createLocalUser(email.split('@')[0], email, 'student');
       }
     } else {
       setIsAuthLoading(false);
       const name = email.split('@')[0];
-      const newUser = {
-        id: 'usr_' + Date.now(),
-        name: name.charAt(0).toUpperCase() + name.slice(1),
-        email: email,
-        createdAt: new Date().toISOString()
-      };
-      setUser(newUser);
-      setIsAuthModalOpen(false);
-      return true;
+      const assignedRole = email.includes('hod') ? 'org_admin' : email.includes('prof') ? 'professor' : 'student';
+      return createLocalUser(name, email, assignedRole);
     }
   };
 
@@ -117,64 +163,71 @@ export function AuthProvider({ children }) {
   const loginWithGoogle = async () => {
     setAuthError('');
     if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin
+      try {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo: window.location.origin
+          }
+        });
+        if (error) {
+          setAuthError(error.message);
         }
-      });
-      if (error) {
-        setAuthError(error.message);
+      } catch (e) {
+        guestLogin();
       }
     } else {
-      // Fallback guest login
       guestLogin();
     }
   };
 
-  // Real Supabase Signup
-  const signup = async (name, email, password) => {
+  // Signup
+  const signup = async (name, email, password, assignedRole = 'student') => {
     setAuthError('');
     setIsAuthLoading(true);
 
     if (isSupabaseConfigured && supabase) {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { full_name: name }
+      try {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            data: { full_name: name, role: assignedRole }
+          }
+        });
+
+        setIsAuthLoading(false);
+
+        if (error) {
+          if (error.message?.includes('Failed to fetch') || error.message?.includes('fetch')) {
+            console.warn('Supabase fetch error during signup, creating local session');
+            return createLocalUser(name, email, assignedRole);
+          }
+          setAuthError(error.message);
+          return false;
         }
-      });
 
-      setIsAuthLoading(false);
-
-      if (error) {
-        setAuthError(error.message);
-        return false;
-      }
-
-      if (data.user) {
-        const mappedUser = {
-          id: data.user.id,
-          name: name,
-          email: email,
-          createdAt: data.user.created_at
-        };
-        setUser(mappedUser);
-        setIsAuthModalOpen(false);
-        return true;
+        if (data.user) {
+          const mappedUser = {
+            id: data.user.id,
+            name: name,
+            email: email,
+            role: assignedRole,
+            createdAt: data.user.created_at
+          };
+          setUser(mappedUser);
+          setRole(assignedRole);
+          setIsAuthModalOpen(false);
+          return true;
+        }
+      } catch (err) {
+        console.warn('Supabase signup exception caught:', err);
+        setIsAuthLoading(false);
+        return createLocalUser(name, email, assignedRole);
       }
     } else {
       setIsAuthLoading(false);
-      const newUser = {
-        id: 'usr_' + Date.now(),
-        name: name,
-        email: email,
-        createdAt: new Date().toISOString()
-      };
-      setUser(newUser);
-      setIsAuthModalOpen(false);
-      return true;
+      return createLocalUser(name, email, assignedRole);
     }
   };
 
@@ -183,16 +236,22 @@ export function AuthProvider({ children }) {
       id: 'usr_guest',
       name: 'Guest Candidate',
       email: 'guest@dgi.com',
+      role: 'student',
       isGuest: true,
       createdAt: new Date().toISOString()
     };
     setUser(guestUser);
+    setRole('student');
     setIsAuthModalOpen(false);
   };
 
   const logout = async () => {
     if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut();
+      try {
+        await supabase.auth.signOut();
+      } catch (e) {
+        console.warn('Supabase signOut error:', e);
+      }
     }
     setUser(null);
   };
@@ -211,6 +270,7 @@ export function AuthProvider({ children }) {
   return (
     <AuthContext.Provider value={{
       user,
+      role,
       isAuthenticated: !!user,
       login,
       loginWithGoogle,

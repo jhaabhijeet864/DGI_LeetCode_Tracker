@@ -1,12 +1,15 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Building2, BarChart3, BookmarkCheck, Sun, Moon, Layers, Lock, LogOut, User } from 'lucide-react';
+import { 
+  Building2, BarChart3, BookmarkCheck, Sun, Moon, 
+  Layers, Lock, LogOut, User, GraduationCap, ShieldCheck 
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Header({ solvedCount, theme, onToggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAuthenticated, openAuthModal, logout } = useAuth();
+  const { user, isAuthenticated, isInstitutionalUser, role, openAuthModal, logout } = useAuth();
 
   const getActiveTab = () => {
     const path = location.pathname;
@@ -135,12 +138,28 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
           </button>
         </nav>
 
-        {/* Right: Badge + User Profile / Log In Button + Light/Dark Switch */}
+        {/* Right: Academic Portal Gateway + User Profile / Log In Button + Theme Switch */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
-          <span className="badge badge-neutral" style={{ fontSize: '0.725rem', padding: '0.35rem 0.65rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Layers size={13} color="var(--text-muted)" />
-            470+ Companies
-          </span>
+          {/* Institutional Academic Portal Button */}
+          <button
+            onClick={() => navigate('/portal/hod')}
+            className="btn btn-secondary"
+            style={{
+              padding: '0.4rem 0.8rem',
+              fontSize: '0.775rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              background: 'rgba(249, 115, 22, 0.08)',
+              border: '1px solid rgba(249, 115, 22, 0.3)',
+              color: '#f97316',
+              fontWeight: 700
+            }}
+            title="Open H.O.D. & Faculty Progress Monitoring Portal"
+          >
+            <GraduationCap size={15} color="#f97316" />
+            <span>Academic Portal</span>
+          </button>
 
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
