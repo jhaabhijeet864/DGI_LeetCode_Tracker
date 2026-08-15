@@ -1,56 +1,77 @@
-# ⚡ DGI LeetCode Tracker | Company-Wise DSA Hub
+# ⚡ DGI LeetCode Tracker & Institutional Academic Portal
 
-> A modern, ultra-fast interactive web application & analytics dashboard for mastering company-specific Data Structures & Algorithms (DSA) interview questions asked across **470+ top tech companies**.
+> A modern, high-performance web application & institutional academic monitoring platform for Data Structures & Algorithms (DSA) interview preparation across **470+ top tech companies**, integrated with real-time profile synchronization for the **Department of Artificial Intelligence & Machine Learning (AI & ML), Batch 2028**.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react)
 ![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite)
 ![Companies](https://img.shields.io/badge/Companies-470%2B-10B981?style=flat-square)
 ![Problems](https://img.shields.io/badge/Problems-32%2C900%2B-6366F1?style=flat-square)
-![Topics](https://img.shields.io/badge/DSA%20Topics-75-F59E0B?style=flat-square)
+![Department](https://img.shields.io/badge/Department-AI%20%26%20ML-F59E0B?style=flat-square)
+![Real--Time Sync](https://img.shields.io/badge/Live--Sync-LeetCode%20%26%20GitHub-22C55E?style=flat-square)
 
 ---
 
 ## 🌟 Overview
 
-Navigating raw GitHub repositories and thousands of scattered CSV files can be tedious when preparing for tech interviews. **DGI LeetCode Tracker** transforms raw company question data into a high-performance, beautiful UI dashboard designed to streamline your DSA prep.
+**DGI LeetCode Tracker** is a dual-purpose platform built for technical interview preparation and institutional academic oversight:
 
-Whether you're targeting **FAANG/MAANG**, **Quant & High-Frequency Trading**, **Fintech**, **Big Tech**, or **Unicorn Startups**, AlgoVault organizes the most frequently asked questions into actionable study lists.
+1. **Company-Wise DSA Explorer**: Provides candidates with structured problem lists curated from real technical interview data across **470+ top companies** (Google, Meta, Amazon, Apple, Microsoft, Bloomberg, Quant/HFT firms, Unicorn startups).
+2. **Institutional Academic Monitoring Portal**: Enables Faculty Mentors and the Head of Department (H.O.D.) of **Artificial Intelligence & Machine Learning (AI & ML)** to track student sprint velocity, 365-day submission heatmaps, placement readiness benchmarks, and GitHub engineering projects in real-time.
 
 ---
 
 ## ✨ Key Features
 
-### 🏢 470+ Companies & Industry Categorization
-- Browse curated question lists for **Google, Meta, Amazon, Apple, Microsoft, Bloomberg, Netflix, Uber, Citadel, Jane Street**, and 460+ more.
-- Filter by industry sector: **FAANG / MAANG**, **Big Tech**, **Quant & HFT**, **Fintech & Banking**, **E-Commerce**, **Indian Tech / Services**, and **AI & Gaming**.
-
-### ⏱️ Time-Window Segregation
-- Filter company questions by recency:
+### 🏢 1. Company-Wise DSA Hub (470+ Tech Companies)
+- **Industry Sector Categorization**: Filter by **FAANG / MAANG**, **Big Tech**, **Quant & HFT**, **Fintech & Banking**, **E-Commerce**, **Indian Tech / Services**, and **AI & Gaming**.
+- **Time-Window Segregation**: Filter problems by recency:
   - **Past 30 Days**
   - **Past 3 Months**
   - **Past 6 Months**
   - **More Than 6 Months**
   - **All Time**
+- **Smart Multi-Column Problem Table**: Sort by **Frequency %**, **Acceptance Rate %**, **Difficulty**, or **Title**. Direct outbound links straight to LeetCode.
+- **Personal Progress Tracker**: Mark questions as solved, star tricky problems, save notes, and track progress per company.
+- **Privacy First & Local Storage Persistence**: Complete local storage sync with instant `.json` backup export and restore.
 
-### 📊 Smart Problem Table
-- Multi-column sorting by **Asking Frequency %**, **Acceptance Rate %**, **Difficulty**, or **Title**.
-- Instant search filter by keyword or problem title.
-- Filter by **Difficulty** (Easy, Medium, Hard) and **75+ DSA Topics** (Dynamic Programming, Monotonic Stack, Graphs, Two Pointers, etc.).
-- Direct outbound links to open problems straight on LeetCode.
+### 🏛️ 2. Institutional Academic Portal (AI & ML Department — Batch 2028)
+- **Executive H.O.D. Dashboard & Faculty Cohort Views**:
+  - Live cohort stats: Active streak rate, average solved per student, and Tier-1 placement readiness (based on the 200-question departmental target).
+  - **Leaderboards & Podium Cards**: Gold (#1), Silver (#2), and Bronze (#3) medal borders with ambient glows and attached expandable roster dropdown.
+- **Candidate Portfolio Inspector**:
+  - Detailed student dossier displaying verified handles for LeetCode, GitHub, and LinkedIn.
+  - Automatic avatar isolation (pictures only attach to matching candidate identities).
+- **100% Automatic Real-Time Live Profile Sync**:
+  - Fetches live submission calendars directly from LeetCode via high-speed Vercel & Render proxies without synthetic simulation patterns.
+  - Fetches GitHub public activity events to render real 365-day contribution heatmaps.
+- **Dynamic 6-Month Progression Velocity**:
+  - Recharts area graphs computed 100% dynamically from actual daily submission and commit calendars.
+- **Core DSA Topic Mastery Radar**:
+  - Evaluates candidate topic coverage against departmental benchmarks.
+- **Faculty Evaluation Ledger & Dossier Export**:
+  - Record mentor feedback, update academic standing tags (`Exceptional`, `Active`, `Needs Attention`, `At-Risk`), and export complete cohort dossiers to CSV.
 
-### 🎯 Personal Study Companion & Progress Tracker
-- **Mark Solved**: Track your completion rate per company (e.g. `Google: 45 / 174 Solved (25%)`).
-- **Star & Bookmark**: Save tricky questions for quick revision before your interview.
-- **Privacy First & Local Storage Sync**: All your progress stays in your browser.
-- **Export & Import Backup**: Save your progress as a `.json` backup file and restore it anytime.
+---
 
-### 📈 Visual Analytics & Insights
-- Interactive charts powered by **Recharts** displaying:
-  - Global top 12 most frequent DSA topics.
-  - Question volume comparison across top companies.
+## 🔒 Security & Route Controls
 
-### ⚡ High-Performance Data Pipeline
-- Automated Node.js ingestion script (`scripts/build-data.mjs`) pre-compiles 2,350 CSV files into sub-100ms async JSON indexes for instant client search without backend overhead.
+- **Institutional Route Gate (`InstitutionalRouteGate.jsx`)**: Protects `/portal/faculty` and `/portal/hod` routes. Unauthenticated visitors are routed to a secure credential card prompt.
+- **Exclusive Institutional Credentials**:
+  - `mukesh_bhardwaj` / `Dgign@123` (Faculty Mentor)
+  - `ankita_sharma` / `Dgign@123` (Faculty Mentor)
+  - `priyanka_asthana` / `Dgign@123` (H.O.D. — AI & ML)
+
+---
+
+## 🛠️ Tech Stack
+
+- **Frontend**: React 18, Vite 5 (SPA)
+- **Routing**: React Router DOM (HashRouter)
+- **Styling**: Modern Vanilla CSS (Custom Design System with dark mode tokens, HSL colors, glassmorphism)
+- **Data Visualization**: Recharts (`recharts`)
+- **Icons**: Lucide React (`lucide-react`)
+- **API Services**: Multi-proxy LeetCode API service (`profileSyncService.js`) + GitHub Public Events API
+- **Data Ingestion**: Node.js ES Modules (`scripts/build-data.mjs`)
 
 ---
 
@@ -83,21 +104,11 @@ If you update or add new CSV files in `leetcode-company-wise-problems/`:
 npm run build:data
 ```
 
-### 5. Production Build
+### 5. Production Build & Verification
 ```bash
 npm run build
 ```
 Generates the optimized static distribution bundle in the `dist/` directory ready for Vercel, Netlify, or GitHub Pages.
-
----
-
-## 🛠️ Tech Stack
-
-- **Frontend**: React 18, Vite 5 (SPA)
-- **Styling**: Modern Vanilla CSS (Custom Design System with dark mode tokens, HSL colors, glassmorphism)
-- **Icons**: Lucide React (`lucide-react`)
-- **Data Visualization**: Recharts (`recharts`)
-- **Data Ingestion**: Node.js ES Modules (`scripts/build-data.mjs`)
 
 ---
 
@@ -111,8 +122,15 @@ Generates the optimized static distribution bundle in the `dist/` directory read
 │   └── build-data.mjs                 # CSV parser & JSON compiler
 ├── src/
 │   ├── components/                    # React UI components
+│   │   ├── portal/                    # Institutional Academic Portal components
+│   │   ├── Header.jsx                 # Top Navigation Header
+│   │   ├── Footer.jsx                 # Page Footer
+│   │   └── ProfileView.jsx            # User Profile & Platform Handle Sync
+│   ├── services/
+│   │   ├── academicDataService.js     # Academic Store & Roster Management
+│   │   └── profileSyncService.js      # Live LeetCode & GitHub Sync Engine
 │   ├── data/                          # Compiled metadata JSONs
-│   ├── hooks/                         # LocalStorage tracker hook
+│   ├── hooks/                         # LocalStorage & User tracker hooks
 │   ├── App.jsx
 │   └── index.css                      # Design system stylesheet
 ├── public/                            # Asynchronously served JSON data
@@ -125,7 +143,7 @@ Generates the optimized static distribution bundle in the `dist/` directory read
 
 ## 🙏 Acknowledgements & Credits
 
-Data sourced and curated from company LeetCode problem lists as of 2025/2026. Special thanks to all contributors maintaining open-source DSA interview question datasets.
+Data sourced and curated from company LeetCode problem lists as of 2025/2026. Special thanks to all contributors maintaining open-source DSA interview question datasets and to the **Department of Artificial Intelligence & Machine Learning (DGI)**.
 
 ---
 
