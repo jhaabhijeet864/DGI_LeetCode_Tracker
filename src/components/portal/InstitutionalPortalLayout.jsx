@@ -1,23 +1,25 @@
 import React from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { 
-  Building2, Users, GraduationCap, ShieldCheck, 
-  ArrowLeft, LogOut, Sun, Moon, Sparkles, UserCheck 
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  Building2, Users, GraduationCap, ArrowLeft, ShieldAlert,
+  LogOut, User, CheckCircle2, Award
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
+export function InstitutionalPortalLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, role, logout } = useAuth();
 
-  const isFaculty = location.pathname.includes('/portal/faculty');
-  const isStudent = location.pathname.includes('/portal/student');
-  const isProfile = location.pathname.includes('/portal/profile');
+  const isHOD = role === 'hod' || role === 'org_admin';
+  const isFaculty = role === 'faculty' || role === 'professor' || isHOD;
+  const isStudent = role === 'student' || isFaculty;
+
+  const currentPath = location.pathname;
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
-      {/* Enterprise Top Banner */}
+      {/* Top Academic Header */}
       <header style={{
         borderBottom: '1px solid var(--border-color)',
         background: 'var(--bg-primary)',
@@ -25,7 +27,6 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         top: 0,
         zIndex: 50
       }}>
-        {/* Main Portal Navigation Bar */}
         <div style={{
           maxWidth: '1400px',
           margin: '0 auto',
@@ -35,17 +36,17 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
           alignItems: 'center',
           gap: '1rem'
         }}>
-          {/* Left: Brand Identity */}
-          <div 
-            onClick={() => navigate('/portal/faculty')}
+          {/* Left: Institute Brand */}
+          <div
+            onClick={() => navigate('/portal')}
             style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', justifySelf: 'start' }}
           >
             <div style={{
               width: '36px',
               height: '36px',
               borderRadius: '8px',
-              background: '#f97316',
-              color: '#ffffff',
+              background: 'var(--accent-btn-bg)',
+              color: 'var(--accent-btn-text)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -56,18 +57,13 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
               DGI
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
-                  Academic Progress Portal
-                </span>
-              </div>
-              <p style={{ fontSize: '0.725rem', color: 'var(--text-muted)', margin: 0 }}>
-                Faculty & Student Progress Engine
-              </p>
+              <span style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)' }}>
+                Dronacharya Group of Institutions
+              </span>
             </div>
           </div>
 
-          {/* Center: Module Navigation Tabs */}
+          {/* Top Center: Role Navigation Tabs */}
           <nav style={{
             display: 'flex',
             alignItems: 'center',
@@ -78,43 +74,46 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
             border: '1px solid var(--border-color)',
             justifySelf: 'center'
           }}>
-            <button
-              onClick={() => navigate('/portal/faculty')}
-              className={`btn ${isFaculty ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
-            >
-              <Users size={15} />
-              Faculty Dashboard
-            </button>
+            {isHOD && (
+              <button
+                onClick={() => navigate('/portal/hod')}
+                className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
+              >
+                <Building2 size={15} />
+                Executive HOD View
+              </button>
+            )}
 
-            <button
-              onClick={() => navigate('/portal/student')}
-              className={`btn ${isStudent ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
-            >
-              <GraduationCap size={15} />
-              Student View
-            </button>
+            {isFaculty && (
+              <button
+                onClick={() => navigate('/portal/faculty')}
+                className={`btn ${currentPath.includes('/faculty') ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
+              >
+                <Users size={15} />
+                Faculty Cohort View
+              </button>
+            )}
+
           </nav>
 
-          {/* Right: Exit to Public Hub & Theme Switcher */}
+          {/* Right: Return to Public Hub */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifySelf: 'end' }}>
             <button
-              onClick={() => navigate('/portal/profile')}
-              className={`btn ${isProfile ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-              title="My Profile"
+              onClick={() => navigate('/portal/student')}
+              className={`btn ${currentPath.includes('/student') ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
             >
-              <UserCheck size={14} /> Profile
+              <GraduationCap size={15} /> Student View
             </button>
-
             <button
-              onClick={onToggleTheme}
+              onClick={() => navigate('/')}
               className="btn btn-secondary"
-              style={{ padding: '0.45rem 0.65rem', fontSize: '0.8rem' }}
-              title="Toggle Theme"
+              style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+              title="Return to Public Company DSA Hub"
             >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+              <ArrowLeft size={14} /> Public DSA Hub
             </button>
           </div>
         </div>
@@ -125,7 +124,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         {children}
       </main>
 
-      {/* Footer */}
+      {/* Sleek Global Footer */}
       <footer style={{
         borderTop: '1px solid var(--border-color)',
         padding: '1.5rem',
@@ -134,10 +133,12 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         color: 'var(--text-muted)',
         fontSize: '0.8rem'
       }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <span>© 2026 Dronacharya Group of Institutions (DGI) — Confidential Academic Intelligence</span>
-          <span>Created & Maintained by Abhijeet Jha • Proprietary System</span>
-        </div>
+        <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>
+          Dronacharya Group of Institutions — Official Department of Artificial Intelligence & Machine Learning (AI & ML)
+        </p>
+        <p style={{ fontSize: '0.725rem', marginTop: '0.2rem' }}>
+          Secured Fixed-Credential Role System • AI & ML Department
+        </p>
       </footer>
     </div>
   );

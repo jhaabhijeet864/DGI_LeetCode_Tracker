@@ -1,7 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, User, Linkedin, Github, Code, CheckCircle2, Save, ExternalLink } from 'lucide-react';
+import {
+  Camera, User, Linkedin, Github, Code2, CheckCircle2, Save,
+  ExternalLink, GitBranch, Trophy, Flame, ShieldCheck, Sparkles,
+  ArrowUpRight, Award, Edit3, FileText, Check, Hash, Building2,
+  GraduationCap, Terminal, Target, Lock
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { CompanyReadinessCards } from './CompanyReadinessCards';
+
+// Authentic LeetCode Logo SVG
+function LeetCodeIcon({ size = 16 }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M13.483 0a1.374 1.374 0 0 0-.961.438L7.116 6.226l-3.854 4.126a5.266 5.266 0 0 0-1.209 2.104 5.35 5.35 0 0 0-.125.513 5.527 5.527 0 0 0 .062 2.362 5.83 5.83 0 0 0 .349 1.017 5.938 5.938 0 0 0 1.271 1.818l4.277 4.193.039.038c2.248 2.165 5.852 2.133 8.063-.074l2.396-2.392c.54-.54.54-1.414.003-1.955a1.378 1.378 0 0 0-1.951-.003l-2.396 2.392a3.021 3.021 0 0 1-4.205.038l-.02-.019-4.276-4.193c-.652-.64-.972-1.469-.948-2.263a2.68 2.68 0 0 1 .066-.523 2.545 2.545 0 0 1 .619-1.164L9.13 8.114c1.058-1.134 3.204-1.27 4.43-.278l3.501 2.831c.593.48 1.461.387 1.94-.207a1.384 1.384 0 0 0-.207-1.943l-3.5-2.831c-.8-.647-1.766-1.045-2.774-1.202l2.015-2.158A1.384 1.384 0 0 0 13.483 0zm-2.866 12.815a1.38 1.38 0 0 0-1.38 1.382 1.38 1.38 0 0 0 1.38 1.382H20.79a1.38 1.38 0 0 0 1.38-1.382 1.38 1.38 0 0 0-1.38-1.382z" fill="#FFA116" />
+    </svg>
+  );
+}
 
 const STORAGE_KEY_PROFILE = 'dgi_user_profile_data';
 
@@ -14,15 +28,25 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
       return saved ? JSON.parse(saved) : {
         avatar: '',
         name: user?.name || '',
+        rollNumber: '2028-AIML-001',
+        department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+        batch: 'Batch 2028 (3rd Year)',
+        languages: 'Python, C++, PyTorch',
+        targetCompanies: 'Google, Microsoft, Amazon, Meta, NVIDIA',
         linkedin: '',
         github: '',
         leetcode: '',
-        summary: 'DSA Enthusiast & Software Engineer candidate grinding top company interview questions.'
+        summary: 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
       };
     } catch (e) {
       return {
         avatar: '',
         name: user?.name || '',
+        rollNumber: '2028-AIML-001',
+        department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+        batch: 'Batch 2028 (3rd Year)',
+        languages: 'Python, C++',
+        targetCompanies: 'Google, Microsoft, Amazon',
         linkedin: '',
         github: '',
         leetcode: '',
@@ -67,30 +91,89 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
     }
   };
 
+  // Helper to extract username from full URLs or handle strings
+  const getLeetCodeHandle = (url) => {
+    if (!url) return '';
+    const clean = url.replace(/\/$/, '');
+    const parts = clean.split('/');
+    return parts[parts.length - 1];
+  };
+
+  const getGitHubHandle = (url) => {
+    if (!url) return '';
+    const clean = url.replace(/\/$/, '');
+    const parts = clean.split('/');
+    return parts[parts.length - 1];
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', maxWidth: '1000px', margin: '0 auto' }}>
-      {/* Profile Header Card */}
-      <div className="glass-card" style={{ padding: '2rem 1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-          
-          {/* Circular Avatar with Camera Upload */}
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '2rem',
+      maxWidth: '1100px',
+      margin: '0 auto',
+      paddingBottom: '3rem'
+    }}>
+      {/* MAIN CANDIDATE PROFILE BANNER CARD WITH INLINE CONTAINED GLOW */}
+      <div className="glass-card" style={{
+        padding: '2.25rem 2.5rem',
+        borderRadius: 'var(--radius-lg)',
+        border: '1px solid rgba(249, 115, 22, 0.35)',
+        position: 'relative',
+        overflow: 'hidden', // 🔒 ENFORCED STRICT CONTAINMENT INSIDE THE CARD ONLY
+        boxShadow: '0 12px 32px rgba(249, 115, 22, 0.1)'
+      }}>
+        {/* Top ambient warm orange accent line */}
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: '5%',
+          right: '5%',
+          height: '2px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.85) 50%, transparent 100%)',
+          pointerEvents: 'none'
+        }} />
+
+        {/* 🌟 WARM ORANGE GLOW CONTAINED 100% STRICTLY INSIDE THE TOP RIGHT OF THIS BOX */}
+        <div style={{
+          position: 'absolute',
+          top: '-25%',
+          right: '-10%',
+          width: '520px',
+          height: '150%',
+          background: 'radial-gradient(circle at 90% 20%, rgba(249, 115, 22, 0.28) 0%, rgba(234, 88, 12, 0.10) 45%, transparent 75%)',
+          pointerEvents: 'none',
+          filter: 'blur(22px)'
+        }} />
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '2rem', flexWrap: 'wrap', position: 'relative', zIndex: 1 }}>
+
+          {/* Avatar with Orange Border Glow Ring & Camera Badge */}
           <div style={{ position: 'relative' }}>
             <div style={{
-              width: '100px',
-              height: '100px',
+              width: '108px',
+              height: '108px',
               borderRadius: '50%',
-              background: 'var(--bg-secondary)',
-              border: '2px solid var(--border-highlight)',
+              background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, var(--bg-secondary) 100%)',
+              border: '2px solid rgba(249, 115, 22, 0.6)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               overflow: 'hidden',
-              boxShadow: '0 8px 16px rgba(0, 0, 0, 0.2)'
+              boxShadow: '0 8px 24px rgba(249, 115, 22, 0.3)',
+              flexShrink: 0
             }}>
               {profileData.avatar ? (
                 <img src={profileData.avatar} alt="User Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               ) : (
-                <User size={42} color="var(--text-muted)" />
+                <div style={{
+                  fontSize: '2.2rem',
+                  fontWeight: 800,
+                  color: '#f97316'
+                }}>
+                  {(profileData.name || user?.name || 'CP').split(' ').map(n => n[0]).join('').slice(0, 2)}
+                </div>
               )}
             </div>
 
@@ -98,18 +181,19 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
               position: 'absolute',
               bottom: '2px',
               right: '2px',
-              width: '32px',
-              height: '32px',
+              width: '34px',
+              height: '34px',
               borderRadius: '50%',
-              background: 'var(--accent-btn-bg)',
-              border: '1px solid var(--accent-btn-border)',
+              background: '#ea580c',
+              border: '2px solid var(--bg-card)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
-            }} title="Upload Profile Picture (.jpg, .png)">
-              <Camera size={15} color="#ffffff" />
+              boxShadow: '0 4px 10px rgba(0,0,0,0.4)',
+              transition: 'transform 0.15s ease'
+            }} title="Upload Profile Photo (.jpg, .png)">
+              <Camera size={16} color="#ffffff" />
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/jpg"
@@ -119,72 +203,326 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
             </label>
           </div>
 
-          {/* User Headline & Info */}
-          <div style={{ flex: 1, minWidth: '240px' }}>
-            <h1 style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-              {profileData.name || user?.name || 'Candidate Profile'}
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
-              {user?.email || 'User Account'} • Joined DGI LeetCode Tracker
+          {/* User Information & Badges */}
+          <div style={{ flex: 1, minWidth: '260px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
+                {profileData.name || user?.name || 'Candidate Profile'}
+              </h1>
+              <span className="badge badge-accent" style={{ fontSize: '0.8rem', color: '#f97316', borderColor: 'rgba(249, 115, 22, 0.4)', fontWeight: 800 }}>
+                Verified Candidate
+              </span>
+              <span className="badge badge-neutral" style={{ fontSize: '0.75rem', fontWeight: 700 }}>
+                Batch 2028
+              </span>
+            </div>
+
+            {/* ONLY DEPARTMENT NAME (EMAIL REMOVED AS REQUESTED) */}
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.35rem', fontWeight: 600 }}>
+              Department of Artificial Intelligence & Machine Learning (AI & ML)
             </p>
 
-            {/* Quick External Links */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginTop: '0.75rem', flexWrap: 'wrap' }}>
-              {profileData.linkedin && (
-                <a href={profileData.linkedin} target="_blank" rel="noopener noreferrer" className="badge badge-neutral" style={{ textDecoration: 'none' }}>
-                  <Linkedin size={12} color="#0a66c2" /> LinkedIn
-                </a>
-              )}
-              {profileData.github && (
-                <a href={profileData.github} target="_blank" rel="noopener noreferrer" className="badge badge-neutral" style={{ textDecoration: 'none' }}>
-                  <Github size={12} /> GitHub
-                </a>
-              )}
-              {profileData.leetcode && (
-                <a href={profileData.leetcode} target="_blank" rel="noopener noreferrer" className="badge badge-neutral" style={{ textDecoration: 'none' }}>
-                  <Code size={12} color="var(--medium-color)" /> LeetCode
-                </a>
-              )}
-            </div>
+            <p style={{ color: 'var(--text-main)', fontSize: '0.85rem', marginTop: '0.65rem', lineHeight: 1.45, fontStyle: profileData.summary ? 'normal' : 'italic' }}>
+              "{profileData.summary || 'Add your career summary and interview targets below...'}"
+            </p>
+          </div>
+        </div>
+
+        {/* CONNECTED HANDLES STRIP WITH BRAND LOGOS */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'var(--bg-secondary)',
+          padding: '1rem 1.35rem',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--border-color)',
+          marginTop: '1.75rem',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          position: 'relative',
+          zIndex: 1
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+            <ShieldCheck size={18} color="var(--easy-color)" />
+            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-main)' }}>
+              Platforms
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {/* LeetCode Button */}
+            <a
+              href={profileData.leetcode ? (profileData.leetcode.startsWith('http') ? profileData.leetcode : `https://leetcode.com/u/${profileData.leetcode}`) : 'https://leetcode.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+              style={{
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.825rem',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontWeight: 600,
+                color: 'var(--text-main)',
+                background: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)'
+              }}
+              title="Open LeetCode Profile"
+            >
+              <LeetCodeIcon size={16} />
+              <span>LeetCode</span>
+              <ExternalLink size={12} color="var(--text-muted)" />
+            </a>
+
+            {/* GitHub Button */}
+            <a
+              href={profileData.github ? (profileData.github.startsWith('http') ? profileData.github : `https://github.com/${profileData.github}`) : 'https://github.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+              style={{
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.825rem',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontWeight: 600,
+                color: 'var(--text-main)',
+                background: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)'
+              }}
+              title="Open GitHub Profile"
+            >
+              <Github size={16} color="var(--text-main)" />
+              <span>GitHub</span>
+              <ExternalLink size={12} color="var(--text-muted)" />
+            </a>
+
+            {/* LinkedIn Button */}
+            <a
+              href={profileData.linkedin ? (profileData.linkedin.startsWith('http') ? profileData.linkedin : `https://linkedin.com/in/${profileData.linkedin}`) : 'https://linkedin.com'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+              style={{
+                padding: '0.45rem 0.85rem',
+                fontSize: '0.825rem',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                fontWeight: 600,
+                color: 'var(--text-main)',
+                background: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)'
+              }}
+              title="Open LinkedIn Profile"
+            >
+              <Linkedin size={16} color="#0a66c2" />
+              <span>LinkedIn</span>
+              <ExternalLink size={12} color="var(--text-muted)" />
+            </a>
           </div>
         </div>
       </div>
 
-      {/* Target Company Readiness Overview */}
+      {/* TARGET COMPANY READINESS OVERVIEW */}
       <CompanyReadinessCards companies={companies} solvedSet={solvedSet} problemsMap={problemsMap} />
 
-      {/* Profile Form Card */}
-      <form onSubmit={handleSave} className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '1.25rem' }}>
-          Edit Profile Information
-        </h3>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {/* Full Name Input */}
+      {/* EDIT PROFILE FORM CARD WITH EXPANDED INPUT SECTIONS */}
+      <form onSubmit={handleSave} className="glass-card" style={{ padding: '2rem 2.25rem', borderRadius: 'var(--radius-lg)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
-            <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-              Full Name
-            </label>
-            <input
-              type="text"
-              value={profileData.name}
-              onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
-              placeholder="Enter your full name"
-              className="input-search"
-              style={{ paddingLeft: '1rem' }}
-            />
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Edit3 size={18} color="#f97316" />
+              Edit Academic Profile & Candidate Handles
+            </h3>
+            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+              Update your institutional details, primary tech stack, target goals, and social handles.
+            </p>
           </div>
+        </div>
 
-          {/* Social Links Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+
+          {/* ROW 1: CANDIDATE NAME & ROLL NUMBER */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
             <div>
               <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-                LinkedIn Profile URL
+                Candidate Full Name
               </label>
               <div style={{ position: 'relative' }}>
-                <Linkedin size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <User size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
-                  type="url"
+                  type="text"
+                  value={profileData.name}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, name: e.target.value }))}
+                  placeholder="Enter your full name"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
+                Institutional Roll Number
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Hash size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  value={profileData.rollNumber || '2028-AIML-001'}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, rollNumber: e.target.value }))}
+                  placeholder="e.g. 2028-AIML-001"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem', fontFamily: 'monospace', fontWeight: 700 }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* ROW 2: FIXED DEPARTMENT/BRANCH & ACADEMIC BATCH (READ-ONLY AUTHORIZATION) */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                <Building2 size={14} color="#f97316" /> Academic Branch / Department
+                <span style={{ fontSize: '0.675rem', color: 'var(--text-dim)', marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '0.2rem' }}>
+                  <Lock size={11} /> Locked to AI & ML
+                </span>
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Building2 size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  readOnly
+                  disabled
+                  value="Department of Artificial Intelligence & Machine Learning (AI & ML)"
+                  className="input-search"
+                  style={{
+                    paddingLeft: '2.5rem',
+                    background: 'var(--bg-secondary)',
+                    color: 'var(--text-muted)',
+                    borderColor: 'var(--border-color)',
+                    cursor: 'not-allowed',
+                    fontWeight: 600
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                <GraduationCap size={14} color="#f97316" /> Academic Batch Cohort
+              </label>
+              <div style={{ position: 'relative' }}>
+                <GraduationCap size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  readOnly
+                  disabled
+                  value="Batch 2028 • 3rd Year"
+                  className="input-search"
+                  style={{
+                    paddingLeft: '2.5rem',
+                    background: 'var(--bg-secondary)',
+                    color: 'var(--text-muted)',
+                    borderColor: 'var(--border-color)',
+                    cursor: 'not-allowed',
+                    fontWeight: 600
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* ROW 3: PRIMARY LANGUAGES & TARGET COMPANIES */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
+                Primary Programming Languages & Frameworks
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Terminal size={15} color="#22c55e" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  value={profileData.languages || 'Python, C++, PyTorch, SQL'}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, languages: e.target.value }))}
+                  placeholder="e.g. Python, C++, PyTorch, React"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
+                Target Interview Companies / FAANG Goals
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Target size={15} color="#a855f7" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  value={profileData.targetCompanies || 'Google, Microsoft, Amazon, Meta, NVIDIA'}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, targetCompanies: e.target.value }))}
+                  placeholder="e.g. Google, Microsoft, Amazon, Meta"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* ROW 4: SOCIAL LINKS GRID WITH BRAND LOGOS */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
+            {/* LeetCode Input */}
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                <LeetCodeIcon size={14} /> LeetCode Profile URL / Handle
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Code2 size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  value={profileData.leetcode}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, leetcode: e.target.value }))}
+                  placeholder="https://leetcode.com/u/username or username"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            {/* GitHub Input */}
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                <GitBranch size={14} color="#22c55e" /> GitHub Profile URL / Handle
+              </label>
+              <div style={{ position: 'relative' }}>
+                <GitBranch size={15} color="#22c55e" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  value={profileData.github}
+                  onChange={(e) => setProfileData(prev => ({ ...prev, github: e.target.value }))}
+                  placeholder="https://github.com/username or username"
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            {/* LinkedIn Input */}
+            <div>
+              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
+                <Linkedin size={14} color="#0a66c2" /> LinkedIn Profile URL / Handle
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Linkedin size={15} color="#0a66c2" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
                   value={profileData.linkedin}
                   onChange={(e) => setProfileData(prev => ({ ...prev, linkedin: e.target.value }))}
                   placeholder="https://linkedin.com/in/username"
@@ -193,47 +531,13 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
                 />
               </div>
             </div>
-
-            <div>
-              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-                GitHub Profile URL
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Github size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
-                <input
-                  type="url"
-                  value={profileData.github}
-                  onChange={(e) => setProfileData(prev => ({ ...prev, github: e.target.value }))}
-                  placeholder="https://github.com/username"
-                  className="input-search"
-                  style={{ paddingLeft: '2.5rem' }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-                LeetCode Profile URL
-              </label>
-              <div style={{ position: 'relative' }}>
-                <Code size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
-                <input
-                  type="url"
-                  value={profileData.leetcode}
-                  onChange={(e) => setProfileData(prev => ({ ...prev, leetcode: e.target.value }))}
-                  placeholder="https://leetcode.com/u/username"
-                  className="input-search"
-                  style={{ paddingLeft: '2.5rem' }}
-                />
-              </div>
-            </div>
           </div>
 
-          {/* Bio / Summary Textarea with Character Limit */}
+          {/* ROW 5: BIO / SUMMARY TEXTAREA */}
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
               <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                Summary / Bio
+                Candidate Summary & Specialization Bio
               </label>
               <span style={{
                 fontSize: '0.725rem',
@@ -247,13 +551,13 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
               rows={4}
               value={profileData.summary}
               onChange={(e) => setProfileData(prev => ({ ...prev, summary: e.target.value }))}
-              placeholder="Write a brief introduction about your interview targets and background..."
+              placeholder="Write a brief introduction about your interview targets, Machine Learning focus, and DSA background..."
               style={{
                 width: '100%',
                 background: 'var(--bg-card)',
                 border: '1px solid var(--border-color)',
                 borderRadius: 'var(--radius-sm)',
-                padding: '0.75rem',
+                padding: '0.85rem',
                 color: 'var(--text-main)',
                 fontFamily: 'var(--font-sans)',
                 fontSize: '0.875rem',
@@ -264,14 +568,18 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
           </div>
 
           {/* Submit Action */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem' }}>
-            <button type="submit" className="btn btn-primary" style={{ padding: '0.65rem 1.4rem', fontSize: '0.875rem' }}>
-              <Save size={16} /> Save Profile Changes
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              style={{ padding: '0.65rem 1.6rem', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+            >
+              <Save size={16} /> Save Academic Profile Updates
             </button>
 
             {savedSuccess && (
-              <span style={{ fontSize: '0.825rem', color: 'var(--easy-color)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <CheckCircle2 size={16} /> Profile saved successfully!
+              <span style={{ fontSize: '0.85rem', color: 'var(--easy-color)', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                <CheckCircle2 size={16} /> Profile changes saved to institutional database!
               </span>
             )}
           </div>

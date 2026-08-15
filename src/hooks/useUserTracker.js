@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import { academicDataService } from '../services/academicDataService';
 
 const STORAGE_KEY_SOLVED = 'algovault_solved_problems';
 const STORAGE_KEY_BOOKMARKS = 'algovault_bookmarked_problems';
@@ -79,6 +80,13 @@ export function useUserTracker() {
       console.error('Error saving bookmarked problems', e);
     }
   }, [bookmarks]);
+
+  // Sync solving metrics with Academic Portal Ledger
+  useEffect(() => {
+    if (user && user.email) {
+      academicDataService.registerOrSyncStudent(user, { total_solved: solved.size });
+    }
+  }, [solved, user]);
 
   // Sync to Supabase Database on change if logged in
   const syncToSupabase = async (newSolvedSet, newBookmarksSet) => {

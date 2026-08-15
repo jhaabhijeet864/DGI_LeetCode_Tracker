@@ -1,6 +1,7 @@
 /* Serene Minimalist Theme System with Soft-Touch Tactile UX */
 
-:root[data-theme="dark"], :root {
+:root,
+[data-theme="dark"] {
   --bg-primary: #000000;
   --bg-secondary: #0a0a0a;
   --bg-card: #121212;
@@ -43,7 +44,7 @@
   --font-mono: 'JetBrains Mono', monospace;
 }
 
-:root[data-theme="cream"] {
+[data-theme="cream"] {
   --bg-primary: #faf7f2;
   --bg-secondary: #f2ece1;
   --bg-card: #ffffff;

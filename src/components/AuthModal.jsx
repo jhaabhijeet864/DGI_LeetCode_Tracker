@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, Key, UserCheck, AlertCircle, CheckCircle2, ShieldAlert, ArrowLeft } from 'lucide-react';
+import { X, Lock, Mail, User, Key, UserCheck, AlertCircle, CheckCircle2, ShieldAlert, ArrowLeft, GraduationCap, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthModal() {
   const { 
     isAuthModalOpen, closeAuthModal, authMode, setAuthMode, 
-    login, signup, guestLogin, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
+    login, academicLogin, signup, guestLogin, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
     authError, authSuccessMsg, isAuthLoading, resetState 
   } = useAuth();
 
+  const [username, setUsername] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,6 +20,16 @@ export function AuthModal() {
   if (!isAuthModalOpen) return null;
 
   const displayError = localError || authError;
+
+  const handleAcademicLoginSubmit = async (e) => {
+    e.preventDefault();
+    setLocalError('');
+    if (!username || !password) {
+      setLocalError('Please enter your institutional Username and Password.');
+      return;
+    }
+    await academicLogin(username, password);
+  };
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -96,7 +107,7 @@ export function AuthModal() {
     }}>
       <div className="glass-card animate-fade-in" style={{
         width: '100%',
-        maxWidth: '420px',
+        maxWidth: '430px',
         padding: '2rem',
         borderRadius: 'var(--radius-lg)',
         position: 'relative',
@@ -124,8 +135,8 @@ export function AuthModal() {
         {/* Modal Header */}
         <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
           <div style={{
-            width: '42px',
-            height: '42px',
+            width: '44px',
+            height: '44px',
             borderRadius: '10px',
             background: 'var(--bg-secondary)',
             border: '1px solid var(--border-color)',
@@ -134,19 +145,30 @@ export function AuthModal() {
             justifyContent: 'center',
             marginBottom: '0.65rem'
           }}>
-            <Lock size={20} color="var(--text-main)" />
+            {authMode === 'academic_login' ? (
+              <GraduationCap size={22} color="var(--text-main)" />
+            ) : (
+              <Lock size={20} color="var(--text-main)" />
+            )}
           </div>
 
           <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
+            {authMode === 'academic_login' && 'Institutional Portal Login'}
             {authMode === 'login' && 'Log In to Account'}
             {authMode === 'signup' && 'Create Free Account'}
             {authMode === 'forgot_email' && 'Reset Your Password'}
             {authMode === 'forgot_otp' && 'Verify 6-Digit OTP Code'}
             {authMode === 'forgot_new_password' && 'Set New Password'}
           </h2>
+
+          {authMode === 'academic_login' && (
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+              Authorized Department Access Only • Password: <strong>Dgign@123</strong>
+            </p>
+          )}
         </div>
 
-        {/* Auth Mode Navigation Tabs (Visible only during Login / Signup) */}
+        {/* Auth Mode Navigation Tabs (Visible only during standard Login / Signup) */}
         {(authMode === 'login' || authMode === 'signup') && (
           <div style={{
             display: 'flex',
@@ -208,6 +230,89 @@ export function AuthModal() {
             <CheckCircle2 size={15} />
             <span>{authSuccessMsg}</span>
           </div>
+        )}
+
+        {/* FORM ACADEMIC PORTAL: USERNAME + PASSWORD ONLY (NO SIGN UP) */}
+        {authMode === 'academic_login' && (
+          <form onSubmit={handleAcademicLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                Authorized Institutional Username
+              </label>
+              <div style={{ position: 'relative' }}>
+                <User size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="e.g. Mukesh Bhardwaj or mukesh_bhardwaj"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                Password
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Key size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="password"
+                  placeholder="Dgign@123"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            {/* Authorized Faculty Selectors (Click to fill) */}
+            <div style={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-color)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.65rem',
+              fontSize: '0.725rem',
+              color: 'var(--text-muted)'
+            }}>
+              <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-main)' }}>
+                Authorized Member Logins (Click to autofill):
+              </div>
+              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => { setUsername('mukesh_bhardwaj'); setPassword('Dgign@123'); }}
+                  className="badge badge-neutral"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Mukesh Bhardwaj (Faculty)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setUsername('ankita_sharma'); setPassword('Dgign@123'); }}
+                  className="badge badge-neutral"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Ankita Sharma (Faculty)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setUsername('priyanka_asthana'); setPassword('Dgign@123'); }}
+                  className="badge badge-neutral"
+                  style={{ cursor: 'pointer' }}
+                >
+                  Priyanka Asthana (HOD)
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" disabled={isAuthLoading} className="btn btn-primary" style={{ padding: '0.65rem', marginTop: '0.3rem', fontSize: '0.875rem' }}>
+              {isAuthLoading ? 'Authenticating...' : 'Log In to Academic Portal'}
+            </button>
+          </form>
         )}
 
         {/* FORM 1: LOG IN */}

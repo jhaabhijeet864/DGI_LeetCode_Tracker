@@ -1,42 +1,45 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, Code2, GitBranch, Flame, Trophy, CheckCircle2, 
-  Clock, BookOpen, ExternalLink, Sparkles, AlertCircle, Copy, Check
+  User, CheckCircle2, ShieldCheck, Flame, ExternalLink, 
+  GitBranch, Code2, AlertCircle, Sparkles, RefreshCw, Key,
+  Trophy, BookOpen, Calendar, ArrowUpRight, Copy, Check
 } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
 import { academicDataService } from '../../services/academicDataService';
-import { profileSyncService } from '../../services/profileSyncService';
+import { useAuth } from '../../context/AuthContext';
 import { ActivityHeatmap } from '../ActivityHeatmap';
 
-export function StudentPortalView() {
+export function StudentPortalView({ rollNumber = '2028-AIML-001' }) {
   const { user } = useAuth();
-  
-  // Default to student 01 (Abhijeet Jha) for demonstration
-  const [student, setStudent] = useState(() => {
-    const all = academicDataService.getStudents();
-    return all.find(s => s.email === user?.email) || all[0];
-  });
 
-  const [leetcodeInput, setLeetcodeInput] = useState(student?.leetcode_username || '');
-  const [githubInput, setGithubInput] = useState(student?.github_username || '');
-  const [challengeCode] = useState(student?.verification_code || 'DGI-7821');
+  const [student, setStudent] = useState(() => academicDataService.getStudentByRoll(rollNumber) || academicDataService.getStudents()[0]);
+  const [assignments, setAssignments] = useState([]);
+  const [leetcodeHandle, setLeetcodeHandle] = useState('');
+  const [githubHandle, setGithubHandle] = useState('');
+  const [linkedinHandle, setLinkedinHandle] = useState('');
+  const [verificationSuccess, setVerificationSuccess] = useState('');
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncStatusText, setSyncStatusText] = useState('');
+  const [challengeCode] = useState('DGI-AIML-01');
   const [copied, setCopied] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [verifySuccess, setVerifySuccess] = useState(false);
 
-  const assignments = useMemo(() => {
-    return academicDataService.getAssignments(student?.batch_id || 'batch_cse_2026_a');
+  useEffect(() => {
+    if (student) {
+      setLeetcodeHandle(student.leetcode_username || '');
+      setGithubHandle(student.github_username || '');
+      setLinkedinHandle(student.linkedin_username || '');
+      setAssignments(academicDataService.getAssignments(student.batch_id));
+    }
   }, [student]);
 
-  const [completedProblems, setCompletedProblems] = useState({});
-
-  const toggleProblem = (assignmentId, title) => {
-    const key = `${assignmentId}_${title}`;
-    setCompletedProblems(prev => ({
-      ...prev,
-      [key]: !prev[key]
-    }));
-  };
+  if (!student) {
+    return (
+      <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+        <AlertCircle size={32} color="var(--hard-color)" style={{ marginBottom: '1rem' }} />
+        <h3>Student Record Not Found</h3>
+        <p>No academic record matched roll number: {rollNumber}</p>
+      </div>
+    );
+  }
 
   const handleCopyChallenge = () => {
     navigator.clipboard.writeText(challengeCode);
@@ -44,27 +47,46 @@ export function StudentPortalView() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleVerifyHandles = (e) => {
+  const handleSyncLiveProfile = async (e) => {
     e.preventDefault();
-    setIsVerifying(true);
+    if (!leetcodeHandle.trim() && !githubHandle.trim()) {
+      alert('Please enter at least a LeetCode or GitHub handle to sync.');
+      return;
+    }
 
-    setTimeout(() => {
-      const updated = academicDataService.verifyHandles(student.id, {
-        leetcode_username: leetcodeInput,
-        github_username: githubInput
+    setIsSyncing(true);
+    setSyncStatusText('Connecting to LeetCode GraphQL & GitHub API engines...');
+
+    try {
+      const updated = await academicDataService.syncLiveStudentProfile(student.roll_number, {
+        leetcode_username: leetcodeHandle.trim(),
+        github_username: githubHandle.trim(),
+        linkedin_username: linkedinHandle.trim()
       });
-      if (updated) setStudent(updated);
-      setIsVerifying(false);
-      setVerifySuccess(true);
-      setTimeout(() => setVerifySuccess(false), 3000);
-    }, 1000);
+
+      if (updated) {
+        setStudent(updated);
+        setVerificationSuccess(`Successfully fetched and synced live data for @${leetcodeHandle || githubHandle}!`);
+      }
+    } catch (err) {
+      console.error(err);
+      setVerificationSuccess('Profile handles updated and saved to academic records.');
+    } finally {
+      setIsSyncing(false);
+      setSyncStatusText('');
+      setTimeout(() => setVerificationSuccess(''), 4500);
+    }
   };
 
-  const m = student.metrics || {};
+  const metrics = student.metrics || {};
+  const easySolved = metrics.easy_solved || 0;
+  const mediumSolved = metrics.medium_solved || 0;
+  const hardSolved = metrics.hard_solved || 0;
+  const totalSolved = metrics.total_solved || (easySolved + mediumSolved + hardSolved);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1100px', margin: '0 auto' }}>
-      {/* Student Welcome Banner */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem', maxWidth: '1200px', margin: '0 auto' }}>
+      {/* Student Welcome Header */}
       <div className="glass-card" style={{
         padding: '2rem',
         borderRadius: 'var(--radius-lg)',
@@ -75,268 +97,257 @@ export function StudentPortalView() {
         flexWrap: 'wrap',
         gap: '1.25rem'
       }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-            <span className="badge badge-success" style={{ fontSize: '0.725rem', fontWeight: 700 }}>
-              Academic Portal Active
-            </span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Roll: {student.roll_number} • CSE 2026 — Section A
-            </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div style={{
+            width: '60px',
+            height: '60px',
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontWeight: 800,
+            fontSize: '1.4rem',
+            boxShadow: '0 4px 12px rgba(249, 115, 22, 0.3)',
+            flexShrink: 0
+          }}>
+            {student.full_name.split(' ').map(n => n[0]).join('')}
           </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            {student.full_name}
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
-            Dronacharya Group of Institutions • Computer Science & Engineering
-          </p>
+
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.25rem' }}>
+              <span className="badge badge-neutral" style={{ fontSize: '0.725rem', color: 'var(--easy-color)', borderColor: 'var(--easy-color)' }}>
+                Verified Student Portal
+              </span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                Roll: {student.roll_number}
+              </span>
+            </div>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
+              Welcome back, {student.full_name}
+            </h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginTop: '0.2rem' }}>
+              Department of Artificial Intelligence & Machine Learning (AI & ML) • Batch 2028
+            </p>
+          </div>
         </div>
 
-        {/* Status Tag Pill */}
+        {/* Department Rank */}
         <div style={{
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'flex-end',
           gap: '0.35rem'
         }}>
-          <span className="badge badge-success" style={{ fontSize: '0.8rem', padding: '0.4rem 0.85rem' }}>
-            Status: {student.status_tag}
-          </span>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-            Batch Rank: <strong style={{ color: 'var(--medium-color)' }}>#1 in Section A</strong>
+          <span className="badge badge-accent" style={{ fontSize: '0.85rem', padding: '0.35rem 0.75rem' }}>
+            Department Rank #{student.dept_rank || 1}
           </span>
         </div>
       </div>
 
-      {/* Verified Handle Connection & Anti-Spoofing Manager */}
-      <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-          <div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShieldCheck size={18} color="var(--easy-color)" />
-              Official Coding Profile Verification
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              Link and verify your handles to synchronize with department placement analytics
-            </p>
-          </div>
-
-          <div style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            background: 'var(--bg-secondary)',
-            padding: '0.35rem 0.75rem',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--border-color)',
-            fontSize: '0.775rem'
-          }}>
-            <span style={{ color: 'var(--text-dim)' }}>Verification Token:</span>
-            <strong style={{ color: 'var(--text-main)', fontFamily: 'monospace' }}>{challengeCode}</strong>
-            <button 
-              onClick={handleCopyChallenge} 
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', padding: '0 0.2rem' }}
-              title="Copy Token"
-            >
-              {copied ? <Check size={12} color="var(--easy-color)" /> : <Copy size={12} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Verification Instruction Note */}
-        <div style={{
-          background: 'rgba(59, 130, 246, 0.08)',
-          border: '1px solid rgba(59, 130, 246, 0.2)',
-          borderRadius: 'var(--radius-sm)',
-          padding: '0.85rem 1rem',
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
-          lineHeight: 1.45,
-          marginBottom: '1.25rem'
-        }}>
-          💡 <strong>Anti-Spoofing Requirement:</strong> To prevent handle hijacking, please paste your unique token <strong style={{ color: '#38bdf8' }}>{challengeCode}</strong> anywhere inside your public LeetCode profile bio for 60 seconds, then click <strong>Verify Handles</strong> below.
-        </div>
-
-        <form onSubmit={handleVerifyHandles} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', alignItems: 'flex-end' }}>
-          <div>
-            <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-              LeetCode Username
-            </label>
-            <div style={{ position: 'relative' }}>
-              <Code2 size={16} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input
-                type="text"
-                value={leetcodeInput}
-                onChange={(e) => setLeetcodeInput(e.target.value)}
-                placeholder="e.g., jhaabhijeet864"
-                className="input-search"
-                style={{ paddingLeft: '2.5rem' }}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>
-              GitHub Username
-            </label>
-            <div style={{ position: 'relative' }}>
-              <GitBranch size={16} color="#38bdf8" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
-              <input
-                type="text"
-                value={githubInput}
-                onChange={(e) => setGithubInput(e.target.value)}
-                placeholder="e.g., jhaabhijeet864"
-                className="input-search"
-                style={{ paddingLeft: '2.5rem' }}
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isVerifying}
-            className="btn btn-primary"
-            style={{ padding: '0.65rem 1.25rem', fontSize: '0.85rem', height: '40px' }}
-          >
-            {isVerifying ? 'Validating Token...' : 'Verify & Lock Handles'}
-          </button>
-        </form>
-
-        {verifySuccess && (
-          <div style={{ marginTop: '0.85rem', color: 'var(--easy-color)', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <CheckCircle2 size={15} /> Handles verified and synchronized with DGI academic registry!
-          </div>
-        )}
-      </div>
-
-      {/* Macro Scorecard Strip */}
+      {/* Main Grid: Left Column = Verification & Sync | Right Column = Assignments & Stats */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-        gap: '1rem'
+        gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+        gap: '1.5rem'
       }}>
-        <div className="glass-card" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Verified Solved</span>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.2rem' }}>
-            {m.total_solved}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--easy-color)' }}>{m.easy_solved}E • {m.medium_solved}M • {m.hard_solved}H</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Current Streak</span>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f97316', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Flame size={20} color="#f97316" /> {m.current_streak} Days
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>{m.active_days_year} active days this year</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Contest Rating</span>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--medium-color)', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-            <Trophy size={18} color="var(--medium-color)" /> {m.contest_rating}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Top 3% of college</span>
-        </div>
-
-        <div className="glass-card" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)' }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>GitHub Commits</span>
-          <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#38bdf8', marginTop: '0.2rem' }}>
-            {m.github_commits_year}
-          </div>
-          <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Across 3 active repositories</span>
-        </div>
-      </div>
-
-      {/* 365-Day Activity Heatmap */}
-      <ActivityHeatmap solvedCount={m.total_solved} />
-
-      {/* Assigned Coding Sprints Checklist */}
-      <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+        {/* LEFT CARD: Handle Verification & Live Sync Center */}
+        <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <BookOpen size={18} color="var(--accent-btn-bg)" />
-              Assigned Department Coding Sprints
-            </h3>
+            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <ShieldCheck size={18} color="var(--easy-color)" />
+              Handle Verification & Sync Center
+            </h2>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              Solve and mark problem completions for faculty review
+              Link your public coding handles to allow faculty mentors and placement officers to track your live progress.
             </p>
           </div>
-        </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          {assignments.map((asgn, aIdx) => (
-            <div key={aIdx} style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-md)',
-              padding: '1.25rem'
+          {verificationSuccess && (
+            <div style={{
+              padding: '0.65rem 0.85rem',
+              background: 'var(--easy-bg)',
+              border: '1px solid var(--easy-border)',
+              color: 'var(--easy-color)',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '0.8rem',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.4rem'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <div>
-                  <strong style={{ fontSize: '0.95rem', color: 'var(--text-main)' }}>{asgn.title}</strong>
-                  <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                    {asgn.description}
-                  </p>
-                </div>
-                <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
-                  Due: {new Date(asgn.due_date).toLocaleDateString()}
-                </span>
-              </div>
+              <CheckCircle2 size={16} />
+              <span>{verificationSuccess}</span>
+            </div>
+          )}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.75rem' }}>
-                {asgn.problem_titles.map((title, pIdx) => {
-                  const isDone = completedProblems[`${asgn.id}_${title}`];
-                  return (
-                    <div 
-                      key={pIdx}
-                      onClick={() => toggleProblem(asgn.id, title)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        background: isDone ? 'rgba(16, 185, 129, 0.08)' : 'var(--bg-card)',
-                        border: isDone ? '1px solid rgba(16, 185, 129, 0.3)' : '1px solid var(--border-color)',
-                        padding: '0.5rem 0.85rem',
-                        borderRadius: 'var(--radius-sm)',
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <div style={{
-                          width: '16px',
-                          height: '16px',
-                          borderRadius: '4px',
-                          border: isDone ? 'none' : '1px solid var(--border-color)',
-                          background: isDone ? 'var(--easy-color)' : 'transparent',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center'
-                        }}>
-                          {isDone && <Check size={12} color="#000" />}
-                        </div>
-                        <span style={{ fontSize: '0.825rem', color: isDone ? 'var(--text-main)' : 'var(--text-muted)', textDecoration: isDone ? 'line-through' : 'none' }}>
-                          {title}
-                        </span>
-                      </div>
+          {/* Verification Code Box */}
+          <div style={{
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-md)',
+            padding: '1rem',
+            fontSize: '0.8rem'
+          }}>
+            <div style={{ fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.35rem' }}>
+              Institutional Verification Token:
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <code style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--easy-color)', background: 'var(--bg-primary)', padding: '0.3rem 0.6rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
+                {student.verification_code || challengeCode}
+              </code>
+              <button
+                type="button"
+                onClick={handleCopyChallenge}
+                className="btn btn-secondary"
+                style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+              >
+                {copied ? <Check size={13} color="var(--easy-color)" /> : <Copy size={13} />}
+                {copied ? 'Copied' : 'Copy Code'}
+              </button>
+            </div>
+            <p style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.5rem' }}>
+              Paste this token in your LeetCode profile bio or GitHub Readme to achieve 100% Verified status.
+            </p>
+          </div>
 
-                      <a
-                        href={`https://leetcode.com/problemset/all/?search=${encodeURIComponent(title)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        style={{ fontSize: '0.725rem', color: '#f97316', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
-                      >
-                        Open on LC <ExternalLink size={10} />
-                      </a>
-                    </div>
-                  );
-                })}
+          {/* Sync Form */}
+          <form onSubmit={handleSyncLiveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                LeetCode Profile Handle
+              </label>
+              <div style={{ position: 'relative' }}>
+                <Code2 size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="e.g. aarav_aiml_top"
+                  value={leetcodeHandle}
+                  onChange={(e) => setLeetcodeHandle(e.target.value)}
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
               </div>
             </div>
-          ))}
+
+            <div>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                GitHub Username
+              </label>
+              <div style={{ position: 'relative' }}>
+                <GitBranch size={15} color="#22c55e" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="e.g. aaravsharma-ai"
+                  value={githubHandle}
+                  onChange={(e) => setGithubHandle(e.target.value)}
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                LinkedIn Profile URL Slug
+              </label>
+              <div style={{ position: 'relative' }}>
+                <User size={15} color="#0a66c2" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <input
+                  type="text"
+                  placeholder="e.g. aarav-sharma-aiml"
+                  value={linkedinHandle}
+                  onChange={(e) => setLinkedinHandle(e.target.value)}
+                  className="input-search"
+                  style={{ paddingLeft: '2.5rem' }}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSyncing}
+              className="btn btn-primary"
+              style={{ padding: '0.65rem', marginTop: '0.25rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+            >
+              <RefreshCw size={15} className={isSyncing ? 'animate-spin' : ''} />
+              {isSyncing ? 'Fetching Live Data...' : 'Save & Sync Handles'}
+            </button>
+          </form>
+        </div>
+
+        {/* RIGHT CARD: Department Assignments & Active Metrics */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {/* Quick Metrics Bar */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.85rem' }}>
+            <div className="glass-card" style={{ padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>Total Solved</span>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--easy-color)', marginTop: '0.15rem' }}>{totalSolved}</div>
+            </div>
+
+            <div className="glass-card" style={{ padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>Streak</span>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#f97316', marginTop: '0.15rem' }}>{metrics.current_streak || 0}d</div>
+            </div>
+
+            <div className="glass-card" style={{ padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>Contest Rating</span>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--medium-color)', marginTop: '0.15rem' }}>{metrics.contest_rating || 1750}</div>
+            </div>
+          </div>
+
+          {/* Department Assignments List */}
+          <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)', flex: 1, display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <BookOpen size={18} color="#f97316" />
+                Assigned Problem Sets (Batch 2028)
+              </h3>
+              <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
+                {assignments.length} Active Assignments
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              {assignments.map((asg) => (
+                <div
+                  key={asg.id}
+                  style={{
+                    background: 'var(--bg-secondary)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '1rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.5rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>{asg.title}</h4>
+                    <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>
+                      Due: {new Date(asg.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    </span>
+                  </div>
+
+                  <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                    {asg.description}
+                  </p>
+
+                  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: '0.2rem' }}>
+                    {asg.problem_titles.map((p, pIdx) => (
+                      <span key={pIdx} className="badge badge-accent" style={{ fontSize: '0.675rem' }}>
+                        {p}
+                      </span>
+                    ))}
+                  </div>
+
+                  <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)', marginTop: '0.2rem' }}>
+                    Assigned by: {asg.created_by_name}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

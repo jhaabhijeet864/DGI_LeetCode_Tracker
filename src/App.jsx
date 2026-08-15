@@ -1,6 +1,7 @@
 import React, { useState, useEffect, Component } from 'react';
 import { HashRouter, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { Header } from './components/Header';
+import { Footer } from './components/Footer';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
 import { AnalyticsView } from './components/AnalyticsView';
@@ -14,8 +15,10 @@ import { useUserTracker } from './hooks/useUserTracker';
 // Institutional Academic Portal Components
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
 import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGate';
+import { HODExecutiveView } from './components/portal/HODExecutiveView';
 import { FacultyCohortView } from './components/portal/FacultyCohortView';
 import { StudentPortalView } from './components/portal/StudentPortalView';
+import { StudentInspectorPageView } from './components/portal/StudentInspectorPageView';
 
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
@@ -137,12 +140,14 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
           <Route 
             path="/portal/*" 
             element={
-              <InstitutionalRouteGate allowedRoles={['student', 'faculty', 'professor', 'hod', 'org_admin']}>
-                <InstitutionalPortalLayout>
+              <InstitutionalRouteGate allowedRoles={['student', 'faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
                   <Routes>
-                    <Route path="student" element={<StudentPortalView />} />
+                    <Route path="hod" element={<HODExecutiveView />} />
                     <Route path="faculty" element={<FacultyCohortView />} />
-                    <Route path="*" element={<Navigate to="student" replace />} />
+                    <Route path="student" element={<StudentPortalView />} />
+                    <Route path="inspector/:rollNumber" element={<StudentInspectorPageView />} />
+                    <Route path="*" element={<Navigate to="hod" replace />} />
                   </Routes>
                 </InstitutionalPortalLayout>
               </InstitutionalRouteGate>
@@ -153,55 +158,34 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
 
       <AuthModal />
 
-      <footer style={{
-        borderTop: '1px solid var(--border-color)',
-        padding: '1.75rem 1.5rem',
-        marginTop: '3rem',
-        background: 'var(--bg-primary)',
-        textAlign: 'center',
-        color: 'var(--text-muted)',
-        fontSize: '0.825rem'
-      }}>
-        <div style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.4rem' }}>
-          <p style={{ fontWeight: 600, color: 'var(--text-main)' }}>
-            DGI LeetCode Tracker — Curated Company-Wise LeetCode DSA Hub
-          </p>
-          <p style={{ fontSize: '0.75rem' }}>
-            Built with React, Vite & Modern CSS • 470+ Tech Companies
-          </p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
 
-export function App() {
+export default function App() {
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('algovault_theme') || 'dark';
+    return localStorage.getItem('theme') || 'dark';
   });
 
   const [problemsData, setProblemsData] = useState(null);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('algovault_theme', theme);
+    localStorage.setItem('theme', theme);
   }, [theme]);
 
-  const toggleTheme = () => {
-    setTheme(prev => (prev === 'dark' ? 'cream' : 'dark'));
-  };
-
+  // Fetch full problems dataset lazily
   useEffect(() => {
-    let isMounted = true;
-    fetch('/data/problems.json')
-      .then(res => res.json())
-      .then(data => {
-        if (isMounted) setProblemsData(data);
-      })
-      .catch(err => console.error('Failed to load problems data', err));
-
-    return () => { isMounted = false; };
+    fetch('./data/problems.json')
+      .then((res) => res.json())
+      .then((data) => setProblemsData(data))
+      .catch((err) => console.error('Failed to load problems dataset:', err));
   }, []);
+
+  const handleToggleTheme = () => {
+    setTheme(prev => prev === 'dark' ? 'cream' : 'dark');
+  };
 
   return (
     <ErrorBoundary>
@@ -209,7 +193,7 @@ export function App() {
         <HashRouter>
           <MainAppContent
             theme={theme}
-            onToggleTheme={toggleTheme}
+            onToggleTheme={handleToggleTheme}
             problemsData={problemsData}
           />
         </HashRouter>
@@ -217,5 +201,3 @@ export function App() {
     </ErrorBoundary>
   );
 }
-
-export default App;

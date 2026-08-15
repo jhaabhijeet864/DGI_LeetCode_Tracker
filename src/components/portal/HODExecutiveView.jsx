@@ -1,297 +1,396 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
-  Building2, Users, Trophy, Flame, AlertOctagon, Download, 
-  Search, ExternalLink, ArrowUpRight, BarChart2, ShieldCheck,
-  CheckCircle2, Eye, Filter
+  Building2, Users, Trophy, Flame, BarChart2, ShieldCheck, 
+  Download, Sparkles, ExternalLink, ArrowUpRight, GraduationCap, CheckCircle2, ChevronRight, AlertCircle,
+  ChevronDown, ChevronUp, Eye, Code2, GitBranch
 } from 'lucide-react';
-import { academicDataService, DEFAULT_BATCHES } from '../../services/academicDataService';
-import { StudentDetailInspector } from './StudentDetailInspector';
+import { academicDataService } from '../../services/academicDataService';
 
-export function HODExecutiveView({ onNavigateToBatch }) {
-  const [selectedStudent, setSelectedStudent] = useState(null);
+export function HODExecutiveView() {
+  const navigate = useNavigate();
   const [exporting, setExporting] = useState(false);
+  const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(false);
 
-  // Department Macro Metrics
-  const deptSummary = useMemo(() => {
-    return academicDataService.getDepartmentSummary('dept_cse');
-  }, []);
+  const allStudents = academicDataService.getStudents();
+  const deptSummary = academicDataService.getDepartmentSummary('dept_aiml');
 
-  const allStudents = useMemo(() => {
-    return academicDataService.getStudents();
-  }, []);
-
-  const atRiskStudents = useMemo(() => {
-    return allStudents.filter(s => s.status_tag === 'At-Risk' || s.metrics.current_streak === 0);
-  }, [allStudents]);
-
-  const handleExportAll = () => {
+  const handleExportCSV = () => {
     setExporting(true);
     academicDataService.exportBatchToCSV('all');
     setTimeout(() => setExporting(false), 1200);
   };
 
+  const topThreeStudents = allStudents.slice(0, 3);
+  const remainingStudents = allStudents.slice(3);
+
+  const handleOpenInspectorPage = (student) => {
+    navigate(`/portal/inspector/${student.roll_number}`);
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-      {/* Executive Department Header Card */}
+      {/* Executive Department Header Banner */}
       <div className="glass-card" style={{
-        padding: '2rem',
+        padding: '2rem 2.25rem',
         borderRadius: 'var(--radius-lg)',
         border: '1px solid var(--border-color)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '1.5rem'
+        position: 'relative',
+        overflow: 'hidden'
       }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.35rem' }}>
-            <span className="badge badge-warning" style={{ fontSize: '0.725rem', fontWeight: 700 }}>
-              H.O.D. Executive Overview
-            </span>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Accreditation & Placement Analytics
-            </span>
-          </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            Department of Computer Science & Engineering
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-            Dronacharya Group of Institutions • Monitoring 187 Candidates Across 3 Batches
-          </p>
-        </div>
+        {/* Enhanced Ambient Warm Orange Glow */}
+        <div style={{
+          position: 'absolute',
+          top: '-20%',
+          right: '-5%',
+          width: '500px',
+          height: '140%',
+          background: 'radial-gradient(circle at 90% 20%, rgba(249, 115, 22, 0.22) 0%, rgba(234, 88, 12, 0.08) 45%, transparent 75%)',
+          pointerEvents: 'none',
+          filter: 'blur(20px)'
+        }} />
 
-        {/* Global CSV Report Export */}
-        <button
-          onClick={handleExportAll}
-          disabled={exporting}
-          className="btn btn-primary"
-          style={{ padding: '0.65rem 1.4rem', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
-        >
-          <Download size={16} />
-          {exporting ? 'Generating CSV...' : 'Export Official Department Report (.CSV)'}
-        </button>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1.5rem',
+          position: 'relative',
+          zIndex: 1
+        }}>
+          <div>
+            <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
+              Department of Artificial Intelligence & Machine Learning (AI & ML)
+            </h1>
+
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', maxWidth: '680px', lineHeight: 1.5 }}>
+              Head of Department Overview: Real-time DSA solving velocity, cohort analytics, placement readiness, and student portfolios for Batch 2028.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+            <button 
+              onClick={handleExportCSV}
+              disabled={exporting || allStudents.length === 0}
+              className="btn btn-primary" 
+              style={{ padding: '0.65rem 1.2rem', fontSize: '0.875rem' }}
+            >
+              <Download size={16} />
+              {exporting ? 'Generating CSV...' : 'Export Department Roster (CSV)'}
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Macro KPI Scorecards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-        gap: '1.25rem'
-      }}>
-        {/* Card 1: Active Coders Rate */}
+      {/* High-Level Department KPI Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.1rem' }}>
         <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Cohort Engagement</span>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(16, 185, 129, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Users size={16} color="var(--easy-color)" />
-            </div>
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Total Students</span>
+            <Users size={18} color="var(--text-muted)" />
           </div>
-          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            {deptSummary.activeRate}%
+          <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--text-main)' }}>
+            {deptSummary.total_enrolled}
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            <strong style={{ color: 'var(--easy-color)' }}>{deptSummary.activeCoders}</strong> of {deptSummary.totalStudents} students coding regularly
-          </p>
+          <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+            Active Department Roster (Batch 2028)
+          </div>
         </div>
 
-        {/* Card 2: Total Solved */}
         <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Total Solved (Semester)</span>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(59, 130, 246, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <BarChart2 size={16} color="#3b82f6" />
-            </div>
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Avg DSA Problems Solved</span>
+            <BarChart2 size={18} color="var(--easy-color)" />
           </div>
-          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#3b82f6', letterSpacing: '-0.02em' }}>
-            {deptSummary.totalSolvedSum.toLocaleString()}
+          <div style={{ fontSize: '2.2rem', fontWeight: 800, color: 'var(--easy-color)' }}>
+            {deptSummary.avg_solved_per_student}
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            Avg <strong style={{ color: 'var(--text-main)' }}>{deptSummary.avgSolved}</strong> problems / student
-          </p>
+          <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+            Live Department Average Volume
+          </div>
         </div>
 
-        {/* Card 3: Tier-1 FAANG Readiness */}
+        <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Active Streak Rate</span>
+            <Flame size={18} color="#f97316" />
+          </div>
+          <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#f97316' }}>
+            {deptSummary.active_streak_rate}%
+          </div>
+          <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+            Active Daily Coding Streak Rate
+          </div>
+        </div>
+
         <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
             <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Tier-1 Placement Ready</span>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(245, 158, 11, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Trophy size={16} color="var(--medium-color)" />
-            </div>
+            <Trophy size={18} color="#a855f7" />
           </div>
-          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--medium-color)', letterSpacing: '-0.02em' }}>
-            {deptSummary.tier1Ready} <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 600 }}>({deptSummary.tier1ReadyRate}%)</span>
+          <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#a855f7' }}>
+            {deptSummary.tier1_ready_count}
           </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            &gt; 250 solved & verified GitHub repos
-          </p>
-        </div>
-
-        {/* Card 4: Flagged At-Risk */}
-        <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>At-Risk / Inactive</span>
-            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(239, 68, 68, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <AlertOctagon size={16} color="var(--hard-color)" />
-            </div>
+          <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
+            Solved 300+ DSA Problems
           </div>
-          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--hard-color)', letterSpacing: '-0.02em' }}>
-            {deptSummary.atRiskCount}
-          </div>
-          <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-            0 submissions in past 14 days
-          </p>
         </div>
       </div>
 
-      {/* Batch Performance & Readiness Comparison Matrix */}
-      <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
-              Batch Comparison & Faculty Leadership Matrix
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              Side-by-side performance indicators across departmental sections
-            </p>
+      {/* Unified AI & ML Cohort (Batch 2028) Card with Premium Ambient Glow */}
+      <div className="glass-card" style={{
+        padding: '2rem',
+        borderRadius: 'var(--radius-lg)',
+        border: '1px solid rgba(249, 115, 22, 0.3)',
+        position: 'relative',
+        overflow: 'hidden',
+        boxShadow: '0 12px 32px rgba(249, 115, 22, 0.08)'
+      }}>
+        {/* Top ambient orange glow line */}
+        <div style={{
+          position: 'absolute',
+          top: 0,
+          left: '10%',
+          right: '10%',
+          height: '2px',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(249, 115, 22, 0.8) 50%, transparent 100%)',
+          pointerEvents: 'none'
+        }} />
+
+        {/* Ambient background glow tint */}
+        <div style={{
+          position: 'absolute',
+          top: '-30%',
+          right: '-10%',
+          width: '550px',
+          height: '160%',
+          background: 'radial-gradient(circle at 85% 30%, rgba(249, 115, 22, 0.18) 0%, rgba(234, 88, 12, 0.06) 50%, transparent 80%)',
+          pointerEvents: 'none',
+          filter: 'blur(25px)'
+        }} />
+
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+                <span className="badge badge-accent" style={{ padding: '0.25rem 0.65rem', fontSize: '0.725rem' }}>
+                  Primary Academic Cohort
+                </span>
+                <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
+                  Department of AI & ML
+                </span>
+              </div>
+              <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                AI & ML Department Cohort Overview
+              </h3>
+              <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                Unified Academic Cohort for Batch 2028 (3rd Year)
+              </p>
+            </div>
+            <span className="badge badge-accent" style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 800 }}>
+              Batch 2028 • 3rd Year
+            </span>
           </div>
-        </div>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                <th style={{ padding: '0.75rem 1rem' }}>Batch / Section</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Faculty Mentor</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Students</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Avg Problems Solved</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Streak &gt; 7D Rate</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Tier-1 Ready</th>
-                <th style={{ padding: '0.75rem 1rem', textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {DEFAULT_BATCHES.filter(b => b.department_id === 'dept_cse').map((batch, idx) => {
-                const batchStudents = academicDataService.getStudentsByBatch(batch.id);
-                const avgSolved = batchStudents.length 
-                  ? Math.round(batchStudents.reduce((acc, s) => acc + s.metrics.total_solved, 0) / batchStudents.length)
-                  : 0;
-                const streakRate = batchStudents.length
-                  ? Math.round((batchStudents.filter(s => s.metrics.current_streak >= 7).length / batchStudents.length) * 100)
-                  : 0;
-                const tier1 = batchStudents.filter(s => s.metrics.total_solved >= 250).length;
+          <div style={{
+            background: 'var(--bg-secondary)',
+            border: '1px solid var(--border-color)',
+            borderRadius: 'var(--radius-md)',
+            padding: '1.5rem',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            gap: '1.5rem',
+            alignItems: 'center'
+          }}>
+            <div>
+              <h4 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-main)' }}>
+                AI & ML Department — Batch 2028
+              </h4>
+              <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
+                Faculty Mentors: <strong>Prof. Mukesh Bhardwaj</strong> & <strong>Prof. Ankita Sharma</strong>
+              </p>
+              <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.85rem', flexWrap: 'wrap' }}>
+                <span className="badge badge-neutral" style={{ fontSize: '0.725rem' }}>
+                  {deptSummary.total_enrolled} Enrolled Roster Students
+                </span>
+                <span className="badge badge-success" style={{ fontSize: '0.725rem' }}>
+                  {deptSummary.active_streak_rate}% Active Streak Rate
+                </span>
+              </div>
+            </div>
 
-                return (
-                  <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)', transition: 'background 0.15s ease' }}>
-                    <td style={{ padding: '1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-                      {batch.name}
-                    </td>
-                    <td style={{ padding: '1rem', color: 'var(--text-muted)' }}>
-                      {batch.mentor_name}
-                    </td>
-                    <td style={{ padding: '1rem' }}>
-                      <span className="badge badge-neutral">{batch.student_count} Enrolled</span>
-                    </td>
-                    <td style={{ padding: '1rem', fontWeight: 700, color: '#3b82f6' }}>
-                      {avgSolved} problems
-                    </td>
-                    <td style={{ padding: '1rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <div style={{ width: '60px', height: '6px', background: 'var(--bg-secondary)', borderRadius: '999px', overflow: 'hidden' }}>
-                          <div style={{ width: `${streakRate}%`, height: '100%', background: '#f97316' }} />
-                        </div>
-                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#f97316' }}>{streakRate}%</span>
-                      </div>
-                    </td>
-                    <td style={{ padding: '1rem', fontWeight: 700, color: 'var(--medium-color)' }}>
-                      {tier1} candidates
-                    </td>
-                    <td style={{ padding: '1rem', textAlign: 'right' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                        <button
-                          onClick={() => academicDataService.exportBatchToCSV(batch.id)}
-                          className="btn btn-secondary"
-                          style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem' }}
-                          title="Download Section CSV"
-                        >
-                          <Download size={13} /> CSV
-                        </button>
-                        {onNavigateToBatch && (
-                          <button
-                            onClick={() => onNavigateToBatch(batch.id)}
-                            className="btn btn-primary"
-                            style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
-                          >
-                            Inspect Roster →
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '1rem',
+              background: 'var(--bg-primary)',
+              padding: '1.1rem 1.35rem',
+              borderRadius: 'var(--radius-sm)',
+              border: '1px solid var(--border-color)'
+            }}>
+              <div>
+                <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>Cohort Avg Solved</div>
+                <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--easy-color)', marginTop: '0.2rem' }}>
+                  {deptSummary.avg_solved_per_student}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>Top Performer</div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.35rem' }}>
+                  {deptSummary.top_performer}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Flagged At-Risk Action List */}
+      {/* 🏆 LEADERBOARDS SECTION (TOP 3 CARDS + ATTACHED DROPDOWN LIST) */}
       <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
           <div>
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--hard-color)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <AlertOctagon size={18} color="var(--hard-color)" />
-              Urgent Attention Required: Inactive / At-Risk Candidates ({atRiskStudents.length})
+            <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+              <Trophy size={20} color="#f97316" />
+              Leaderboards
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              Students with broken streaks or zero submissions logged in recent sprint
+              AI & ML Department Batch 2028 Roster & Real-time Solve Velocity
             </p>
           </div>
+          <span className="badge badge-accent" style={{ fontWeight: 800, fontSize: '0.8rem' }}>
+            Batch 2028 Ranks
+          </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
-          {atRiskStudents.map((student, idx) => (
-            <div key={idx} style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: 'var(--radius-md)',
-              padding: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.5rem'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontWeight: 700, color: 'var(--text-main)', fontSize: '0.925rem' }}>{student.full_name}</span>
-                <span className="badge badge-danger" style={{ fontSize: '0.675rem' }}>At-Risk</span>
-              </div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Roll: {student.roll_number} • {student.email}</span>
-              <p style={{ fontSize: '0.775rem', color: 'var(--text-dim)', fontStyle: 'italic', lineHeight: 1.35 }}>
-                "{student.mentor_notes || 'No mentor notes logged yet.'}"
-              </p>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.35rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)' }}>
-                <span style={{ fontSize: '0.725rem', color: 'var(--text-dim)' }}>Solved: {student.metrics.total_solved} | Streak: 0d</span>
-                <button
-                  onClick={() => setSelectedStudent(student)}
-                  className="btn btn-secondary"
-                  style={{ padding: '0.3rem 0.6rem', fontSize: '0.725rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
-                >
-                  <Eye size={12} /> Inspect Details
-                </button>
-              </div>
+        {topThreeStudents.length === 0 ? (
+          <div style={{
+            padding: '2.5rem',
+            textAlign: 'center',
+            background: 'var(--bg-secondary)',
+            border: '1px border-dashed var(--border-color)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--text-muted)'
+          }}>
+            <AlertCircle size={28} color="#f97316" style={{ marginBottom: '0.75rem' }} />
+            <h4 style={{ color: 'var(--text-main)', fontSize: '1rem', fontWeight: 700 }}>No Enrolled Student Profiles Yet</h4>
+            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '480px', margin: '0.35rem auto 0' }}>
+              As students sign in to the portal and link their LeetCode/GitHub profiles, top department performers will populate here dynamically.
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+            {/* Top 3 Performer Cards Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
+              {topThreeStudents.map((st, idx) => {
+                const borderHex = idx === 0 ? '#fbbf24' : idx === 1 ? '#94a3b8' : '#cd7f32';
+                const shadowGlow = idx === 0 ? '0 6px 20px rgba(251, 191, 36, 0.15)' : idx === 1 ? '0 6px 20px rgba(148, 163, 184, 0.12)' : '0 6px 20px rgba(205, 127, 50, 0.15)';
+                return (
+                  <div
+                    key={st.id}
+                    onClick={() => handleOpenInspectorPage(st)}
+                    style={{
+                      background: 'var(--bg-secondary)',
+                      border: `1px solid ${borderHex}`,
+                      boxShadow: shadowGlow,
+                      borderRadius: 'var(--radius-md)',
+                      padding: '1.25rem',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.2s ease, transform 0.2s ease',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.85rem'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
+                    onMouseLeave={(e) => e.currentTarget.style.borderColor = borderHex}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)' }}>
+                        {st.full_name}
+                      </div>
+                      <span className="badge badge-accent" style={{ fontWeight: 800, fontSize: '0.8rem', color: borderHex, borderColor: borderHex }}>
+                        #{st.dept_rank} Rank
+                      </span>
+                    </div>
+
+                  <div style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
+                    {st.roll_number} • {st.email}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-primary)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-sm)' }}>
+                    <span style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--easy-color)' }}>
+                      {st.metrics?.total_solved || 0} Solved
+                    </span>
+                    <span style={{ fontSize: '0.825rem', fontWeight: 700, color: '#f97316' }}>
+                      {st.metrics?.current_streak || 0}d Streak
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
             </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Student Inspector Modal */}
-      {selectedStudent && (
-        <StudentDetailInspector
-          student={selectedStudent}
-          onClose={() => setSelectedStudent(null)}
-          onUpdateStudent={(updated) => {
-            setSelectedStudent(updated);
-          }}
-        />
-      )}
+            {/* ATTACHED PERMANENT DROPDOWN / ACCORDION FOR ALL REMAINING ROSTER RANKS */}
+            <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+              <button
+                onClick={() => setIsLeaderboardExpanded(prev => !prev)}
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: '0.65rem', fontSize: '0.85rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem' }}
+              >
+                {isLeaderboardExpanded ? (
+                  <> <ChevronUp size={16} /> Collapse Leaderboard Roster </>
+                ) : (
+                  <> <ChevronDown size={16} /> View Complete Department Leaderboard Roster ({allStudents.length} Students) </>
+                )}
+              </button>
+
+              {isLeaderboardExpanded && (
+                <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  {allStudents.map((st) => (
+                    <div 
+                      key={st.id}
+                      onClick={() => handleOpenInspectorPage(st)}
+                      style={{
+                        background: 'var(--bg-secondary)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '0.85rem 1.1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        cursor: 'pointer',
+                        transition: 'border-color 0.15s ease'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
+                      onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.9rem', color: st.dept_rank <= 3 ? '#f97316' : 'var(--text-muted)', width: '32px' }}>
+                          #{st.dept_rank}
+                        </span>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.925rem', color: 'var(--text-main)' }}>{st.full_name}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>{st.roll_number} • {st.email}</div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '0.875rem', fontWeight: 800, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0} Solved</div>
+                          <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0}d Streak</div>
+                        </div>
+                        <button className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                          <Eye size={13} /> View Page
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   Building2, BarChart3, BookmarkCheck, Sun, Moon, 
@@ -10,6 +10,25 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, isAuthenticated, isInstitutionalUser, role, openAuthModal, logout } = useAuth();
+
+  const userAvatar = useMemo(() => {
+    if (user?.avatarUrl) return user.avatarUrl;
+    if (user?.avatar) return user.avatar;
+    try {
+      const saved = localStorage.getItem('dgi_user_profile_data');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.avatar) return parsed.avatar;
+      }
+    } catch (e) {}
+    return null;
+  }, [user]);
+
+  const userInitial = useMemo(() => {
+    if (user?.name) return user.name.trim()[0].toUpperCase();
+    if (user?.email) return user.email.trim()[0].toUpperCase();
+    return 'U';
+  }, [user]);
 
   const getActiveTab = () => {
     const path = location.pathname;
@@ -166,23 +185,44 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
               <div 
                 onClick={() => navigate('/profile')}
                 style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  cursor: 'pointer',
+                  border: activeTab === 'profile' ? '2px solid #f97316' : '1.5px solid var(--border-color)',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.4rem',
+                  justifyContent: 'center',
                   background: 'var(--bg-secondary)',
-                  padding: '0.35rem 0.65rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: activeTab === 'profile' ? '1px solid var(--text-main)' : '1px solid var(--border-color)',
-                  fontSize: '0.775rem',
-                  color: 'var(--text-main)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'border-color 0.2s ease'
+                  transition: 'border-color 0.2s ease, transform 0.15s ease',
+                  flexShrink: 0,
+                  boxShadow: activeTab === 'profile' ? '0 0 8px rgba(249, 115, 22, 0.4)' : 'none'
                 }}
-                title="View & Edit User Profile"
+                title={`Logged in as ${user.name || user.email} (View Profile)`}
               >
-                <User size={13} color="var(--text-muted)" />
-                <span>{user.name}</span>
+                {userAvatar ? (
+                  <img 
+                    src={userAvatar} 
+                    alt={user.name || 'User Avatar'} 
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                  />
+                ) : (
+                  <div style={{
+                    width: '100%',
+                    height: '100%',
+                    background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+                    color: '#ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 700,
+                    fontSize: '0.85rem',
+                    letterSpacing: '-0.02em'
+                  }}>
+                    {userInitial}
+                  </div>
+                )}
               </div>
 
               <button

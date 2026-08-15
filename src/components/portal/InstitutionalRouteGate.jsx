@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Lock, LogIn, GraduationCap, BarChart3, CheckCircle2, UserCheck } from 'lucide-react';
+import { Shield, Lock, LogIn, GraduationCap, BarChart3, UserCheck } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function InstitutionalRouteGate({ allowedRoles = [], children }) {
@@ -52,7 +52,7 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
 
         {/* Concise Subtitle */}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.45, marginBottom: '1.25rem' }}>
-          Authorized portal for verified university students, faculty members, and department heads.
+          Authorized portal for verified university students, faculty members, and department heads in the <strong>Department of Artificial Intelligence & Machine Learning (AI & ML)</strong>.
         </p>
 
         {/* Feature Badges Grid */}
@@ -64,13 +64,10 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
           marginBottom: '1.5rem'
         }}>
           <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
-            <GraduationCap size={13} /> Cohort Progress Tracking
+            <GraduationCap size={13} /> AI & ML Cohort Progress
           </span>
           <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
-            <BarChart3 size={13} /> Department Metrics
-          </span>
-          <span className="badge badge-easy" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
-            <CheckCircle2 size={13} /> Role Authorized
+            <BarChart3 size={13} /> Department Analytics
           </span>
         </div>
 
@@ -94,7 +91,7 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             <button 
-              onClick={() => openAuthModal('login')}
+              onClick={() => openAuthModal('academic_login')}
               className="btn btn-primary" 
               style={{ 
                 width: '100%',
@@ -107,7 +104,7 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
               }}
             >
               <LogIn size={16} />
-              Sign in with Institutional Account
+              Sign in with Department Username & Password
             </button>
 
             <button

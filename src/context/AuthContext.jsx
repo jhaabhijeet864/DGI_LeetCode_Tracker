@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
+import { academicDataService } from '../services/academicDataService';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY_AUTH = 'dgi_auth_user';
@@ -24,7 +25,7 @@ export function AuthProvider({ children }) {
   });
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login'); // 'login', 'signup', 'forgot_email', 'forgot_otp', 'forgot_new_password'
+  const [authMode, setAuthMode] = useState('login'); // 'login', 'academic_login', 'signup', 'forgot_email', 'forgot_otp', 'forgot_new_password'
   const [authError, setAuthError] = useState('');
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
@@ -115,7 +116,27 @@ export function AuthProvider({ children }) {
     return true;
   };
 
-  // Standard Login
+  // 🔒 Academic Portal Strict Institutional Credential Authenticator
+  const academicLogin = async (username, password) => {
+    setAuthError('');
+    setAuthSuccessMsg('');
+    setIsAuthLoading(true);
+
+    const authenticatedUser = academicDataService.authenticateAcademicUser(username, password);
+    setIsAuthLoading(false);
+
+    if (authenticatedUser) {
+      setUser(authenticatedUser);
+      setRole(authenticatedUser.role);
+      setIsAuthModalOpen(false);
+      return true;
+    } else {
+      setAuthError('Access Denied. Only authorized faculty members (Mukesh Bhardwaj, Ankita Sharma, Priyanka Asthana) with password Dgign@123 can access the Academic Portal.');
+      return false;
+    }
+  };
+
+  // Standard Email Login
   const login = async (email, password) => {
     setAuthError('');
     setAuthSuccessMsg('');
@@ -159,7 +180,7 @@ export function AuthProvider({ children }) {
     } else {
       setIsAuthLoading(false);
       const name = email.split('@')[0];
-      const assignedRole = email.includes('hod') ? 'org_admin' : email.includes('prof') ? 'professor' : 'student';
+      const assignedRole = email.includes('hod') ? 'org_admin' : email.includes('prof') || email.includes('faculty') ? 'faculty' : 'student';
       return createLocalUser(name, email, assignedRole);
     }
   };
@@ -187,7 +208,6 @@ export function AuthProvider({ children }) {
         return true;
       } catch (e) {
         setIsAuthLoading(false);
-        // Fallback local OTP simulation
         const fakeOtp = Math.floor(100000 + Math.random() * 900000).toString();
         setResetState(prev => ({ ...prev, simulatedOtp: fakeOtp }));
         setAuthSuccessMsg(`Simulated OTP sent to ${email} (Demo Code: ${fakeOtp}).`);
@@ -236,7 +256,6 @@ export function AuthProvider({ children }) {
       }
     } else {
       setIsAuthLoading(false);
-      // Verify simulated OTP code or allow standard 6-digit code
       if (otpCode.length === 6) {
         setAuthSuccessMsg('OTP verified! Set your new password below.');
         setAuthMode('forgot_new_password');
@@ -368,6 +387,7 @@ export function AuthProvider({ children }) {
       role,
       isAuthenticated: !!user,
       login,
+      academicLogin,
       signup,
       sendPasswordResetOTP,
       verifyPasswordResetOTP,
