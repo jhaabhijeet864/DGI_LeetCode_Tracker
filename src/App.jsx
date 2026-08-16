@@ -17,7 +17,6 @@ import { InstitutionalPortalLayout } from './components/portal/InstitutionalPort
 import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGate';
 import { HODExecutiveView } from './components/portal/HODExecutiveView';
 import { FacultyCohortView } from './components/portal/FacultyCohortView';
-import { StudentPortalView } from './components/portal/StudentPortalView';
 import { StudentInspectorPageView } from './components/portal/StudentInspectorPageView';
 
 import companiesData from './data/companies.json';
@@ -141,12 +140,11 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
           <Route 
             path="/portal/*" 
             element={
-              <InstitutionalRouteGate allowedRoles={['student', 'faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+              <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
                 <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
                   <Routes>
                     <Route path="hod" element={<HODExecutiveView />} />
                     <Route path="faculty" element={<FacultyCohortView />} />
-                    <Route path="student" element={<StudentPortalView />} />
                     <Route path="inspector/:rollNumber" element={<StudentInspectorPageView />} />
                     <Route path="*" element={<Navigate to="hod" replace />} />
                   </Routes>

@@ -165,7 +165,7 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
           {/* Institutional Academic Portal Button */}
           <button
-            onClick={() => navigate(isInstitutionalUser ? '/portal/hod' : (isAuthenticated ? '/portal/student' : '/portal/hod'))}
+            onClick={() => navigate('/portal/hod')}
             className="btn btn-secondary"
             style={{
               padding: '0.4rem 0.8rem',

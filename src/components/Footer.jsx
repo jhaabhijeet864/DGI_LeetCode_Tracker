@@ -189,12 +189,12 @@ export function Footer() {
               </li>
               <li>
                 <button 
-                  onClick={() => navigate('/portal/student')} 
+                  onClick={() => navigate('/profile')} 
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: 'inherit', transition: 'color 0.2s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--easy-color)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
-                  <CheckCircle2 size={13} color="var(--easy-color)" /> Student Handle Verification
+                  <CheckCircle2 size={13} color="var(--easy-color)" /> Student Profile & Handles
                 </button>
               </li>
               <li>

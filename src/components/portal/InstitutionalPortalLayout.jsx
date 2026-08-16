@@ -101,13 +101,6 @@ export function InstitutionalPortalLayout({ children }) {
           {/* Right: Return to Public Hub */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifySelf: 'end' }}>
             <button
-              onClick={() => navigate('/portal/student')}
-              className={`btn ${currentPath.includes('/student') ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
-            >
-              <GraduationCap size={15} /> Student View
-            </button>
-            <button
               onClick={() => navigate('/')}
               className="btn btn-secondary"
               style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
