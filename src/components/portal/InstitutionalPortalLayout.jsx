@@ -74,28 +74,14 @@ export function InstitutionalPortalLayout({ children }) {
             border: '1px solid var(--border-color)',
             justifySelf: 'center'
           }}>
-            {isHOD && (
-              <button
-                onClick={() => navigate('/portal/hod')}
-                className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
-              >
-                <Building2 size={15} />
-                Executive HOD View
-              </button>
-            )}
-
-            {isFaculty && (
-              <button
-                onClick={() => navigate('/portal/faculty')}
-                className={`btn ${currentPath.includes('/faculty') ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
-              >
-                <Users size={15} />
-                Faculty Cohort View
-              </button>
-            )}
-
+            <button
+              onClick={() => navigate('/portal/hod')}
+              className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
+            >
+              <Building2 size={15} />
+              Department Analytics & Leaderboard
+            </button>
           </nav>
 
           {/* Right: Return to Public Hub */}

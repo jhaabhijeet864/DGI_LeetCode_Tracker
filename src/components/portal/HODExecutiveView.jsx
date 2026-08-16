@@ -181,14 +181,6 @@ export function HODExecutiveView() {
               <span className="badge badge-accent" style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 800 }}>
                 Batch 2028 • 3rd Year
               </span>
-              <button
-                onClick={() => navigate('/portal/faculty')}
-                className="btn btn-secondary"
-                style={{ padding: '0.4rem 0.85rem', fontSize: '0.775rem', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', cursor: 'pointer' }}
-              >
-                <span>Faculty Hub</span>
-                <ArrowUpRight size={13} />
-              </button>
             </div>
           </div>
 

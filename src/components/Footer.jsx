@@ -179,12 +179,12 @@ export function Footer() {
               </li>
               <li>
                 <button 
-                  onClick={() => navigate('/portal/faculty')} 
+                  onClick={() => navigate('/portal/hod')} 
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: 'inherit', transition: 'color 0.2s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = '#3b82f6'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
-                  <ShieldCheck size={13} color="#3b82f6" /> Faculty Cohort Monitor
+                  <ShieldCheck size={13} color="#3b82f6" /> Department Performance
                 </button>
               </li>
               <li>
