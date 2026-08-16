@@ -172,27 +172,36 @@ class AcademicDataService {
           const matchRoll = (storedProfile.rollNumber || '').trim().toLowerCase();
           const matchName = (storedProfile.name || '').trim().toLowerCase();
 
-          this.students.forEach(s => {
-            const isRollMatch = matchRoll && s.roll_number?.toLowerCase() === matchRoll;
-            const isNameMatch = matchName && s.full_name?.toLowerCase() === matchName;
-            
-            if (isRollMatch || isNameMatch) {
-              s.avatar = storedProfile.avatar;
-              if (storedProfile.leetcodeHandle) {
-                s.leetcode_username = storedProfile.leetcodeHandle;
-                s.leetcode_verified = true;
+          if (matchRoll || matchName) {
+            this.students.forEach(s => {
+              const isRollMatch = matchRoll && s.roll_number?.toLowerCase() === matchRoll;
+              const isNameMatch = matchName && s.full_name?.toLowerCase() === matchName;
+              
+              if (isRollMatch || isNameMatch) {
+                s.avatar = storedProfile.avatar;
+                if (storedProfile.leetcodeHandle) {
+                  s.leetcode_username = storedProfile.leetcodeHandle;
+                  s.leetcode_verified = true;
+                }
+                if (storedProfile.githubHandle) {
+                  s.github_username = storedProfile.githubHandle;
+                  s.github_verified = true;
+                }
               }
-              if (storedProfile.githubHandle) {
-                s.github_username = storedProfile.githubHandle;
-                s.github_verified = true;
-              }
-            } else if (s.avatar === storedProfile.avatar) {
-              s.avatar = '';
-            }
-          });
+            });
+          }
         }
       }
     } catch (e) {}
+  }
+
+  clearLocalProfileSync() {
+    this.students.forEach(s => {
+      if (s.avatar && s.avatar.startsWith('data:image')) {
+        s.avatar = '';
+      }
+    });
+    this._saveStudents();
   }
 
   _recalculateRanks() {

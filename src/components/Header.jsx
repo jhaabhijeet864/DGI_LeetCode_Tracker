@@ -12,13 +12,17 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
   const { user, isAuthenticated, isInstitutionalUser, role, openAuthModal, logout } = useAuth();
 
   const userAvatar = useMemo(() => {
-    if (user?.avatarUrl) return user.avatarUrl;
-    if (user?.avatar) return user.avatar;
+    if (!user) return null;
+    if (user.avatarUrl) return user.avatarUrl;
+    if (user.avatar) return user.avatar;
     try {
-      const saved = localStorage.getItem('dgi_user_profile_data');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.avatar) return parsed.avatar;
+      const key = user.id ? `dgi_user_profile_${user.id}` : (user.email ? `dgi_user_profile_${user.email}` : null);
+      if (key) {
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.avatar) return parsed.avatar;
+        }
       }
     } catch (e) {}
     return null;
@@ -159,28 +163,26 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
 
         {/* Right: Academic Portal Gateway + User Profile / Log In Button + Theme Switch */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', justifySelf: 'end' }}>
-          {/* Institutional Academic Portal Button (Vanishes when user is logged in) */}
-          {!isAuthenticated && !isInstitutionalUser && (
-            <button
-              onClick={() => navigate('/portal/hod')}
-              className="btn btn-secondary"
-              style={{
-                padding: '0.4rem 0.8rem',
-                fontSize: '0.775rem',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                background: 'rgba(249, 115, 22, 0.08)',
-                border: '1px solid rgba(249, 115, 22, 0.3)',
-                color: '#f97316',
-                fontWeight: 700
-              }}
-              title="Open H.O.D. & Faculty Progress Monitoring Portal"
-            >
-              <GraduationCap size={15} color="#f97316" />
-              <span>Academic Portal</span>
-            </button>
-          )}
+          {/* Institutional Academic Portal Button */}
+          <button
+            onClick={() => navigate(isInstitutionalUser ? '/portal/hod' : (isAuthenticated ? '/portal/student' : '/portal/hod'))}
+            className="btn btn-secondary"
+            style={{
+              padding: '0.4rem 0.8rem',
+              fontSize: '0.775rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              background: 'rgba(249, 115, 22, 0.08)',
+              border: '1px solid rgba(249, 115, 22, 0.3)',
+              color: '#f97316',
+              fontWeight: 700
+            }}
+            title="Open H.O.D. & Faculty Progress Monitoring Portal"
+          >
+            <GraduationCap size={15} color="#f97316" />
+            <span>Academic Portal</span>
+          </button>
 
           {isAuthenticated ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

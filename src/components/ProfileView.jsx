@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Camera, User, Linkedin, Github, Code2, CheckCircle2, Save,
   ExternalLink, GitBranch, Trophy, Flame, ShieldCheck, Sparkles,
   ArrowUpRight, Award, Edit3, FileText, Check, Hash, Building2,
-  GraduationCap, Terminal, Target, Lock
+  GraduationCap, Terminal, Target, Lock, LogOut
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { academicDataService } from '../services/academicDataService';
@@ -18,16 +19,18 @@ function LeetCodeIcon({ size = 16 }) {
   );
 }
 
-const STORAGE_KEY_PROFILE = 'dgi_user_profile_data';
+const getProfileStorageKey = (u) => u?.id ? `dgi_user_profile_${u.id}` : (u?.email ? `dgi_user_profile_${u.email}` : 'dgi_user_profile_guest');
 
 export function ProfileView({ companies, solvedSet, problemsMap }) {
-  const { user, updateUserProfile } = useAuth();
+  const { user, updateUserProfile, completeLogout } = useAuth();
+  const navigate = useNavigate();
 
   const [profileData, setProfileData] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_PROFILE);
+      const key = getProfileStorageKey(user);
+      const saved = localStorage.getItem(key) || localStorage.getItem('dgi_user_profile_data');
       return saved ? JSON.parse(saved) : {
-        avatar: '',
+        avatar: user?.avatar || '',
         name: user?.name || '',
         rollNumber: '2028-AIML-001',
         department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
@@ -35,13 +38,13 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
         languages: 'Python, C++, PyTorch',
         targetCompanies: 'Google, Microsoft, Amazon, Meta, NVIDIA',
         linkedin: '',
-        github: '',
-        leetcode: '',
+        github: user?.github_username || '',
+        leetcode: user?.leetcode_username || '',
         summary: 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
       };
     } catch (e) {
       return {
-        avatar: '',
+        avatar: user?.avatar || '',
         name: user?.name || '',
         rollNumber: '2028-AIML-001',
         department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
@@ -59,11 +62,41 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const MAX_SUMMARY_LENGTH = 280;
 
+  // Keep state synchronized with the active user session
   useEffect(() => {
-    if (user?.name && !profileData.name) {
-      setProfileData(prev => ({ ...prev, name: user.name }));
+    if (!user) {
+      setProfileData({
+        avatar: '',
+        name: '',
+        rollNumber: '',
+        department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+        batch: 'Batch 2028 (3rd Year)',
+        languages: 'Python, C++',
+        targetCompanies: 'Google, Microsoft, Amazon',
+        linkedin: '',
+        github: '',
+        leetcode: '',
+        summary: ''
+      });
+      return;
     }
-  }, [user]);
+
+    try {
+      const key = getProfileStorageKey(user);
+      const saved = localStorage.getItem(key) || localStorage.getItem('dgi_user_profile_data');
+      if (saved) {
+        setProfileData(JSON.parse(saved));
+      } else {
+        setProfileData(prev => ({
+          ...prev,
+          name: user.name || prev.name,
+          avatar: user.avatar || prev.avatar,
+          leetcode: user.leetcode_username || prev.leetcode,
+          github: user.github_username || prev.github
+        }));
+      }
+    } catch (e) {}
+  }, [user?.id, user?.email]);
 
   const handleAvatarUpload = (e) => {
     const file = e.target.files[0];
@@ -84,7 +117,9 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
   const handleSave = async (e) => {
     e.preventDefault();
     try {
-      localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profileData));
+      const key = getProfileStorageKey(user);
+      localStorage.setItem(key, JSON.stringify(profileData));
+      localStorage.setItem('dgi_user_profile_data', JSON.stringify(profileData));
 
       const lcHandle = getLeetCodeHandle(profileData.leetcode);
       const ghHandle = getGitHubHandle(profileData.github);
@@ -111,6 +146,13 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (e) {
       console.error('Error saving profile data', e);
+    }
+  };
+
+  const handleCompleteDeviceLogout = async () => {
+    if (window.confirm('Are you sure you want to completely log out and erase all cached session and profile data from this device? (Your progress remains safe in the cloud database).')) {
+      await completeLogout();
+      navigate('/');
     }
   };
 
@@ -590,15 +632,36 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
             />
           </div>
 
-          {/* Submit Action */}
+          {/* Submit Action & Complete Logout */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ padding: '0.65rem 1.6rem', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
-            >
-              <Save size={16} /> Save Academic Profile Updates
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ padding: '0.65rem 1.6rem', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+              >
+                <Save size={16} /> Save Academic Profile Updates
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCompleteDeviceLogout}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.65rem 1.35rem',
+                  fontSize: '0.875rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  color: 'var(--hard-color)',
+                  borderColor: 'rgba(239, 68, 68, 0.35)',
+                  background: 'rgba(239, 68, 68, 0.05)'
+                }}
+                title="Completely log out and erase all cached session and profile data from this device"
+              >
+                <LogOut size={16} /> Complete Device Logout
+              </button>
+            </div>
 
             {savedSuccess && (
               <span style={{ fontSize: '0.85rem', color: 'var(--easy-color)', display: 'flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>

@@ -443,7 +443,8 @@ export function AuthProvider({ children }) {
     showToast('Logged in as Guest Candidate.');
   };
 
-  const logout = async () => {
+  const completeLogout = async () => {
+    setIsAuthLoading(true);
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.auth.signOut();
@@ -451,8 +452,43 @@ export function AuthProvider({ children }) {
         console.warn('Supabase signOut error:', e);
       }
     }
+
+    // 1. Purge Auth State
+    localStorage.removeItem(STORAGE_KEY_AUTH);
+    localStorage.removeItem(STORAGE_KEY_ROLE);
+
+    // 2. Purge User Profile, Avatars and Topic Progress
+    try {
+      if (user?.id) localStorage.removeItem(`dgi_user_profile_${user.id}`);
+      if (user?.email) localStorage.removeItem(`dgi_user_profile_${user.email}`);
+      localStorage.removeItem('dgi_user_profile_data');
+      localStorage.removeItem('dgi_solved_activity_history');
+      localStorage.removeItem('dgi_user_topic_progress');
+
+      // Purge all dynamic user profile keys from localStorage
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('dgi_user_profile_')) {
+          localStorage.removeItem(key);
+        }
+      });
+    } catch (e) {}
+
+    // 3. Clear local avatar synchronization in academic service
+    try {
+      academicDataService.clearLocalProfileSync();
+    } catch (e) {}
+
+    // 4. Reset in-memory session states
     setUser(null);
-    showToast('You have been logged out.');
+    setRole('student');
+    setIsAuthModalOpen(false);
+    setIsAuthLoading(false);
+
+    showToast('Logged out completely. Device session & local cache cleared.', 'info');
+  };
+
+  const logout = async () => {
+    await completeLogout();
   };
 
   const openAuthModal = (mode = 'login') => {
@@ -484,6 +520,7 @@ export function AuthProvider({ children }) {
       resetState,
       guestLogin,
       logout,
+      completeLogout,
       isAuthModalOpen,
       authMode,
       setAuthMode,
