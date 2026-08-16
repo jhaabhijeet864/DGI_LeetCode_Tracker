@@ -351,7 +351,11 @@ export function AuthProvider({ children }) {
         setIsAuthLoading(false);
 
         if (error) {
-          setAuthError(error.message);
+          if (error.message?.toLowerCase().includes('rate limit') || error.message?.toLowerCase().includes('rate_limit')) {
+            setAuthError('Supabase email rate limit exceeded (free tier default SMTP sends max 3-4 verification emails/hour). Turn OFF "Confirm email" in Supabase Dashboard (Auth > Providers > Email) to enable unlimited instant signups.');
+          } else {
+            setAuthError(error.message);
+          }
           return false;
         }
 
