@@ -237,13 +237,13 @@ export function AuthModal() {
           <form onSubmit={handleAcademicLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
             <div>
               <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
-                Authorized Institutional Username
+                Institutional Username
               </label>
               <div style={{ position: 'relative' }}>
                 <User size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="text"
-                  placeholder="e.g. Mukesh Bhardwaj or mukesh_bhardwaj"
+                  placeholder="Enter your username"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   className="input-search"
