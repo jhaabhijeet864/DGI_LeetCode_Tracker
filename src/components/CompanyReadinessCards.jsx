@@ -10,15 +10,17 @@ export function CompanyReadinessCards({ companies, solvedSet, problemsMap }) {
       const comp = companies.find(c => c.id === cId);
       if (!comp) return null;
 
-      // Calculate solved count for this company
-      // Company problem IDs are available in problemsMap or calculated
-      const compProblems = problemsMap ? (problemsMap[comp.name] || []) : [];
+      // Extract problems for this target company from problemsMap
+      const compPeriodsObj = problemsMap ? (problemsMap[comp.id] || {}) : {};
+      const compProblems = compPeriodsObj.all || compPeriodsObj.more_6m || compPeriodsObj['30d'] || [];
       const totalCompProblems = compProblems.length || comp.totalProblems;
 
       let solvedCompCount = 0;
-      compProblems.forEach(p => {
-        if (solvedSet.has(p.id)) solvedCompCount++;
-      });
+      if (Array.isArray(compProblems) && compProblems.length > 0) {
+        compProblems.forEach(p => {
+          if (p && p.id && solvedSet.has(p.id)) solvedCompCount++;
+        });
+      }
 
       const pct = totalCompProblems > 0 ? Math.round((solvedCompCount / totalCompProblems) * 100) : 0;
 

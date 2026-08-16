@@ -17,13 +17,26 @@ export function MyTrackerView({ tracker, problemsMap, companies }) {
     const map = new Map();
     if (!problemsMap) return map;
 
-    Object.entries(problemsMap).forEach(([companyName, problemsList]) => {
-      if (Array.isArray(problemsList)) {
-        problemsList.forEach(p => {
-          if (p && p.id && !map.has(p.id)) {
-            map.set(p.id, {
-              ...p,
-              companyName
+    const companyNameLookup = new Map();
+    if (Array.isArray(companies)) {
+      companies.forEach(c => {
+        if (c.id) companyNameLookup.set(c.id, c.name);
+      });
+    }
+
+    Object.entries(problemsMap).forEach(([companyId, periodsObj]) => {
+      const companyDisplayName = companyNameLookup.get(companyId) || companyId.charAt(0).toUpperCase() + companyId.slice(1);
+      if (periodsObj && typeof periodsObj === 'object') {
+        Object.values(periodsObj).forEach(problemArray => {
+          if (Array.isArray(problemArray)) {
+            problemArray.forEach(p => {
+              if (p && p.id && !map.has(p.id)) {
+                map.set(p.id, {
+                  ...p,
+                  companyName: companyDisplayName,
+                  url: p.link || `https://leetcode.com/problems/${p.id}/`
+                });
+              }
             });
           }
         });
@@ -31,7 +44,7 @@ export function MyTrackerView({ tracker, problemsMap, companies }) {
     });
 
     return map;
-  }, [problemsMap]);
+  }, [problemsMap, companies]);
 
   // Solved and Bookmarked lists
   const solvedList = useMemo(() => {
@@ -39,9 +52,9 @@ export function MyTrackerView({ tracker, problemsMap, companies }) {
       const metadata = allProblemsMap.get(id);
       return metadata || {
         id,
-        title: `LeetCode Problem #${id}`,
+        title: id ? id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : `LeetCode Problem #${id}`,
         difficulty: 'MEDIUM',
-        url: `https://leetcode.com/problems/`
+        url: `https://leetcode.com/problems/${id}/`
       };
     });
   }, [tracker.solved, allProblemsMap]);
@@ -51,9 +64,9 @@ export function MyTrackerView({ tracker, problemsMap, companies }) {
       const metadata = allProblemsMap.get(id);
       return metadata || {
         id,
-        title: `LeetCode Problem #${id}`,
+        title: id ? id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : `LeetCode Problem #${id}`,
         difficulty: 'MEDIUM',
-        url: `https://leetcode.com/problems/`
+        url: `https://leetcode.com/problems/${id}/`
       };
     });
   }, [tracker.bookmarks, allProblemsMap]);

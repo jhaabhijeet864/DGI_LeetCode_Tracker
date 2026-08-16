@@ -283,6 +283,10 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
   const handleSaveNotes = (e) => {
     e.preventDefault();
     setIsSaving(true);
+    academicDataService.updateStudentEvaluation(student.roll_number, {
+      mentor_notes: notes,
+      status_tag: statusTag
+    });
     setSaveSuccess(true);
     setIsSaving(false);
     setTimeout(() => setSaveSuccess(false), 2500);

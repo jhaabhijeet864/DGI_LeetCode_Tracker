@@ -6,6 +6,7 @@ import {
   GraduationCap, Terminal, Target, Lock
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { academicDataService } from '../services/academicDataService';
 import { CompanyReadinessCards } from './CompanyReadinessCards';
 
 // Authentic LeetCode Logo SVG
@@ -20,7 +21,7 @@ function LeetCodeIcon({ size = 16 }) {
 const STORAGE_KEY_PROFILE = 'dgi_user_profile_data';
 
 export function ProfileView({ companies, solvedSet, problemsMap }) {
-  const { user } = useAuth();
+  const { user, updateUserProfile } = useAuth();
 
   const [profileData, setProfileData] = useState(() => {
     try {
@@ -80,10 +81,32 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
     }
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     try {
       localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profileData));
+
+      const lcHandle = getLeetCodeHandle(profileData.leetcode);
+      const ghHandle = getGitHubHandle(profileData.github);
+
+      academicDataService.updateStudentHandles(profileData.rollNumber, {
+        leetcode_username: lcHandle,
+        github_username: ghHandle,
+        linkedin_username: profileData.linkedin,
+        avatar: profileData.avatar
+      });
+
+      if (updateUserProfile) {
+        await updateUserProfile({
+          name: profileData.name,
+          avatar: profileData.avatar,
+          leetcode_username: lcHandle,
+          github_username: ghHandle,
+          linkedin_username: profileData.linkedin,
+          rollNumber: profileData.rollNumber
+        });
+      }
+
       setSavedSuccess(true);
       setTimeout(() => setSavedSuccess(false), 3000);
     } catch (e) {

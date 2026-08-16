@@ -7,7 +7,7 @@
 const STORAGE_KEY_ACADEMIC_STUDENTS = 'dgi_academic_students_store';
 const STORAGE_KEY_ACADEMIC_ASSIGNMENTS = 'dgi_academic_assignments_store';
 
-import { profileSyncService } from './profileSyncService';
+import { profileSyncService } from './profileSyncService.js';
 
 // 🔒 Exclusive Official Institutional Authorized Accounts
 export const PRESET_ACADEMIC_CREDENTIALS = [
@@ -222,8 +222,8 @@ class AcademicDataService {
 
   getStudentByRoll(rollNumber) {
     this._recalculateRanks();
-    if (this.students.length === 0) return null;
-    return this.students.find(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase()) || this.students[0];
+    if (!rollNumber || this.students.length === 0) return null;
+    return this.students.find(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase()) || null;
   }
 
   // ⚡ 100% Dynamic Department Analytics (No Hardcoded Stub Data)
@@ -371,6 +371,20 @@ class AcademicDataService {
         leetcode_verified: !!leetcode_username,
         github_verified: !!github_username
       };
+      this._saveStudents();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('dgi_academic_data_updated'));
+      }
+      return this.students[idx];
+    }
+    return null;
+  }
+
+  updateStudentEvaluation(rollNumber, { mentor_notes, status_tag }) {
+    const idx = this.students.findIndex(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase());
+    if (idx !== -1) {
+      if (mentor_notes !== undefined) this.students[idx].mentor_notes = mentor_notes;
+      if (status_tag !== undefined) this.students[idx].status_tag = status_tag;
       this._saveStudents();
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('dgi_academic_data_updated'));

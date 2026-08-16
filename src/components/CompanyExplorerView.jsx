@@ -4,7 +4,7 @@ import { Search, Building2 } from 'lucide-react';
 import { CompanyCard } from './CompanyCard';
 import { CategoryFilterBar } from './CategoryFilterBar';
 
-export function CompanyExplorerView({ companies, solvedSet }) {
+export function CompanyExplorerView({ companies, solvedSet, problemsMap }) {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeCategory, setActiveCategory] = useState('All');
@@ -87,14 +87,24 @@ export function CompanyExplorerView({ companies, solvedSet }) {
         gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))',
         gap: '1.25rem'
       }}>
-        {filteredCompanies.slice(0, displayCount).map(c => (
-          <CompanyCard
-            key={c.id}
-            company={c}
-            onSelect={(comp) => navigate(`/company/${comp.id}`)}
-            solvedInCompanyCount={0}
-          />
-        ))}
+        {filteredCompanies.slice(0, displayCount).map(c => {
+          let solvedInCompanyCount = 0;
+          if (problemsMap && solvedSet && solvedSet.size > 0 && problemsMap[c.id]) {
+            const allProblems = problemsMap[c.id].all || problemsMap[c.id].more_6m || problemsMap[c.id]['30d'] || [];
+            allProblems.forEach(p => {
+              if (p && p.id && solvedSet.has(p.id)) solvedInCompanyCount++;
+            });
+          }
+
+          return (
+            <CompanyCard
+              key={c.id}
+              company={c}
+              onSelect={(comp) => navigate(`/company/${comp.id}`)}
+              solvedInCompanyCount={solvedInCompanyCount}
+            />
+          );
+        })}
       </div>
 
       {filteredCompanies.length === 0 && (

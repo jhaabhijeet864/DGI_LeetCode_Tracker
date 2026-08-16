@@ -1,9 +1,9 @@
 import React from 'react';
-import { Shield, Lock, LogIn, GraduationCap, BarChart3, UserCheck } from 'lucide-react';
+import { Shield, Lock, LogIn, GraduationCap, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function InstitutionalRouteGate({ allowedRoles = [], children }) {
-  const { role, isAuthenticated, openAuthModal, guestLogin } = useAuth();
+  const { role, isAuthenticated, openAuthModal } = useAuth();
 
   const isAuthorized = isAuthenticated && (allowedRoles.length === 0 || allowedRoles.includes(role));
 
@@ -89,7 +89,7 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
             <span>Your role (<strong>{role}</strong>) does not have permission to view this section.</span>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+          <div>
             <button 
               onClick={() => openAuthModal('academic_login')}
               className="btn btn-primary" 
@@ -105,15 +105,6 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
             >
               <LogIn size={16} />
               Sign in with Department Username & Password
-            </button>
-
-            <button
-              onClick={guestLogin}
-              className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem' }}
-            >
-              <UserCheck size={15} />
-              Quick Guest Preview
             </button>
           </div>
         )}

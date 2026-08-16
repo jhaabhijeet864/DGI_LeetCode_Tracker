@@ -76,6 +76,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
               <CompanyExplorerView
                 companies={companiesData}
                 solvedSet={tracker.solved}
+                problemsMap={problemsData || {}}
               />
             } 
           />

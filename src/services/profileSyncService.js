@@ -33,6 +33,9 @@ export function parseSubmissionCalendar(rawCalendar) {
 
 // Calculate continuous daily streak and active days from any calendar map (LeetCode or GitHub)
 export function calculateStreakAndActiveDays(calendarMap) {
+  if (!calendarMap || typeof calendarMap !== 'object') {
+    return { currentStreak: 0, activeDays: 0 };
+  }
   const today = new Date();
   let currentStreak = 0;
   let activeDays = 0;

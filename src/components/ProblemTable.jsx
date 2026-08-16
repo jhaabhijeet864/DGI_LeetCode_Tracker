@@ -153,7 +153,7 @@ export function ProblemTable({
       <div className="glass-card" style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'rgba(31, 41, 55, 0.5)' }}>
+            <tr style={{ borderBottom: '1px solid var(--border-color)', background: 'var(--bg-secondary)' }}>
               <th style={{ padding: '0.85rem 1rem', width: '50px', textAlign: 'center' }}>Status</th>
               <th 
                 onClick={() => handleSort('title')}
@@ -241,7 +241,7 @@ export function ProblemTable({
                         target="_blank" 
                         rel="noopener noreferrer"
                         style={{
-                          color: isSolved ? 'var(--text-muted)' : '#ffffff',
+                          color: isSolved ? 'var(--text-muted)' : 'var(--text-main)',
                           textDecoration: isSolved ? 'line-through' : 'none',
                           fontWeight: 600,
                           fontSize: '0.9rem'

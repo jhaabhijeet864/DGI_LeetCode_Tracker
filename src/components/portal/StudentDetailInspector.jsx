@@ -285,6 +285,13 @@ export function StudentDetailInspector({ student, onClose, onUpdateStudent }) {
   const handleSaveNotes = (e) => {
     e.preventDefault();
     setIsSaving(true);
+    const updated = academicDataService.updateStudentEvaluation(student.roll_number, {
+      mentor_notes: notes,
+      status_tag: statusTag
+    });
+    if (updated && onUpdateStudent) {
+      onUpdateStudent(updated);
+    }
     setSaveSuccess(true);
     setIsSaving(false);
     setTimeout(() => setSaveSuccess(false), 2500);
