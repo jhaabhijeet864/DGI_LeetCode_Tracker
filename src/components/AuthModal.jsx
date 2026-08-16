@@ -163,7 +163,7 @@ export function AuthModal() {
 
           {authMode === 'academic_login' && (
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-              Authorized Department Access Only • Password: <strong>Dgign@123</strong>
+              Department of Artificial Intelligence & Machine Learning (AI & ML)
             </p>
           )}
         </div>
@@ -260,52 +260,12 @@ export function AuthModal() {
                 <Key size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="password"
-                  placeholder="Dgign@123"
+                  placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
-              </div>
-            </div>
-
-            {/* Authorized Faculty Selectors (Click to fill) */}
-            <div style={{
-              background: 'var(--bg-secondary)',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '0.65rem',
-              fontSize: '0.725rem',
-              color: 'var(--text-muted)'
-            }}>
-              <div style={{ fontWeight: 700, marginBottom: '0.35rem', color: 'var(--text-main)' }}>
-                Authorized Member Logins (Click to autofill):
-              </div>
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => { setUsername('mukesh_bhardwaj'); setPassword('Dgign@123'); }}
-                  className="badge badge-neutral"
-                  style={{ cursor: 'pointer' }}
-                >
-                  Mukesh Bhardwaj (Faculty)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setUsername('ankita_sharma'); setPassword('Dgign@123'); }}
-                  className="badge badge-neutral"
-                  style={{ cursor: 'pointer' }}
-                >
-                  Ankita Sharma (Faculty)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setUsername('priyanka_asthana'); setPassword('Dgign@123'); }}
-                  className="badge badge-neutral"
-                  style={{ cursor: 'pointer' }}
-                >
-                  Priyanka Asthana (HOD)
-                </button>
               </div>
             </div>
 

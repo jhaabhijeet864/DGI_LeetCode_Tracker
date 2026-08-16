@@ -154,7 +154,7 @@ export function AuthProvider({ children }) {
       showToast(`Welcome, ${authenticatedUser.name}! Logged in as ${authenticatedUser.designation}.`);
       return true;
     } else {
-      setAuthError('Access Denied. Only authorized faculty members (Mukesh Bhardwaj, Ankita Sharma, Priyanka Asthana) with password Dgign@123 can access the Academic Portal.');
+      setAuthError('Access Denied. Invalid institutional username or password.');
       return false;
     }
   };
