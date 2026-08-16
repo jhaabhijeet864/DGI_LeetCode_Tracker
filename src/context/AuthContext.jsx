@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { academicDataService } from '../services/academicDataService';
 
@@ -29,6 +30,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [toast, setToast] = useState(null);
 
   // Temporary password reset state
   const [resetState, setResetState] = useState({
@@ -36,6 +38,13 @@ export function AuthProvider({ children }) {
     otpCode: '',
     simulatedOtp: ''
   });
+
+  const showToast = (message, type = 'success', duration = 3500) => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast(prev => (prev?.message === message ? null : prev));
+    }, duration);
+  };
 
   // Synchronize Supabase Auth Session on mount
   useEffect(() => {
@@ -142,6 +151,7 @@ export function AuthProvider({ children }) {
       setUser(authenticatedUser);
       setRole(authenticatedUser.role);
       setIsAuthModalOpen(false);
+      showToast(`Welcome, ${authenticatedUser.name}! Logged in as ${authenticatedUser.designation}.`);
       return true;
     } else {
       setAuthError('Access Denied. Only authorized faculty members (Mukesh Bhardwaj, Ankita Sharma, Priyanka Asthana) with password Dgign@123 can access the Academic Portal.');
@@ -185,6 +195,7 @@ export function AuthProvider({ children }) {
           setRole(assignedRole);
           academicDataService.registerOrSyncStudent(mappedUser);
           setIsAuthModalOpen(false);
+          showToast(`Welcome back, ${mappedUser.name}!`);
           return true;
         }
       } catch (err) {
@@ -196,7 +207,9 @@ export function AuthProvider({ children }) {
       setIsAuthLoading(false);
       const name = email.split('@')[0];
       const assignedRole = 'student';
-      return createLocalUser(name, email, assignedRole);
+      createLocalUser(name, email, assignedRole);
+      showToast(`Welcome, ${name}!`);
+      return true;
     }
   };
 
@@ -311,7 +324,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Signup
+  // Signup with Automatic Immediate Log-in
   const signup = async (name, email, password, assignedRole = 'student') => {
     setAuthError('');
     setAuthSuccessMsg('');
@@ -343,7 +356,7 @@ export function AuthProvider({ children }) {
         }
 
         if (data.user) {
-          // Check if user already existed (identities array empty when email confirmation is active)
+          // Check if user already existed
           if (data.user.identities && data.user.identities.length === 0) {
             setAuthError('An account with this email address already exists. Please log in instead.');
             return false;
@@ -354,22 +367,19 @@ export function AuthProvider({ children }) {
             name: cleanName,
             email: cleanEmail,
             role: assignedRole,
-            createdAt: data.user.created_at
+            avatar: '',
+            leetcode_username: '',
+            github_username: '',
+            createdAt: data.user.created_at || new Date().toISOString()
           };
 
-          // If session returned immediately (auto-confirm enabled)
-          if (data.session) {
-            setUser(mappedUser);
-            setRole(assignedRole);
-            academicDataService.registerOrSyncStudent(mappedUser);
-            setIsAuthModalOpen(false);
-            return true;
-          } else {
-            // Email confirmation is required by Supabase project settings
-            setAuthSuccessMsg('Account created successfully in Supabase! If email confirmation is enabled, please check your inbox to confirm your email, then log in.');
-            setAuthMode('login');
-            return true;
-          }
+          // Automatically log the user in immediately
+          setUser(mappedUser);
+          setRole(assignedRole);
+          academicDataService.registerOrSyncStudent(mappedUser);
+          setIsAuthModalOpen(false);
+          showToast(`Welcome, ${cleanName}! Your account has been created.`);
+          return true;
         }
       } catch (err) {
         setIsAuthLoading(false);
@@ -378,7 +388,9 @@ export function AuthProvider({ children }) {
       }
     } else {
       setIsAuthLoading(false);
-      return createLocalUser(cleanName, cleanEmail, assignedRole);
+      createLocalUser(cleanName, cleanEmail, assignedRole);
+      showToast(`Welcome, ${cleanName}! Your account has been created.`);
+      return true;
     }
   };
 
@@ -408,6 +420,7 @@ export function AuthProvider({ children }) {
     }
 
     academicDataService.registerOrSyncStudent(updatedUser);
+    showToast('Profile changes saved successfully.');
     return updatedUser;
   };
 
@@ -423,6 +436,7 @@ export function AuthProvider({ children }) {
     setUser(guestUser);
     setRole('student');
     setIsAuthModalOpen(false);
+    showToast('Logged in as Guest Candidate.');
   };
 
   const logout = async () => {
@@ -434,6 +448,7 @@ export function AuthProvider({ children }) {
       }
     }
     setUser(null);
+    showToast('You have been logged out.');
   };
 
   const openAuthModal = (mode = 'login') => {
@@ -473,9 +488,41 @@ export function AuthProvider({ children }) {
       isAuthLoading,
       openAuthModal,
       closeAuthModal,
+      showToast,
       isSupabaseConfigured
     }}>
       {children}
+
+      {/* Modern Serene Toast Notification Popup */}
+      {toast && (
+        <div 
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 99999,
+            background: toast.type === 'error' ? 'var(--hard-bg)' : 'var(--bg-card)',
+            border: `1px solid ${toast.type === 'error' ? 'var(--hard-border)' : 'var(--border-color)'}`,
+            color: toast.type === 'error' ? 'var(--hard-color)' : 'var(--text-main)',
+            padding: '0.85rem 1.25rem',
+            borderRadius: 'var(--radius-md)',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.65rem',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            animation: 'fadeIn 0.25s cubic-bezier(0.4, 0, 0.2, 1)'
+          }}
+        >
+          {toast.type === 'error' ? (
+            <AlertCircle size={18} color="var(--hard-color)" />
+          ) : (
+            <CheckCircle2 size={18} color="var(--easy-color)" />
+          )}
+          <span>{toast.message}</span>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 }
