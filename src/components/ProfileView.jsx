@@ -201,6 +201,24 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
     return () => { mounted = false; };
   }, [profileData.leetcode, syncLeetCodeData]);
 
+  // Auto-prompt Historical Sync for existing users who haven't done it
+  useEffect(() => {
+    if (!user || !profileData.leetcode) return;
+    
+    const promptedKey = `dgi_lc_historical_prompted_${user.id || user.email || 'guest'}`;
+    const hasPrompted = localStorage.getItem(promptedKey);
+    
+    if (!hasPrompted) {
+      // Auto-open modal after a short delay so they can see the profile page first
+      const timer = setTimeout(() => {
+        setIsSyncModalOpen(true);
+        localStorage.setItem(promptedKey, 'true');
+      }, 1500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [user, profileData.leetcode]);
+
   const handleAvatarUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
