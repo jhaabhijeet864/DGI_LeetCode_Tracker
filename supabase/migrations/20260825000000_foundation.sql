@@ -4,13 +4,13 @@
 -- Enums
 CREATE TYPE target_type_enum AS ENUM ('Campus', 'Product OA', 'Startup');
 CREATE TYPE difficulty_enum AS ENUM ('Easy', 'Medium', 'Hard');
-CREATE TYPE attempt_outcome_enum AS ENUM ('solved', 'hint_used', 'skipped', 'failed');
+CREATE TYPE attempt_outcome_enum AS ENUM ('solved', 'hint_used', 'skipped', 'failed', 'historical_solved');
 CREATE TYPE review_status_enum AS ENUM ('pending', 'reviewed');
 CREATE TYPE task_type_enum AS ENUM ('learn', 'revise', 'test', 'diagnostic');
 CREATE TYPE task_status_enum AS ENUM ('pending', 'completed', 'skipped');
 CREATE TYPE plan_status_enum AS ENUM ('active', 'completed', 'paused', 'abandoned');
 CREATE TYPE problem_set_type_enum AS ENUM ('diagnostic', 'sprint', 'timed_test', 'revision');
-CREATE TYPE source_type_enum AS ENUM ('leetcode', 'internal', 'other', 'manual', 'import');
+CREATE TYPE source_type_enum AS ENUM ('leetcode', 'internal', 'other', 'manual', 'import', 'legacy_import');
 
 -- Profiles
 CREATE TABLE profiles (
@@ -20,6 +20,7 @@ CREATE TABLE profiles (
     target_date TIMESTAMP WITH TIME ZONE,
     daily_minutes INTEGER CHECK (daily_minutes BETWEEN 15 AND 360),
     leetcode_username TEXT,
+    timezone TEXT DEFAULT 'Asia/Kolkata',
     onboarding_complete BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
@@ -125,6 +126,7 @@ CREATE TABLE daily_tasks (
 CREATE TABLE user_problem_attempts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    client_event_id UUID,
     problem_id UUID NOT NULL REFERENCES problems(id) ON DELETE CASCADE,
     daily_task_id UUID REFERENCES daily_tasks(id) ON DELETE SET NULL,
     started_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
@@ -138,7 +140,9 @@ CREATE TABLE user_problem_attempts (
     notes TEXT,
     source source_type_enum DEFAULT 'manual',
     external_submission_id TEXT,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE (user_id, daily_task_id), -- Only one recorded outcome per daily task
+    UNIQUE (user_id, client_event_id) -- Prevent offline sync duplication
 );
 
 -- Review Queue

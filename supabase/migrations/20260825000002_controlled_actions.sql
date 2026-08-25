@@ -59,6 +59,7 @@ GRANT EXECUTE ON FUNCTION public.complete_daily_task(UUID, task_status_enum) TO 
 
 -- 3. Record Problem Attempt
 CREATE OR REPLACE FUNCTION public.record_problem_attempt(
+    p_client_event_id UUID,
     p_problem_id UUID,
     p_daily_task_id UUID,
     p_duration_seconds INTEGER,
@@ -66,7 +67,8 @@ CREATE OR REPLACE FUNCTION public.record_problem_attempt(
     p_self_confidence INTEGER,
     p_hint_count INTEGER,
     p_editorial_viewed BOOLEAN,
-    p_source source_type_enum
+    p_source source_type_enum,
+    p_occurred_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 )
 RETURNS UUID
 SECURITY DEFINER
@@ -85,9 +87,9 @@ BEGIN
         RAISE EXCEPTION 'Invalid self confidence rating';
     END IF;
 
-    -- Insert the attempt for the authenticated user
     INSERT INTO public.user_problem_attempts (
         user_id,
+        client_event_id,
         problem_id,
         daily_task_id,
         started_at,
@@ -100,10 +102,11 @@ BEGIN
         source
     ) VALUES (
         auth.uid(),
+        p_client_event_id,
         p_problem_id,
         p_daily_task_id,
-        now() - make_interval(secs => p_duration_seconds), -- Calculate started_at
-        now(),
+        COALESCE(p_occurred_at, now()) - make_interval(secs => p_duration_seconds), -- Calculate started_at
+        COALESCE(p_occurred_at, now()),
         p_duration_seconds,
         p_outcome,
         p_self_confidence,
@@ -115,5 +118,67 @@ BEGIN
     RETURN v_attempt_id;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum, TIMESTAMP WITH TIME ZONE) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum, TIMESTAMP WITH TIME ZONE) TO authenticated;
+
+-- 4. Start Default Free Plan
+CREATE OR REPLACE FUNCTION public.start_default_free_plan()
+RETURNS UUID
+SECURITY DEFINER
+SET search_path = ''
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_plan_id UUID;
+    v_user_id UUID := auth.uid();
+    v_problem_1 UUID;
+    v_problem_2 UUID;
+    v_problem_3 UUID;
+BEGIN
+    IF v_user_id IS NULL THEN
+        RAISE EXCEPTION 'Not authenticated';
+    END IF;
+
+    -- Check if active plan already exists
+    SELECT id INTO v_plan_id FROM public.user_plans 
+    WHERE user_id = v_user_id AND status = 'active' 
+    LIMIT 1;
+
+    -- If no plan exists, create one
+    IF v_plan_id IS NULL THEN
+        INSERT INTO public.user_plans (user_id, target_type, target_date, status)
+        VALUES (v_user_id, 'Campus', now() + interval '30 days', 'active')
+        RETURNING id INTO v_plan_id;
+    END IF;
+
+    -- Generate starter tasks if none exist for today
+    IF NOT EXISTS (
+        SELECT 1 FROM public.daily_tasks 
+        WHERE user_plan_id = v_plan_id AND scheduled_for = CURRENT_DATE
+    ) THEN
+        -- Select 3 random problems just for the starter tasks
+        SELECT id INTO v_problem_1 FROM public.problems LIMIT 1;
+        SELECT id INTO v_problem_2 FROM public.problems OFFSET 1 LIMIT 1;
+        SELECT id INTO v_problem_3 FROM public.problems OFFSET 2 LIMIT 1;
+
+        IF v_problem_1 IS NOT NULL THEN
+            INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
+            VALUES (v_user_id, v_plan_id, v_problem_1, CURRENT_DATE, 'diagnostic');
+        END IF;
+
+        IF v_problem_2 IS NOT NULL THEN
+            INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
+            VALUES (v_user_id, v_plan_id, v_problem_2, CURRENT_DATE, 'learn');
+        END IF;
+
+        IF v_problem_3 IS NOT NULL THEN
+            INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
+            VALUES (v_user_id, v_plan_id, v_problem_3, CURRENT_DATE, 'revise');
+        END IF;
+    END IF;
+
+    RETURN v_plan_id;
+END;
+$$;
+REVOKE EXECUTE ON FUNCTION public.start_default_free_plan() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.start_default_free_plan() TO authenticated;
