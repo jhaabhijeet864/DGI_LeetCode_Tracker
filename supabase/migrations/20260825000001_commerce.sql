@@ -86,6 +86,13 @@ ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE entitlements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payment_webhook_events ENABLE ROW LEVEL SECURITY;
 
+-- Explicitly revoke direct DML access to enforce webhook/edge function usage
+REVOKE INSERT, UPDATE, DELETE ON public.products FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.orders FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.subscriptions FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.entitlements FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.payment_webhook_events FROM authenticated, anon;
+
 -- Products: Anyone can read active products
 CREATE POLICY "Anyone can view active products" ON products FOR SELECT TO authenticated USING (active = true);
 

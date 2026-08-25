@@ -87,6 +87,13 @@ BEGIN
         RAISE EXCEPTION 'Invalid self confidence rating';
     END IF;
 
+    -- Validate daily_task_id ownership if provided
+    IF p_daily_task_id IS NOT NULL THEN
+        IF NOT EXISTS (SELECT 1 FROM public.daily_tasks WHERE id = p_daily_task_id AND user_id = auth.uid()) THEN
+            RAISE EXCEPTION 'Task not found or not authorized';
+        END IF;
+    END IF;
+
     -- Idempotency check
     IF p_client_event_id IS NOT NULL THEN
         SELECT id INTO v_attempt_id FROM public.user_problem_attempts 
