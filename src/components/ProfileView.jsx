@@ -26,36 +26,42 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
   const navigate = useNavigate();
 
   const [profileData, setProfileData] = useState(() => {
+    const defaultData = {
+      avatar: user?.avatar || '',
+      name: user?.name || '',
+      rollNumber: user?.roll_number || '2028-AIML-001',
+      department: user?.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+      batch: user?.batch || 'Batch 2028 (3rd Year)',
+      languages: user?.languages || 'Python, C++, PyTorch',
+      targetCompanies: user?.targetCompanies || 'Google, Microsoft, Amazon, Meta, NVIDIA',
+      linkedin: user?.linkedin_username || '',
+      github: user?.github_username || '',
+      leetcode: user?.leetcode_username || '',
+      summary: user?.summary || 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
+    };
     try {
       const key = getProfileStorageKey(user);
       const saved = localStorage.getItem(key) || localStorage.getItem('dgi_user_profile_data');
-      return saved ? JSON.parse(saved) : {
-        avatar: user?.avatar || '',
-        name: user?.name || '',
-        rollNumber: '2028-AIML-001',
-        department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
-        batch: 'Batch 2028 (3rd Year)',
-        languages: 'Python, C++, PyTorch',
-        targetCompanies: 'Google, Microsoft, Amazon, Meta, NVIDIA',
-        linkedin: '',
-        github: user?.github_username || '',
-        leetcode: user?.leetcode_username || '',
-        summary: 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
-      };
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...parsed,
+          avatar: user?.avatar || parsed.avatar || defaultData.avatar,
+          name: user?.name || parsed.name || defaultData.name,
+          rollNumber: user?.roll_number || parsed.rollNumber || defaultData.rollNumber,
+          department: user?.department || parsed.department || defaultData.department,
+          batch: user?.batch || parsed.batch || defaultData.batch,
+          languages: user?.languages || parsed.languages || defaultData.languages,
+          targetCompanies: user?.targetCompanies || parsed.targetCompanies || defaultData.targetCompanies,
+          linkedin: user?.linkedin_username || parsed.linkedin || defaultData.linkedin,
+          github: user?.github_username || parsed.github || defaultData.github,
+          leetcode: user?.leetcode_username || parsed.leetcode || defaultData.leetcode,
+          summary: user?.summary || parsed.summary || defaultData.summary
+        };
+      }
+      return defaultData;
     } catch (e) {
-      return {
-        avatar: user?.avatar || '',
-        name: user?.name || '',
-        rollNumber: '2028-AIML-001',
-        department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
-        batch: 'Batch 2028 (3rd Year)',
-        languages: 'Python, C++',
-        targetCompanies: 'Google, Microsoft, Amazon',
-        linkedin: '',
-        github: '',
-        leetcode: '',
-        summary: ''
-      };
+      return defaultData;
     }
   });
 
@@ -84,19 +90,24 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
     try {
       const key = getProfileStorageKey(user);
       const saved = localStorage.getItem(key) || localStorage.getItem('dgi_user_profile_data');
-      if (saved) {
-        setProfileData(JSON.parse(saved));
-      } else {
-        setProfileData(prev => ({
-          ...prev,
-          name: user.name || prev.name,
-          avatar: user.avatar || prev.avatar,
-          leetcode: user.leetcode_username || prev.leetcode,
-          github: user.github_username || prev.github
-        }));
-      }
+      const parsedSaved = saved ? JSON.parse(saved) : {};
+      
+      setProfileData({
+        ...parsedSaved,
+        name: user.name || parsedSaved.name || '',
+        avatar: user.avatar || parsedSaved.avatar || '',
+        leetcode: user.leetcode_username || parsedSaved.leetcode || '',
+        github: user.github_username || parsedSaved.github || '',
+        linkedin: user.linkedin_username || parsedSaved.linkedin || '',
+        rollNumber: user.roll_number || parsedSaved.rollNumber || '2028-AIML-001',
+        department: user.department || parsedSaved.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+        batch: user.batch || parsedSaved.batch || 'Batch 2028 (3rd Year)',
+        languages: user.languages || parsedSaved.languages || 'Python, C++, PyTorch',
+        targetCompanies: user.targetCompanies || parsedSaved.targetCompanies || 'Google, Microsoft, Amazon, Meta, NVIDIA',
+        summary: user.summary || parsedSaved.summary || 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
+      });
     } catch (e) {}
-  }, [user?.id, user?.email]);
+  }, [user]);
 
   const handleAvatarUpload = (e) => {
     const file = e.target.files[0];
@@ -138,7 +149,12 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
           leetcode_username: lcHandle,
           github_username: ghHandle,
           linkedin_username: profileData.linkedin,
-          rollNumber: profileData.rollNumber
+          rollNumber: profileData.rollNumber,
+          department: profileData.department,
+          batch: profileData.batch,
+          languages: profileData.languages,
+          targetCompanies: profileData.targetCompanies,
+          summary: profileData.summary
         });
       }
 
