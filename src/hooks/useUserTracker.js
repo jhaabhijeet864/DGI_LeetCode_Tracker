@@ -27,6 +27,22 @@ export function useUserTracker() {
     }
   });
 
+  // Sync to Supabase Database on change if logged in
+  const syncToSupabase = async (newSolvedSet, newBookmarksSet) => {
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
+
+    try {
+      await supabase.from('user_progress').upsert({
+        user_id: user.id,
+        solved_problems: Array.from(newSolvedSet),
+        bookmarked_problems: Array.from(newBookmarksSet),
+        updated_at: new Date().toISOString()
+      });
+    } catch (err) {
+      console.error('Error upserting to Supabase:', err);
+    }
+  };
+
   // Hydrate user progress from Supabase DB on login
   useEffect(() => {
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
@@ -47,12 +63,19 @@ export function useUserTracker() {
         }
 
         if (data && isMounted) {
-          if (Array.isArray(data.solved_problems)) {
-            setSolved(new Set(data.solved_problems));
-          }
-          if (Array.isArray(data.bookmarked_problems)) {
-            setBookmarks(new Set(data.bookmarked_problems));
-          }
+          setSolved(prevSolved => {
+            const mergedSolved = new Set([...prevSolved, ...(data.solved_problems || [])]);
+            setBookmarks(prevBookmarks => {
+              const mergedBookmarks = new Set([...prevBookmarks, ...(data.bookmarked_problems || [])]);
+              
+              setTimeout(() => {
+                if (isMounted) syncToSupabase(mergedSolved, mergedBookmarks);
+              }, 0);
+              
+              return mergedBookmarks;
+            });
+            return mergedSolved;
+          });
         }
       } catch (err) {
         console.error('Failed to sync progress from Supabase:', err);
@@ -88,20 +111,26 @@ export function useUserTracker() {
     }
   }, [solved, user]);
 
-  // Sync to Supabase Database on change if logged in
-  const syncToSupabase = async (newSolvedSet, newBookmarksSet) => {
-    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
-
-    try {
-      await supabase.from('user_progress').upsert({
-        user_id: user.id,
-        solved_problems: Array.from(newSolvedSet),
-        bookmarked_problems: Array.from(newBookmarksSet),
-        updated_at: new Date().toISOString()
+  const syncLeetCodeData = (slugsArray) => {
+    if (!slugsArray || slugsArray.length === 0) return 0;
+    
+    let addedCount = 0;
+    setSolved(prev => {
+      const next = new Set(prev);
+      slugsArray.forEach(slug => {
+        if (!next.has(slug)) {
+          next.add(slug);
+          addedCount++;
+        }
       });
-    } catch (err) {
-      console.error('Error upserting to Supabase:', err);
-    }
+      
+      if (addedCount > 0) {
+        syncToSupabase(next, bookmarks);
+      }
+      return next;
+    });
+    
+    return addedCount;
   };
 
   const toggleSolved = (problemId) => {
@@ -176,6 +205,7 @@ export function useUserTracker() {
     isBookmarked: (id) => bookmarks.has(id),
     toggleSolved,
     toggleBookmark,
+    syncLeetCodeData,
     exportData,
     importData,
     clearAllData,

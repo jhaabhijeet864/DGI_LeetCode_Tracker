@@ -66,6 +66,13 @@ export function AuthProvider({ children }) {
             avatar: session.user.user_metadata?.avatar_url || '',
             leetcode_username: session.user.user_metadata?.leetcode_username || '',
             github_username: session.user.user_metadata?.github_username || '',
+            linkedin_username: session.user.user_metadata?.linkedin_username || '',
+            roll_number: session.user.user_metadata?.roll_number || '',
+            department: session.user.user_metadata?.department || '',
+            batch: session.user.user_metadata?.batch || '',
+            languages: session.user.user_metadata?.languages || '',
+            targetCompanies: session.user.user_metadata?.targetCompanies || '',
+            summary: session.user.user_metadata?.summary || '',
             createdAt: session.user.created_at
           };
           setUser(mappedUser);
@@ -91,6 +98,13 @@ export function AuthProvider({ children }) {
             avatar: session.user.user_metadata?.avatar_url || '',
             leetcode_username: session.user.user_metadata?.leetcode_username || '',
             github_username: session.user.user_metadata?.github_username || '',
+            linkedin_username: session.user.user_metadata?.linkedin_username || '',
+            roll_number: session.user.user_metadata?.roll_number || '',
+            department: session.user.user_metadata?.department || '',
+            batch: session.user.user_metadata?.batch || '',
+            languages: session.user.user_metadata?.languages || '',
+            targetCompanies: session.user.user_metadata?.targetCompanies || '',
+            summary: session.user.user_metadata?.summary || '',
             createdAt: session.user.created_at
           };
           setUser(mappedUser);
@@ -408,14 +422,21 @@ export function AuthProvider({ children }) {
 
     if (isSupabaseConfigured && supabase && user?.id && !user.isGuest) {
       try {
+        const newAvatar = updates.avatar || user.avatar;
+        const safeAvatar = newAvatar && newAvatar.length < 8000 ? newAvatar : null;
         await supabase.auth.updateUser({
           data: {
             full_name: updates.name || user.name,
-            avatar_url: updates.avatar || user.avatar,
+            avatar_url: safeAvatar,
             leetcode_username: updates.leetcode_username || user.leetcode_username,
             github_username: updates.github_username || user.github_username,
             linkedin_username: updates.linkedin_username || user.linkedin_username,
-            roll_number: updates.rollNumber || user.roll_number
+            roll_number: updates.rollNumber || user.roll_number,
+            department: updates.department || user.department,
+            batch: updates.batch || user.batch,
+            languages: updates.languages || user.languages,
+            targetCompanies: updates.targetCompanies || user.targetCompanies,
+            summary: updates.summary || user.summary
           }
         });
       } catch (e) {
