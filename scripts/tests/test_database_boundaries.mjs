@@ -12,10 +12,15 @@ async function runTests() {
   console.log('--- Starting Database Boundary & Idempotency Tests ---');
   
   // Setup Users
-  const { data: userA, error: errA } = await clientA.auth.signUp({ email: `usera_${Date.now()}@test.com`, password: 'password123' });
+  const { data: userARes, error: errA } = await adminClient.auth.admin.createUser({ email: `usera_${Date.now()}@test.com`, password: 'password123', email_confirm: true });
   if (errA) throw new Error(errA.message);
-  const { data: userB, error: errB } = await clientB.auth.signUp({ email: `userb_${Date.now()}@test.com`, password: 'password123' });
+  const { data: userBRes, error: errB } = await adminClient.auth.admin.createUser({ email: `userb_${Date.now()}@test.com`, password: 'password123', email_confirm: true });
   if (errB) throw new Error(errB.message);
+  
+  const userA = userARes;
+  const userB = userBRes;
+  await clientA.auth.signInWithPassword({ email: userA.user.email, password: 'password123' });
+  await clientB.auth.signInWithPassword({ email: userB.user.email, password: 'password123' });
   console.log(`[Setup] Created User A & User B successfully.`);
 
   // Create base problems
@@ -41,10 +46,10 @@ async function runTests() {
   }).select().single();
   if (taskErr) throw new Error(taskErr.message);
 
-  // Test 1: Cross-user deletion
+  // Test 1: Cross-user deletion (or ANY direct deletion)
   console.log('\n[Test 1] User B attempts to DELETE User A task');
   const { error: delErr } = await clientB.from('daily_tasks').delete().eq('id', taskA.id);
-  console.log(`=> Expected Denied (RLS policy violation/No rows affected). Result: ${delErr ? 'DENIED' : 'ALLOWED'}`);
+  console.log(`=> Expected Denied (Insufficient Privilege). Result: ${delErr?.code === '42501' ? 'DENIED (42501)' : `ALLOWED OR OTHER ERROR: ${delErr?.message}`}`);
   const { data: verifyTask } = await adminClient.from('daily_tasks').select().eq('id', taskA.id).single();
   if (!verifyTask) console.log('FAILURE: Task was deleted!');
 
@@ -94,7 +99,7 @@ async function runTests() {
   // Test 6: Idempotency keys (Duplicate attempts)
   console.log('\n[Test 6] User A uses RPC to record attempt, then retries with same client_event_id');
   const clientEventId = '999e4567-e89b-12d3-a456-426614174000';
-  await clientA.rpc('record_problem_attempt', { 
+  const { data: firstAttempt } = await clientA.rpc('record_problem_attempt', { 
     p_client_event_id: clientEventId,
     p_problem_id: prob.id,
     p_daily_task_id: taskA.id,
@@ -106,7 +111,8 @@ async function runTests() {
     p_source: 'manual',
     p_occurred_at: new Date().toISOString()
   });
-  const { error: retryErr } = await clientA.rpc('record_problem_attempt', { 
+  console.log(`=> First Attempt Created: ${firstAttempt?.created}`);
+  const { data: retryAttempt, error: retryErr } = await clientA.rpc('record_problem_attempt', { 
     p_client_event_id: clientEventId,
     p_problem_id: prob.id,
     p_daily_task_id: taskA.id,
@@ -118,7 +124,12 @@ async function runTests() {
     p_source: 'manual',
     p_occurred_at: new Date().toISOString()
   });
-  console.log(`=> Expected Unique Violation on retry. Result: ${retryErr?.code === '23505' ? 'UNIQUE CONSTRAINT VIOLATION' : `ERROR: ${retryErr?.message || 'ALLOWED'}`}`);
+  if (retryErr) {
+      console.log(`=> Retry Error: ${retryErr.message}`);
+  } else {
+      console.log(`=> Expected existing attempt, created=false. Result: ${retryAttempt?.created === false ? 'SUCCESS (Idempotent)' : 'FAILED (Created Duplicate)'}`);
+      if (retryAttempt?.attempt_id !== firstAttempt?.attempt_id) console.log(`FAILURE: Returned a different attempt ID!`);
+  }
 
   // Test 7: start_default_free_plan generation
   console.log('\n[Test 7] User B runs start_default_free_plan()');

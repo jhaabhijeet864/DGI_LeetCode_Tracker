@@ -170,6 +170,12 @@ ALTER TABLE daily_tasks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_problem_attempts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE review_queue ENABLE ROW LEVEL SECURITY;
 
+-- Explicitly revoke direct DML access to enforce RPC usage
+REVOKE INSERT, UPDATE, DELETE ON public.daily_tasks FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.user_plans FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.user_problem_attempts FROM authenticated, anon;
+REVOKE INSERT, UPDATE, DELETE ON public.review_queue FROM authenticated, anon;
+
 -- Profiles: Client read/update own safe fields
 CREATE POLICY "Users can view own profile" ON profiles FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);

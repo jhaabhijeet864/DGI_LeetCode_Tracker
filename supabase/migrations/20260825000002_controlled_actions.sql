@@ -70,7 +70,7 @@ CREATE OR REPLACE FUNCTION public.record_problem_attempt(
     p_source public.source_type_enum,
     p_occurred_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 )
-RETURNS UUID
+RETURNS JSONB
 SECURITY DEFINER
 SET search_path = ''
 LANGUAGE plpgsql
@@ -85,6 +85,17 @@ BEGIN
 
     IF p_self_confidence < 1 OR p_self_confidence > 5 THEN
         RAISE EXCEPTION 'Invalid self confidence rating';
+    END IF;
+
+    -- Idempotency check
+    IF p_client_event_id IS NOT NULL THEN
+        SELECT id INTO v_attempt_id FROM public.user_problem_attempts 
+        WHERE client_event_id = p_client_event_id AND user_id = auth.uid()
+        LIMIT 1;
+        
+        IF v_attempt_id IS NOT NULL THEN
+            RETURN jsonb_build_object('attempt_id', v_attempt_id, 'created', false);
+        END IF;
     END IF;
 
     INSERT INTO public.user_problem_attempts (
@@ -115,7 +126,7 @@ BEGIN
         COALESCE(p_source, 'manual'::public.source_type_enum)
     ) RETURNING id INTO v_attempt_id;
 
-    RETURN v_attempt_id;
+    RETURN jsonb_build_object('attempt_id', v_attempt_id, 'created', true);
 END;
 $$;
 REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, public.attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, public.source_type_enum, TIMESTAMP WITH TIME ZONE) FROM PUBLIC;
