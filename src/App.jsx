@@ -133,6 +133,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
                   companies={companiesData}
                   solvedSet={tracker.solved}
                   problemsMap={problemsData || {}}
+                  syncLeetCodeData={tracker.syncLeetCodeData}
                 />
               </LockedFeatureGate>
             } 

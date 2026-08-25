@@ -133,6 +133,44 @@ export const profileSyncService = {
     return null;
   },
 
+  // Fetch recent AC submissions from LeetCode public API for Continuous Background Sync
+  async fetchRecentSubmissions(username) {
+    if (!username) return [];
+    
+    // Throttling: Check if we synced in the last 15 minutes
+    const throttleKey = `dgi_lc_sync_time_${username}`;
+    const lastSynced = localStorage.getItem(throttleKey);
+    const now = Date.now();
+    if (lastSynced && (now - parseInt(lastSynced, 10)) < 15 * 60 * 1000) {
+      console.log(`[SyncThrottled] Skipping LeetCode sync for ${username} (last synced ${Math.round((now - parseInt(lastSynced, 10))/60000)} mins ago)`);
+      return [];
+    }
+
+    try {
+      const response = await fetch('https://leetcode.com/graphql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: 'query recentAcSubmissions($username: String!, $limit: Int!) { recentAcSubmissionList(username: $username, limit: $limit) { titleSlug } }',
+          variables: { username: username, limit: 20 }
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const submissions = data?.data?.recentAcSubmissionList || [];
+        const slugs = submissions.map(sub => sub.titleSlug).filter(Boolean);
+        
+        // Update throttle timestamp if successful
+        localStorage.setItem(throttleKey, now.toString());
+        return slugs;
+      }
+    } catch (e) {
+      console.warn('Failed to fetch recent submissions for LeetCode:', e);
+    }
+    return [];
+  },
+
   // 2. Fetch live GitHub public profile data, COMPLETE year-wise contribution matrix & repositories
   async fetchGitHubStats(username) {
     if (!username) return null;

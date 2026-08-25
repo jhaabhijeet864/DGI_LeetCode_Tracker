@@ -4,11 +4,74 @@ import {
   Camera, User, Linkedin, Github, Code2, CheckCircle2, Save,
   ExternalLink, GitBranch, Trophy, Flame, ShieldCheck, Sparkles,
   ArrowUpRight, Award, Edit3, FileText, Check, Hash, Building2,
-  GraduationCap, Terminal, Target, Lock, LogOut
+  GraduationCap, Terminal, Target, Lock, LogOut, Database
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { academicDataService } from '../services/academicDataService';
+import { profileSyncService } from '../services/profileSyncService';
 import { CompanyReadinessCards } from './CompanyReadinessCards';
+
+function HistoricalSyncModal({ isOpen, onClose, onSync }) {
+  const [jsonText, setJsonText] = useState('');
+  const [error, setError] = useState('');
+  const [successCount, setSuccessCount] = useState(null);
+
+  if (!isOpen) return null;
+
+  const handleParse = () => {
+    try {
+      setError('');
+      setSuccessCount(null);
+      
+      const data = JSON.parse(jsonText);
+      if (!data.stat_status_pairs || !Array.isArray(data.stat_status_pairs)) {
+         throw new Error("Invalid format. Expected 'stat_status_pairs' array in JSON.");
+      }
+      
+      const solvedProblems = data.stat_status_pairs.filter(p => p.status === 'ac');
+      const slugs = solvedProblems.map(p => p.stat?.question__title_slug).filter(Boolean);
+      
+      if (slugs.length === 0) {
+        throw new Error("No accepted (ac) problems found in the provided JSON.");
+      }
+      
+      setSuccessCount(slugs.length);
+      onSync(slugs);
+    } catch (e) {
+      setError("Failed to parse: " + e.message);
+    }
+  };
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)', zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}>
+      <div style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: '12px', maxWidth: '600px', width: '100%', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <Database size={20} color="#f97316" />
+          Sync Historical LeetCode Data
+        </h3>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.5 }}>
+          Because LeetCode restricts public access, you must sync your history manually.
+          <br/>1. Open <a href="https://leetcode.com/api/problems/algorithms/" target="_blank" rel="noreferrer" style={{ color: '#f97316', textDecoration: 'underline' }}>this LeetCode API link</a> in a new tab (make sure you are logged in).
+          <br/>2. Select All (Ctrl+A), Copy, and Paste the raw JSON text below.
+        </p>
+        <textarea
+          style={{ width: '100%', height: '160px', backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)', borderRadius: '8px', padding: '0.75rem', color: '#e2e8f0', fontFamily: 'monospace', fontSize: '0.75rem' }}
+          placeholder='{"user_name": "...", "stat_status_pairs": [...]}'
+          value={jsonText}
+          onChange={(e) => setJsonText(e.target.value)}
+        />
+        {error && <div style={{ padding: '0.75rem', backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171', fontSize: '0.875rem', borderRadius: '4px' }}>{error}</div>}
+        {successCount !== null && <div style={{ padding: '0.75rem', backgroundColor: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.2)', color: '#4ade80', fontSize: '0.875rem', borderRadius: '4px' }}>Successfully parsed {successCount} solved problems!</div>}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+          <button onClick={onClose} style={{ padding: '0.5rem 1rem', color: 'var(--text-muted)', background: 'transparent', border: 'none', cursor: 'pointer' }}>Cancel</button>
+          <button onClick={handleParse} className="btn-primary" style={{ padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: 500 }}>Sync Data</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
 
 // Authentic LeetCode Logo SVG
 function LeetCodeIcon({ size = 16 }) {
@@ -21,9 +84,10 @@ function LeetCodeIcon({ size = 16 }) {
 
 const getProfileStorageKey = (u) => u?.id ? `dgi_user_profile_${u.id}` : (u?.email ? `dgi_user_profile_${u.email}` : 'dgi_user_profile_guest');
 
-export function ProfileView({ companies, solvedSet, problemsMap }) {
+export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeData }) {
   const { user, updateUserProfile, completeLogout } = useAuth();
   const navigate = useNavigate();
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
 
   const [profileData, setProfileData] = useState(() => {
     const defaultData = {
@@ -109,6 +173,34 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
     } catch (e) {}
   }, [user]);
 
+  function getLeetCodeHandle(url) {
+    if (!url) return '';
+    const clean = url.replace(/\/$/, '');
+    const parts = clean.split('/');
+    return parts[parts.length - 1];
+  }
+
+  // Continuous Background Sync
+  useEffect(() => {
+    let mounted = true;
+    const triggerSync = async () => {
+      const lcHandle = getLeetCodeHandle(profileData.leetcode);
+      if (lcHandle && syncLeetCodeData) {
+        const slugs = await profileSyncService.fetchRecentSubmissions(lcHandle);
+        if (mounted && slugs && slugs.length > 0) {
+          syncLeetCodeData(slugs);
+        }
+      }
+    };
+    
+    // Only run if they have a handle
+    if (profileData.leetcode) {
+      triggerSync();
+    }
+    
+    return () => { mounted = false; };
+  }, [profileData.leetcode, syncLeetCodeData]);
+
   const handleAvatarUpload = (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -172,13 +264,6 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
     }
   };
 
-  // Helper to extract username from full URLs or handle strings
-  const getLeetCodeHandle = (url) => {
-    if (!url) return '';
-    const clean = url.replace(/\/$/, '');
-    const parts = clean.split('/');
-    return parts[parts.length - 1];
-  };
 
   const getGitHubHandle = (url) => {
     if (!url) return '';
@@ -561,9 +646,20 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
             {/* LeetCode Input */}
             <div>
-              <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.35rem' }}>
-                <LeetCodeIcon size={14} /> LeetCode Profile URL / Handle
-              </label>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '0.35rem' }}>
+                <label style={{ fontSize: '0.775rem', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <LeetCodeIcon size={14} /> LeetCode Profile URL / Handle
+                </label>
+                {profileData.leetcode && (
+                  <button 
+                    type="button"
+                    onClick={(e) => { e.preventDefault(); setIsSyncModalOpen(true); }}
+                    style={{ fontSize: '0.7rem', color: '#f97316', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline' }}
+                  >
+                    Sync Historical Data
+                  </button>
+                )}
+              </div>
               <div style={{ position: 'relative' }}>
                 <Code2 size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
@@ -687,6 +783,17 @@ export function ProfileView({ companies, solvedSet, problemsMap }) {
           </div>
         </div>
       </form>
+
+      <HistoricalSyncModal 
+        isOpen={isSyncModalOpen} 
+        onClose={() => setIsSyncModalOpen(false)} 
+        onSync={(slugs) => {
+          if (syncLeetCodeData) {
+            syncLeetCodeData(slugs);
+            setIsSyncModalOpen(false);
+          }
+        }} 
+      />
     </div>
   );
 }

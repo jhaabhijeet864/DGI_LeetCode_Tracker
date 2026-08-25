@@ -111,6 +111,27 @@ export function useUserTracker() {
     }
   }, [solved, user]);
 
+  const syncLeetCodeData = (slugsArray) => {
+    if (!slugsArray || slugsArray.length === 0) return 0;
+    
+    let addedCount = 0;
+    setSolved(prev => {
+      const next = new Set(prev);
+      slugsArray.forEach(slug => {
+        if (!next.has(slug)) {
+          next.add(slug);
+          addedCount++;
+        }
+      });
+      
+      if (addedCount > 0) {
+        syncToSupabase(next, bookmarks);
+      }
+      return next;
+    });
+    
+    return addedCount;
+  };
 
   const toggleSolved = (problemId) => {
     setSolved(prev => {
@@ -184,6 +205,7 @@ export function useUserTracker() {
     isBookmarked: (id) => bookmarks.has(id),
     toggleSolved,
     toggleBookmark,
+    syncLeetCodeData,
     exportData,
     importData,
     clearAllData,
