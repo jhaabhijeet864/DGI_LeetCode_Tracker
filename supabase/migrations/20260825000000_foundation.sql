@@ -107,6 +107,8 @@ CREATE TABLE user_plans (
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
+CREATE UNIQUE INDEX idx_user_plans_one_active_per_user ON public.user_plans (user_id) WHERE (status = 'active');
+
 -- Daily Tasks
 CREATE TABLE daily_tasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

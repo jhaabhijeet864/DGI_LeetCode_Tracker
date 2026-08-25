@@ -28,7 +28,7 @@ REVOKE EXECUTE ON FUNCTION public.has_active_entitlement(TEXT) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.has_active_entitlement(TEXT) TO authenticated;
 
 -- 2. Complete Daily Task
-CREATE OR REPLACE FUNCTION public.complete_daily_task(p_task_id UUID, p_status task_status_enum)
+CREATE OR REPLACE FUNCTION public.complete_daily_task(p_task_id UUID, p_status public.task_status_enum)
 RETURNS BOOLEAN
 SECURITY DEFINER
 SET search_path = ''
@@ -36,12 +36,25 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_user_id UUID;
+    v_current_status public.task_status_enum;
 BEGIN
-    -- Only allow the task owner to update their own task
-    SELECT user_id INTO v_user_id FROM public.daily_tasks WHERE id = p_task_id;
+    -- Validate requested status is a valid terminal transition
+    IF p_status NOT IN ('completed'::public.task_status_enum, 'skipped'::public.task_status_enum) THEN
+        RAISE EXCEPTION 'Invalid status transition: target status must be completed or skipped';
+    END IF;
+
+    -- Lock the row for update and retrieve current state
+    SELECT user_id, status INTO v_user_id, v_current_status 
+    FROM public.daily_tasks 
+    WHERE id = p_task_id 
+    FOR UPDATE;
     
     IF v_user_id IS NULL OR v_user_id != auth.uid() THEN
         RAISE EXCEPTION 'Not authorized or task not found';
+    END IF;
+
+    IF v_current_status != 'pending'::public.task_status_enum THEN
+        RAISE EXCEPTION 'Task is already in a terminal state';
     END IF;
 
     -- Update the task
@@ -54,8 +67,8 @@ BEGIN
     RETURN TRUE;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.complete_daily_task(UUID, task_status_enum) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.complete_daily_task(UUID, task_status_enum) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.complete_daily_task(UUID, public.task_status_enum) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.complete_daily_task(UUID, public.task_status_enum) TO authenticated;
 
 -- 3. Record Problem Attempt
 CREATE OR REPLACE FUNCTION public.record_problem_attempt(
@@ -77,6 +90,8 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_attempt_id UUID;
+    v_task_problem_id UUID;
+    v_task_user_id UUID;
 BEGIN
     -- Validations
     IF p_duration_seconds < 0 OR p_duration_seconds > 28800 THEN
@@ -87,10 +102,18 @@ BEGIN
         RAISE EXCEPTION 'Invalid self confidence rating';
     END IF;
 
-    -- Validate daily_task_id ownership if provided
+    -- Validate daily_task_id ownership and problem_id match if provided
     IF p_daily_task_id IS NOT NULL THEN
-        IF NOT EXISTS (SELECT 1 FROM public.daily_tasks WHERE id = p_daily_task_id AND user_id = auth.uid()) THEN
+        SELECT user_id, problem_id INTO v_task_user_id, v_task_problem_id 
+        FROM public.daily_tasks 
+        WHERE id = p_daily_task_id;
+
+        IF v_task_user_id IS NULL OR v_task_user_id != auth.uid() THEN
             RAISE EXCEPTION 'Task not found or not authorized';
+        END IF;
+
+        IF v_task_problem_id != p_problem_id THEN
+            RAISE EXCEPTION 'Problem ID does not match daily task problem';
         END IF;
     END IF;
 
@@ -123,7 +146,7 @@ BEGIN
         p_client_event_id,
         p_problem_id,
         p_daily_task_id,
-        COALESCE(p_occurred_at, now()) - make_interval(secs => p_duration_seconds), -- Calculate started_at
+        COALESCE(p_occurred_at, now()) - make_interval(secs => p_duration_seconds),
         COALESCE(p_occurred_at, now()),
         p_duration_seconds,
         p_outcome,
@@ -149,6 +172,12 @@ AS $$
 DECLARE
     v_plan_id UUID;
     v_user_id UUID := auth.uid();
+    v_target_type public.target_type_enum;
+    v_target_date TIMESTAMP WITH TIME ZONE;
+    v_daily_minutes INTEGER;
+    v_timezone TEXT;
+    v_onboarding_complete BOOLEAN;
+    v_today_date DATE;
     v_problem_1 UUID;
     v_problem_2 UUID;
     v_problem_3 UUID;
@@ -157,41 +186,68 @@ BEGIN
         RAISE EXCEPTION 'Not authenticated';
     END IF;
 
-    -- Check if active plan already exists
-    SELECT id INTO v_plan_id FROM public.user_plans 
-    WHERE user_id = v_user_id AND status = 'active' 
-    LIMIT 1;
+    -- Load profile settings
+    SELECT 
+        target_type, 
+        target_date, 
+        daily_minutes, 
+        timezone, 
+        onboarding_complete 
+    INTO 
+        v_target_type, 
+        v_target_date, 
+        v_daily_minutes, 
+        v_timezone, 
+        v_onboarding_complete 
+    FROM public.profiles 
+    WHERE id = v_user_id;
 
-    -- If no plan exists, create one
-    IF v_plan_id IS NULL THEN
-        INSERT INTO public.user_plans (user_id, target_type, target_date, status)
-        VALUES (v_user_id, 'Campus', now() + interval '30 days', 'active')
-        RETURNING id INTO v_plan_id;
+    IF v_onboarding_complete IS NOT TRUE OR v_target_type IS NULL OR v_target_date IS NULL OR v_daily_minutes IS NULL THEN
+        RAISE EXCEPTION 'Onboarding incomplete or missing plan details';
     END IF;
 
-    -- Generate starter tasks if none exist for today
+    v_today_date := (now() AT TIME ZONE COALESCE(v_timezone, 'Asia/Kolkata'))::date;
+
+    -- Concurrency-safe plan creation using partial unique index
+    INSERT INTO public.user_plans (user_id, target_type, target_date, daily_minutes, status)
+    VALUES (v_user_id, v_target_type, v_target_date, v_daily_minutes, 'active'::public.plan_status_enum)
+    ON CONFLICT (user_id) WHERE (status = 'active') DO NOTHING;
+
+    -- Fetch active plan ID (either just created or existing)
+    SELECT id INTO v_plan_id 
+    FROM public.user_plans 
+    WHERE user_id = v_user_id AND status = 'active'::public.plan_status_enum
+    LIMIT 1;
+
+    -- Generate starter tasks if none exist for today (in user timezone)
     IF NOT EXISTS (
         SELECT 1 FROM public.daily_tasks 
-        WHERE user_plan_id = v_plan_id AND scheduled_for = CURRENT_DATE
+        WHERE user_plan_id = v_plan_id AND scheduled_for = v_today_date
     ) THEN
-        -- Select 3 random problems just for the starter tasks
-        SELECT id INTO v_problem_1 FROM public.problems LIMIT 1;
-        SELECT id INTO v_problem_2 FROM public.problems OFFSET 1 LIMIT 1;
-        SELECT id INTO v_problem_3 FROM public.problems OFFSET 2 LIMIT 1;
+        -- Curated starter set: 1 learn, 1 revise, 1 test
+        SELECT id INTO v_problem_1 FROM public.problems ORDER BY title ASC LIMIT 1;
+        SELECT id INTO v_problem_2 FROM public.problems ORDER BY title ASC OFFSET 1 LIMIT 1;
+        SELECT id INTO v_problem_3 FROM public.problems ORDER BY title ASC OFFSET 2 LIMIT 1;
 
+        -- 1. Learning task
         IF v_problem_1 IS NOT NULL THEN
             INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
-            VALUES (v_user_id, v_plan_id, v_problem_1, CURRENT_DATE, 'diagnostic');
+            VALUES (v_user_id, v_plan_id, v_problem_1, v_today_date, 'learn'::public.task_type_enum)
+            ON CONFLICT (user_id, user_plan_id, problem_id, scheduled_for, task_type) DO NOTHING;
         END IF;
 
+        -- 2. Revision/Readiness task
         IF v_problem_2 IS NOT NULL THEN
             INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
-            VALUES (v_user_id, v_plan_id, v_problem_2, CURRENT_DATE, 'learn');
+            VALUES (v_user_id, v_plan_id, v_problem_2, v_today_date, 'revise'::public.task_type_enum)
+            ON CONFLICT (user_id, user_plan_id, problem_id, scheduled_for, task_type) DO NOTHING;
         END IF;
 
+        -- 3. Timed task
         IF v_problem_3 IS NOT NULL THEN
             INSERT INTO public.daily_tasks (user_id, user_plan_id, problem_id, scheduled_for, task_type)
-            VALUES (v_user_id, v_plan_id, v_problem_3, CURRENT_DATE, 'revise');
+            VALUES (v_user_id, v_plan_id, v_problem_3, v_today_date, 'test'::public.task_type_enum)
+            ON CONFLICT (user_id, user_plan_id, problem_id, scheduled_for, task_type) DO NOTHING;
         END IF;
     END IF;
 
