@@ -63,11 +63,11 @@ CREATE OR REPLACE FUNCTION public.record_problem_attempt(
     p_problem_id UUID,
     p_daily_task_id UUID,
     p_duration_seconds INTEGER,
-    p_outcome attempt_outcome_enum,
+    p_outcome public.attempt_outcome_enum,
     p_self_confidence INTEGER,
     p_hint_count INTEGER,
     p_editorial_viewed BOOLEAN,
-    p_source source_type_enum,
+    p_source public.source_type_enum,
     p_occurred_at TIMESTAMP WITH TIME ZONE DEFAULT now()
 )
 RETURNS UUID
@@ -112,14 +112,14 @@ BEGIN
         p_self_confidence,
         COALESCE(p_hint_count, 0),
         COALESCE(p_editorial_viewed, FALSE),
-        COALESCE(p_source, 'manual'::source_type_enum)
+        COALESCE(p_source, 'manual'::public.source_type_enum)
     ) RETURNING id INTO v_attempt_id;
 
     RETURN v_attempt_id;
 END;
 $$;
-REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum, TIMESTAMP WITH TIME ZONE) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum, TIMESTAMP WITH TIME ZONE) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, public.attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, public.source_type_enum, TIMESTAMP WITH TIME ZONE) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, UUID, INTEGER, public.attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, public.source_type_enum, TIMESTAMP WITH TIME ZONE) TO authenticated;
 
 -- 4. Start Default Free Plan
 CREATE OR REPLACE FUNCTION public.start_default_free_plan()
