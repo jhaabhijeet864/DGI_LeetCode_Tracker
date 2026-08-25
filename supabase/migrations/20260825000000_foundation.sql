@@ -110,7 +110,7 @@ CREATE TABLE user_plans (
 CREATE TABLE daily_tasks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-    user_plan_id UUID REFERENCES user_plans(id) ON DELETE SET NULL,
+    user_plan_id UUID NOT NULL REFERENCES user_plans(id) ON DELETE CASCADE,
     problem_id UUID NOT NULL REFERENCES problems(id) ON DELETE CASCADE,
     scheduled_for DATE NOT NULL,
     task_type task_type_enum NOT NULL,
