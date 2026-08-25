@@ -75,21 +75,13 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
           onClick={() => navigate('/')}
           style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', justifySelf: 'start' }}
         >
-          <div style={{
+          <img src="/logo.png" alt="DGI Logo" style={{
             width: '36px',
             height: '36px',
-            borderRadius: '8px',
-            background: 'var(--accent-btn-bg)',
-            color: 'var(--accent-btn-text)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 800,
-            fontSize: '1rem',
+            borderRadius: '50%',
+            objectFit: 'cover',
             flexShrink: 0
-          }}>
-            DGI
-          </div>
+          }} />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span style={{ fontSize: '1.1rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
