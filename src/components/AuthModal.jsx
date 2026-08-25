@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { X, Lock, Mail, User, Key, UserCheck, AlertCircle, CheckCircle2, ShieldAlert, ArrowLeft, GraduationCap, Building2 } from 'lucide-react';
+import { X, Lock, Mail, User, Key, AlertCircle, CheckCircle2, ShieldAlert, ArrowLeft, GraduationCap, Building2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthModal() {
   const { 
     isAuthModalOpen, closeAuthModal, authMode, setAuthMode, 
-    login, signInWithGoogle, academicLogin, signup, guestLogin, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
+    login, signInWithGoogle, academicLogin, signup, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
     authError, authSuccessMsg, isAuthLoading, resetState 
   } = useAuth();
 
@@ -540,16 +540,6 @@ export function AuthModal() {
               <span>OR</span>
               <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
             </div>
-
-            {/* Quick Guest Access */}
-            <button
-              onClick={guestLogin}
-              className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem', marginBottom: '0.5rem' }}
-            >
-              <UserCheck size={15} />
-              Quick Guest Access
-            </button>
 
             {/* Google Sign In */}
             <button

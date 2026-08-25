@@ -118,7 +118,7 @@ CREATE TABLE daily_tasks (
     source source_type_enum DEFAULT 'manual',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
     completed_at TIMESTAMP WITH TIME ZONE,
-    UNIQUE (user_id, problem_id, scheduled_for, task_type)
+    UNIQUE (user_id, user_plan_id, problem_id, scheduled_for, task_type)
 );
 
 -- User Problem Attempts

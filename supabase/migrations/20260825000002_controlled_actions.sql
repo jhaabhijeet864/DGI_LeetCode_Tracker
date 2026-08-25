@@ -3,47 +3,49 @@
 -- daily tasks and record attempts without being granted direct UPDATE privileges on tables.
 
 -- 1. Helper Function: Check Entitlement
-CREATE OR REPLACE FUNCTION has_active_entitlement(required_key TEXT)
+CREATE OR REPLACE FUNCTION public.has_active_entitlement(required_key TEXT)
 RETURNS BOOLEAN
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 LANGUAGE plpgsql
 AS $$
 DECLARE
     has_access BOOLEAN;
 BEGIN
     SELECT EXISTS (
-        SELECT 1 FROM entitlements
-        WHERE user_id = auth.uid()
-        AND entitlement_key = required_key
-        AND starts_at <= now()
-        AND (ends_at IS NULL OR ends_at > now())
-        AND revoked_at IS NULL
+        SELECT 1 FROM public.entitlements e
+        WHERE e.user_id = auth.uid()
+        AND e.entitlement_key = required_key
+        AND e.starts_at <= now()
+        AND (e.ends_at IS NULL OR e.ends_at > now())
+        AND e.revoked_at IS NULL
     ) INTO has_access;
     
     RETURN has_access;
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.has_active_entitlement(TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.has_active_entitlement(TEXT) TO authenticated;
 
 -- 2. Complete Daily Task
-CREATE OR REPLACE FUNCTION complete_daily_task(p_task_id UUID, p_status task_status_enum)
+CREATE OR REPLACE FUNCTION public.complete_daily_task(p_task_id UUID, p_status task_status_enum)
 RETURNS BOOLEAN
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 LANGUAGE plpgsql
 AS $$
 DECLARE
     v_user_id UUID;
 BEGIN
     -- Only allow the task owner to update their own task
-    SELECT user_id INTO v_user_id FROM daily_tasks WHERE id = p_task_id;
+    SELECT user_id INTO v_user_id FROM public.daily_tasks WHERE id = p_task_id;
     
     IF v_user_id IS NULL OR v_user_id != auth.uid() THEN
         RAISE EXCEPTION 'Not authorized or task not found';
     END IF;
 
     -- Update the task
-    UPDATE daily_tasks
+    UPDATE public.daily_tasks
     SET 
         status = p_status,
         completed_at = now()
@@ -52,9 +54,11 @@ BEGIN
     RETURN TRUE;
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.complete_daily_task(UUID, task_status_enum) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.complete_daily_task(UUID, task_status_enum) TO authenticated;
 
 -- 3. Record Problem Attempt
-CREATE OR REPLACE FUNCTION record_problem_attempt(
+CREATE OR REPLACE FUNCTION public.record_problem_attempt(
     p_problem_id UUID,
     p_daily_task_id UUID,
     p_duration_seconds INTEGER,
@@ -66,7 +70,7 @@ CREATE OR REPLACE FUNCTION record_problem_attempt(
 )
 RETURNS UUID
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 LANGUAGE plpgsql
 AS $$
 DECLARE
@@ -82,7 +86,7 @@ BEGIN
     END IF;
 
     -- Insert the attempt for the authenticated user
-    INSERT INTO user_problem_attempts (
+    INSERT INTO public.user_problem_attempts (
         user_id,
         problem_id,
         daily_task_id,
@@ -111,3 +115,5 @@ BEGIN
     RETURN v_attempt_id;
 END;
 $$;
+REVOKE EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.record_problem_attempt(UUID, UUID, INTEGER, attempt_outcome_enum, INTEGER, INTEGER, BOOLEAN, source_type_enum) TO authenticated;
