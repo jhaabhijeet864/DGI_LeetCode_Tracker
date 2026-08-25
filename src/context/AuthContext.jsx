@@ -227,6 +227,45 @@ export function AuthProvider({ children }) {
     }
   };
 
+  // Google OAuth Login
+  const signInWithGoogle = async () => {
+    setAuthError('');
+    setAuthSuccessMsg('');
+    setIsAuthLoading(true);
+
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            queryParams: {
+              access_type: 'offline',
+              prompt: 'consent',
+            },
+          },
+        });
+
+        if (error) {
+          setIsAuthLoading(false);
+          setAuthError(error.message || 'Failed to sign in with Google.');
+          return false;
+        }
+        
+        // Note: signInWithOAuth redirects the browser to Google. 
+        // The subsequent handling happens in the onAuthStateChange listener.
+        return true;
+      } catch (err) {
+        setIsAuthLoading(false);
+        setAuthError(err.message || 'An unexpected error occurred during Google sign-in.');
+        return false;
+      }
+    } else {
+      setIsAuthLoading(false);
+      setAuthError('Supabase is not configured. Cannot use Google Sign-in.');
+      return false;
+    }
+  };
+
   // Step 1: Send Password Reset OTP
   const sendPasswordResetOTP = async (email) => {
     setAuthError('');
@@ -532,6 +571,7 @@ export function AuthProvider({ children }) {
       isAuthenticated: !!user,
       isInstitutionalUser: role === 'faculty' || role === 'hod' || role === 'org_admin',
       login,
+      signInWithGoogle,
       academicLogin,
       signup,
       updateUserProfile,

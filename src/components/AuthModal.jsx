@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 export function AuthModal() {
   const { 
     isAuthModalOpen, closeAuthModal, authMode, setAuthMode, 
-    login, academicLogin, signup, guestLogin, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
+    login, signInWithGoogle, academicLogin, signup, guestLogin, sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
     authError, authSuccessMsg, isAuthLoading, resetState 
   } = useAuth();
 
@@ -545,10 +545,25 @@ export function AuthModal() {
             <button
               onClick={guestLogin}
               className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem' }}
+              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem', marginBottom: '0.5rem' }}
             >
               <UserCheck size={15} />
               Quick Guest Access
+            </button>
+
+            {/* Google Sign In */}
+            <button
+              onClick={signInWithGoogle}
+              className="btn btn-secondary"
+              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem' }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22.56 12.25C22.56 11.47 22.49 10.73 22.37 10H12V14.26H17.92C17.67 15.63 16.89 16.78 15.75 17.55V20.3H19.32C21.41 18.37 22.56 15.57 22.56 12.25Z" fill="#4285F4"/>
+                <path d="M12 23C14.97 23 17.47 22.02 19.32 20.3L15.75 17.55C14.75 18.23 13.48 18.63 12 18.63C9.13 18.63 6.69 16.69 5.81 14.1H2.13V16.94C3.96 20.57 7.7 23 12 23Z" fill="#34A853"/>
+                <path d="M5.81 14.1C5.58 13.43 5.46 12.72 5.46 12C5.46 11.28 5.58 10.57 5.81 9.9V7.06H2.13C1.37 8.57 0.94 10.24 0.94 12C0.94 13.76 1.37 15.43 2.13 16.94L5.81 14.1Z" fill="#FBBC05"/>
+                <path d="M12 5.37C13.62 5.37 15.07 5.93 16.21 7.02L19.39 3.84C17.47 2.05 14.97 1 12 1C7.7 1 3.96 3.43 2.13 7.06L5.81 9.9C6.69 7.31 9.13 5.37 12 5.37Z" fill="#EA4335"/>
+              </svg>
+              Continue with Google
             </button>
           </>
         )}
