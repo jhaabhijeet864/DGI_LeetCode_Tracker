@@ -203,3 +203,4 @@ CREATE POLICY "Users can view own attempts" ON user_problem_attempts FOR SELECT 
 
 -- Review Queue: Client Read Own
 CREATE POLICY "Users can view own review queue" ON review_queue FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = id);
