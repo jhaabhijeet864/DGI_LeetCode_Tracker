@@ -12,10 +12,26 @@ export function useProfile() {
   });
 }
 
-export function useActivePlan() {
+export function useActivePlans() {
   return useQuery({
-    queryKey: ['activePlan'],
-    queryFn: api.getActivePlan,
+    queryKey: ['activePlans'],
+    queryFn: api.getActivePlans,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useActiveSprintProduct(productId: string) {
+  return useQuery({
+    queryKey: ['activeProduct', productId],
+    queryFn: () => api.getActiveSprintProduct(productId),
+    staleTime: 30 * 60 * 1000,
+  });
+}
+
+export function useEntitlement(entitlementKey: string) {
+  return useQuery({
+    queryKey: ['entitlement', entitlementKey],
+    queryFn: () => api.getEntitlement(entitlementKey),
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -34,7 +50,7 @@ export function useStartPlanMutation() {
   return useMutation({
     mutationFn: api.startDefaultFreePlan,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['activePlan'] });
+      queryClient.invalidateQueries({ queryKey: ['activePlans'] });
     },
   });
 }

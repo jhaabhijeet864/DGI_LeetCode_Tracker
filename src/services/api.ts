@@ -38,15 +38,45 @@ export const api = {
     if (error) throw error;
   },
 
-  async getActivePlan(): Promise<PlanRow | null> {
+  async getActivePlans(): Promise<PlanRow[]> {
     const { data: session } = await supabase.auth.getSession();
-    if (!session?.session?.user) return null;
+    if (!session?.session?.user) return [];
 
     const { data, error } = await supabase
       .from('user_plans')
       .select('*')
       .eq('user_id', session.session.user.id)
-      .eq('status', 'active')
+      .eq('status', 'active');
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async getActiveSprintProduct(productId: string): Promise<any> {
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('id', productId)
+      .eq('active', true)
+      .single();
+
+    if (error) {
+      if (error.code === 'PGRST116') return null;
+      throw error;
+    }
+    return data;
+  },
+
+  async getEntitlement(entitlementKey: string): Promise<any | null> {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session?.session?.user) return null;
+
+    const { data, error } = await supabase
+      .from('entitlements')
+      .select('*')
+      .eq('user_id', session.session.user.id)
+      .eq('entitlement_key', entitlementKey)
+      .order('ends_at', { ascending: false })
       .limit(1)
       .single();
 
