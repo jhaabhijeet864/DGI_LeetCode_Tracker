@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const REPO_PATH = path.resolve(__dirname, '../leetcode-company-wise-problems');
+const REPO_PATH = path.resolve(__dirname, '../resources/company-problems');
 const SRC_OUTPUT_DIR = path.resolve(__dirname, '../src/data');
 const PUBLIC_OUTPUT_DIR = path.resolve(__dirname, '../public/data');
 

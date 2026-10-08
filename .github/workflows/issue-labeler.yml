@@ -1,0 +1,32 @@
+name: Issue Labeler
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label based on keywords
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = event.issue.body || '';
+            const title = event.issue.title || '';
+            const text = (title + ' ' + body).toLowerCase();
+
+            if (text.includes('bug') || text.includes('error') || text.includes('fix')) {
+              github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ['bug']
+              });
+            } else if (text.includes('feature') || text.includes('enhancement') || text.includes('add')) {
+              github.rest.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                labels: ['enhancement']
+              });
+            }

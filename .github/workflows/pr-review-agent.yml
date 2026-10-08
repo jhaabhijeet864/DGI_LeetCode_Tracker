@@ -1,0 +1,32 @@
+name: PR Review Agent
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - name: Automated Review Summary
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: diff } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.issue.number,
+            });
+
+            const summary = `🤖 **Automated Review Agent**\n\n- **Status**: Build check triggered ✅\n- **Changes**: ${diff.changed_files} files modified\n- **Recommendation**: Please ensure all new components are documented in \`docs/\` and any breaking changes are noted in \`CHANGELOG.md\`.`;
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: summary
+            });

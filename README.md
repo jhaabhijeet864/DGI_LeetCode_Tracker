@@ -99,7 +99,7 @@ npm run dev
 Open `http://localhost:3000` in your browser.
 
 ### 4. Build Data Index (Optional)
-If you update or add new CSV files in `leetcode-company-wise-problems/`:
+If you update or add new CSV files in `resources/company-problems/`:
 ```bash
 npm run build:data
 ```
@@ -116,33 +116,43 @@ Generates the optimized static distribution bundle in the `dist/` directory read
 
 ```
 .
-├── leetcode-company-wise-problems/   # Raw CSV datasets (470 company folders)
-├── .planning/                         # Architecture & Roadmap spec
+├── .github/workflows/          # CI/CD Automation (PR/Issue Labeling, Reviews)
+├── docs/                       # Technical Documentation
+│   ├── ARCHITECTURE.md          # System Design
+│   ├── ROADMAP.md               # Future Milestones
+│   ├── DESIGN.md                # UI/UX Specifications
+│   ├── AUDIT.md                 # Security & Performance Logs
+│   └── ARCHIVE.md               # Deprecated Ideas
+├── resources/
+│   └── company-problems/        # Raw CSV datasets (470 company folders)
+├── .planning/                   # Project Planning & Requirements
+│   ├── core/                    # Foundational Specs (PROJECT, REQUIREMENTS)
+│   ├── active/                  # Current Feature Plans
+│   └── completed/              # Past implementation plans
 ├── scripts/
-│   └── build-data.mjs                 # CSV parser & JSON compiler
-├── src/
-│   ├── components/                    # React UI components
-│   │   ├── portal/                    # Institutional Academic Portal components
-│   │   ├── Header.jsx                 # Top Navigation Header
-│   │   ├── Footer.jsx                 # Page Footer
-│   │   └── ProfileView.jsx            # User Profile & Platform Handle Sync
-│   ├── services/
-│   │   ├── academicDataService.js     # Academic Store & Roster Management
-│   │   └── profileSyncService.js      # Live LeetCode & GitHub Sync Engine
-│   ├── data/                          # Compiled metadata JSONs
-│   ├── hooks/                         # LocalStorage & User tracker hooks
-│   ├── App.jsx
-│   └── index.css                      # Design system stylesheet
-├── public/                            # Asynchronously served JSON data
-├── index.html
-├── package.json
-└── vite.config.js
+│   └── build-data.mjs           # CSV parser & JSON compiler
+├── src/                        # Application Source
+│   ├── components/              # React UI components
+│   ├── services/                # Core business logic & sync engines
+│   ├── data/                    # Compiled metadata JSONs
+│   ├── hooks/                   # LocalStorage & User tracker hooks
+│   └── App.jsx
+├── public/                     # Asynchronously served heavy JSON data
+├── index.html                  # Application Entry Point
+├── package.json                # Project Config
+└── vite.config.js              # Build Config
 ```
+
+## 📖 Project Guides
+- [Contributing Guidelines](CONTRIBUTING.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+- [Project Changelog](CHANGELOG.md)
+- [LLM/Gemini Usage Guide](GEMINI.md)
+- [Autonomous Agents Registry](AGENTS.md)
 
 ---
 
 ## 🙏 Acknowledgements & Credits
-
 Data sourced and curated from company LeetCode problem lists as of 2025/2026. Special thanks to all contributors maintaining open-source DSA interview question datasets and to the **Department of Artificial Intelligence & Machine Learning (DGI)**.
 
 ---
