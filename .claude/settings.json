@@ -1,0 +1,1 @@
+{"$schema": "https://claude.ai/code/settings.schema.json", "permissions": {"allow": ["Bash(npm run dev)", "Bash(npm run build)", "Bash(npm run build:data)", "Bash(npm test)", "Bash(node scripts/build-data.mjs)", "Read(resources/**)", "Read(src/**)", "Read(docs/**)", "Read(scripts/**)"], "deny": ["Read(.env)", "Bash(cat .env*)", "Bash(*rm -rf*)"]}}

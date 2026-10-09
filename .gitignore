@@ -5,7 +5,15 @@ node_modules
 # Build output
 dist
 dist-ssr
+
+# Env & secrets (never commit live keys)
+.env
+.env.local
 *.local
+
+# Claude Code ephemeral plans (long-lived plans go in .planning/)
+.claude/plans/
+.claude/*.log
 
 # Logs & temp
 npm-debug.log*
