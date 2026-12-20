@@ -19,10 +19,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: Install dependencies
@@ -30,17 +30,21 @@ jobs:
 
       - name: Run Test Suite
         id: tests
-        continue-on-error: true
         run: |
-          npm test > test_output.txt 2>&1
-          echo "exit_code=$?" >> $GITHUB_OUTPUT
+          if npm test > test_output.txt 2>&1; then
+            echo "exit_code=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "exit_code=1" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run Production Build
         id: build
-        continue-on-error: true
         run: |
-          npm run build > build_output.txt 2>&1
-          echo "exit_code=$?" >> $GITHUB_OUTPUT
+          if npm run build > build_output.txt 2>&1; then
+            echo "exit_code=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "exit_code=1" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Extract PR Diff for AI Analysis
         id: diff
@@ -144,15 +148,14 @@ jobs:
               '',
               '| Check | Status | Details |',
               '| :--- | :--- | :--- |',
-              `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | Unit, Data Pipeline & Cohort Integration Tests |`,
-              `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Bundle Verification |`,
+              `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | 37 Unit, Data Pipeline & Cohort Integration Tests |`,
+              `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Code-Split Bundle Verification |`,
               `| **Diff Footprint** | 📊 **${prData.changed_files} files** | \`+${prData.additions}\` / \`-${prData.deletions}\` lines |`,
               aiReviewSection,
               !testPassed ? `\n<details><summary>🔍 View Failing Test Output</summary>\n\n\`\`\`text\n${testLog}\n\`\`\`\n</details>` : '',
               !buildPassed ? `\n<details><summary>🔍 View Failing Build Output</summary>\n\n\`\`\`text\n${buildLog}\n\`\`\`\n</details>` : ''
             ].filter(Boolean).join('\n');
 
-            // Update existing review comment if present, otherwise create a new one
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,

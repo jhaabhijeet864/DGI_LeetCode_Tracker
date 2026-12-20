@@ -17,8 +17,17 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
   const params = useParams();
   const navigate = useNavigate();
 
-  const rollNumber = propRollNumber || params.rollNumber || '2028-AIML-001';
-  const student = useMemo(() => academicDataService.getStudentByRoll(rollNumber), [rollNumber]);
+  const rawRoll = propRollNumber || params.rollNumber || '2028-AIML-001';
+  const rollNumber = decodeURIComponent(rawRoll);
+  const [dataTick, setDataTick] = useState(0);
+  const student = useMemo(() => academicDataService.getStudentByRoll(rollNumber), [rollNumber, dataTick]);
+
+  useEffect(() => {
+    const onUpdate = () => setDataTick(t => t + 1);
+    academicDataService.syncFromSupabase().then(onUpdate);
+    window.addEventListener('dgi_academic_data_updated', onUpdate);
+    return () => window.removeEventListener('dgi_academic_data_updated', onUpdate);
+  }, []);
 
   const [notes, setNotes] = useState(student?.mentor_notes || '');
   const [statusTag, setStatusTag] = useState(student?.status_tag || 'Exceptional');
@@ -60,6 +69,7 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
       };
 
       academicDataService.registerOrSyncStudent(student, updatedMetrics);
+      setDataTick(t => t + 1);
       setSyncFeedback('100% Live metrics & heatmaps fetched!');
     } catch (e) {
       console.error(e);
