@@ -4,6 +4,10 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+concurrency:
+  group: pr-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: write
@@ -141,6 +145,7 @@ jobs:
               ].join('\n');
             }
 
+            const headSha = context.payload.pull_request?.head?.sha?.slice(0, 7) || 'HEAD';
             const marker = '<!-- dgi-pr-review-agent -->';
             const body = [
               marker,
@@ -148,6 +153,7 @@ jobs:
               '',
               '| Check | Status | Details |',
               '| :--- | :--- | :--- |',
+              `| **Commit** | \`${headSha}\` | Reviewed against \`${prData.base.ref}\` |`,
               `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | 37 Unit, Data Pipeline & Cohort Integration Tests |`,
               `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Code-Split Bundle Verification |`,
               `| **Diff Footprint** | 📊 **${prData.changed_files} files** | \`+${prData.additions}\` / \`-${prData.deletions}\` lines |`,
@@ -156,10 +162,11 @@ jobs:
               !buildPassed ? `\n<details><summary>🔍 View Failing Build Output</summary>\n\n\`\`\`text\n${buildLog}\n\`\`\`\n</details>` : ''
             ].filter(Boolean).join('\n');
 
-            const { data: comments } = await github.rest.issues.listComments({
+            const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
+              per_page: 100
             });
 
             const existing = comments.find(c => c.body && c.body.includes(marker));

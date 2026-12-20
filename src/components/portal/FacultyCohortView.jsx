@@ -66,36 +66,49 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
   const handleSyncAllProfiles = async () => {
     setIsSyncingCohort(true);
     try {
-      await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
+      const summary = await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
       setDataTick(t => t + 1);
-      if (showToast) showToast('Synced live LeetCode & GitHub stats for all enrolled students!');
+      if (showToast) {
+        if (summary) {
+          showToast(`Synced ${summary.syncedCount} of ${summary.total} profiles (${summary.failedCount} failed/skipped)`);
+        } else {
+          showToast('Synced live LeetCode & GitHub stats for all enrolled students!');
+        }
+      }
+    } catch (e) {
+      if (showToast) showToast('Failed to sync cohort profiles.', 'error');
     } finally {
       setIsSyncingCohort(false);
     }
   };
 
-  const handleCreateAssignment = (e) => {
+  const handleCreateAssignment = async (e) => {
     e.preventDefault();
     if (!newAssignmentTitle.trim()) return;
 
-    const titlesArray = newAssignmentProblems.split(',').map(p => p.trim()).filter(Boolean);
-    academicDataService.createAssignment({
-      batch_id: selectedBatchId,
-      title: newAssignmentTitle,
-      description: newAssignmentDesc,
-      problem_titles: titlesArray,
-      due_date: new Date(Date.now() + 7 * 86400000).toISOString(),
-      created_by_name: 'Prof. Mukesh Bhardwaj'
-    });
+    try {
+      const titlesArray = newAssignmentProblems.split(',').map(p => p.trim()).filter(Boolean);
+      await academicDataService.createAssignment({
+        batch_id: selectedBatchId,
+        title: newAssignmentTitle,
+        description: newAssignmentDesc,
+        problem_titles: titlesArray,
+        due_date: new Date(Date.now() + 7 * 86400000).toISOString(),
+        created_by_name: user?.name || 'Prof. Mukesh Bhardwaj'
+      });
 
-    setNewAssignmentTitle('');
-    setNewAssignmentDesc('');
-    setAssignmentSuccess(true);
-    setDataTick(t => t + 1);
-    setTimeout(() => {
-      setAssignmentSuccess(false);
-      setIsAssignmentModalOpen(false);
-    }, 1200);
+      setNewAssignmentTitle('');
+      setNewAssignmentDesc('');
+      setNewAssignmentProblems('');
+      setAssignmentSuccess(true);
+      setDataTick(t => t + 1);
+      setTimeout(() => {
+        setAssignmentSuccess(false);
+        setIsAssignmentModalOpen(false);
+      }, 1200);
+    } catch (err) {
+      if (showToast) showToast('Failed to create assignment: ' + err.message, 'error');
+    }
   };
 
   const handleOpenInspectorPage = (student) => {

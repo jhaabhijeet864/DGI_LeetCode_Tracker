@@ -35,15 +35,19 @@ ALTER TABLE public.synced_coding_metrics
 
 -- 4. Update Row Level Security (RLS) Policies for Live Cohort Leaderboard & Student Self-Sync
 
--- Allow students & faculty to insert their own academic profile
+-- Clean up any legacy recursive policies from prior schema versions
+DROP POLICY IF EXISTS "Faculty read org profiles" ON public.academic_profiles;
+DROP POLICY IF EXISTS "Organization admins full access" ON public.academic_profiles;
+
+-- Allow students to insert their own academic profile strictly with role 'student'
 DROP POLICY IF EXISTS "Users insert own profile" ON public.academic_profiles;
 CREATE POLICY "Users insert own profile" ON public.academic_profiles
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
+  FOR INSERT WITH CHECK (auth.uid() = user_id AND role = 'student');
 
 -- Allow all authenticated members of the cohort to view department leaderboard profiles
 DROP POLICY IF EXISTS "Cohort members read department profiles" ON public.academic_profiles;
 CREATE POLICY "Cohort members read department profiles" ON public.academic_profiles
-  FOR SELECT USING (true);
+  FOR SELECT TO authenticated USING (true);
 
 -- Allow faculty / HOD to update student evaluation notes and status tags
 DROP POLICY IF EXISTS "Faculty update evaluation status" ON public.academic_profiles;
@@ -75,12 +79,12 @@ CREATE POLICY "Students update own metrics" ON public.synced_coding_metrics
 
 DROP POLICY IF EXISTS "Cohort read synced metrics" ON public.synced_coding_metrics;
 CREATE POLICY "Cohort read synced metrics" ON public.synced_coding_metrics
-  FOR SELECT USING (true);
+  FOR SELECT TO authenticated USING (true);
 
 -- Allow reading batch assignments across the cohort
 DROP POLICY IF EXISTS "Cohort read batch assignments" ON public.batch_assignments;
 CREATE POLICY "Cohort read batch assignments" ON public.batch_assignments
-  FOR SELECT USING (true);
+  FOR SELECT TO authenticated USING (true);
 
 DROP POLICY IF EXISTS "Faculty manage batch assignments" ON public.batch_assignments;
 CREATE POLICY "Faculty manage batch assignments" ON public.batch_assignments
@@ -106,10 +110,8 @@ DECLARE
 BEGIN
   SELECT id INTO default_org_id FROM public.organizations WHERE slug = 'dgi' LIMIT 1;
 
-  meta_role := COALESCE(NEW.raw_user_meta_data->>'role', 'student');
-  IF meta_role NOT IN ('superadmin', 'org_admin', 'hod', 'faculty', 'professor', 'student') THEN
-    meta_role := 'student';
-  END IF;
+  -- Self-service signup strictly provisions student accounts; faculty/admin roles require admin assignment
+  meta_role := 'student';
 
   meta_name := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''), split_part(NEW.email, '@', 1));
   meta_roll := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'roll_number'), ''), '2028-AIML-' || SUBSTRING(NEW.id::text FROM 1 FOR 4));

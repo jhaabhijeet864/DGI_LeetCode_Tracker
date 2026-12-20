@@ -141,6 +141,20 @@ export function AuthProvider({ children }) {
     const authenticatedUser = academicDataService.authenticateAcademicUser(username, password);
 
     if (authenticatedUser) {
+      if (isSupabaseConfigured && supabase) {
+        try {
+          const staffEmail = authenticatedUser.email || `${authenticatedUser.username.replace(/_/g, '.')}@dronacharya.info`;
+          const { data, error } = await supabase.auth.signInWithPassword({
+            email: staffEmail,
+            password
+          });
+          if (!error && data.session?.user) {
+            authenticatedUser.id = data.session.user.id;
+          }
+        } catch (e) {
+          // Gracefully continue with institutional staff profile if cloud account not yet provisioned
+        }
+      }
       setIsAuthLoading(false);
       setUser(authenticatedUser);
       setRole(authenticatedUser.role);

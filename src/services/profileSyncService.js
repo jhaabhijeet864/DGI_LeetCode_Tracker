@@ -288,6 +288,12 @@ export const profileSyncService = {
             if (Array.isArray(bffData.repos)) {
               repos = bffData.repos.map(r => {
                 if (r.language) langSet.add(r.language);
+                if (r.pushed_at) {
+                  const pushDate = r.pushed_at.slice(0, 10);
+                  if (!githubCalendar[pushDate]) {
+                    githubCalendar[pushDate] = 1;
+                  }
+                }
                 return {
                   name: r.name,
                   description: r.description || 'Public GitHub software project',
@@ -433,7 +439,9 @@ export const profileSyncService = {
       recentRepositories: repos
     };
 
-    writeSyncCache(cacheKey, result);
+    if (userData.avatar_url || repos.length > 0 || Object.keys(githubCalendar).length > 0) {
+      writeSyncCache(cacheKey, result);
+    }
     return result;
   },
 

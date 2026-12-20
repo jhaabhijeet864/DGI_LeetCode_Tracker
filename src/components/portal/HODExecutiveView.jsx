@@ -30,9 +30,17 @@ export function HODExecutiveView() {
   const handleBatchSyncAll = async () => {
     setIsBatchSyncing(true);
     try {
-      await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
+      const summary = await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
       refreshViewData();
-      if (showToast) showToast('Synced live LeetCode & GitHub profiles across the AIML cohort!');
+      if (showToast) {
+        if (summary) {
+          showToast(`Synced ${summary.syncedCount} of ${summary.total} profiles (${summary.failedCount} failed/skipped)`);
+        } else {
+          showToast('Synced live LeetCode & GitHub profiles across the AIML cohort!');
+        }
+      }
+    } catch (err) {
+      if (showToast) showToast('Failed to sync cohort profiles.', 'error');
     } finally {
       setIsBatchSyncing(false);
     }

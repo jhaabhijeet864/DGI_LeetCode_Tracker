@@ -41,10 +41,24 @@ export default async function handler(req, res) {
       fetch(`https://github-contributions-api.jogruber.de/v4/${rawUsername}`)
     ]);
 
-    let userData = { public_repos: 0, followers: 0, avatar_url: '', bio: '' };
-    if (userSettled.status === 'fulfilled' && userSettled.value.ok) {
-      userData = await userSettled.value.json();
+    // Ensure primary user profile succeeded before proceeding or caching
+    if (userSettled.status === 'rejected') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(502).json({ error: 'Upstream GitHub API unreachable' });
     }
+
+    if (userSettled.status === 'fulfilled' && !userSettled.value.ok) {
+      res.setHeader('Cache-Control', 'no-store');
+      const upstreamStatus = userSettled.value.status;
+      if (upstreamStatus === 404) {
+        return res.status(404).json({ error: 'GitHub user not found' });
+      }
+      return res.status(upstreamStatus === 403 ? 429 : (upstreamStatus || 502)).json({
+        error: `GitHub API error: ${upstreamStatus}`
+      });
+    }
+
+    const userData = await userSettled.value.json();
 
     let reposData = [];
     if (reposSettled.status === 'fulfilled' && reposSettled.value.ok) {
@@ -57,6 +71,7 @@ export default async function handler(req, res) {
       contribData = await contribSettled.value.json();
     }
 
+    // Only cache successful user profile fetches
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=1800');
     return res.status(200).json({
       status: 'success',
@@ -66,6 +81,7 @@ export default async function handler(req, res) {
       contributions: contribData
     });
   } catch (err) {
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: 'Failed to fetch GitHub profile data' });
   }
 }

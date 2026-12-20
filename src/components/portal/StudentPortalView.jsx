@@ -46,6 +46,20 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    academicDataService.syncFromSupabase();
+
+    const handleUpdate = () => {
+      const active = resolveActiveStudent();
+      setStudent(active);
+    };
+
+    window.addEventListener('dgi_academic_data_updated', handleUpdate);
+    return () => {
+      window.removeEventListener('dgi_academic_data_updated', handleUpdate);
+    };
+  }, []);
+
+  useEffect(() => {
     const active = resolveActiveStudent();
     setStudent(active);
   }, [user, propRollNumber]);

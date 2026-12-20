@@ -12,6 +12,8 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
   const { user, role, logout } = useAuth();
 
   const currentPath = location.pathname;
+  const isStaff = ['faculty', 'professor', 'hod', 'org_admin', 'superadmin'].includes(role);
+  const homePortalRoute = isStaff ? '/portal/hod' : '/portal/student';
 
   const handleLogout = async () => {
     await logout();
@@ -40,7 +42,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
         }}>
           {/* Left: Institute Brand */}
           <div
-            onClick={() => navigate('/portal/hod')}
+            onClick={() => navigate(homePortalRoute)}
             style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}
           >
             <div style={{
@@ -68,7 +70,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
             </div>
           </div>
 
-          {/* Top Center: Complete Role Navigation Tabs */}
+          {/* Top Center: Role-Adapted Navigation Tabs */}
           <nav style={{
             display: 'flex',
             alignItems: 'center',
@@ -79,23 +81,27 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
             border: '1px solid var(--border-color)',
             flexWrap: 'wrap'
           }}>
-            <button
-              onClick={() => navigate('/portal/hod')}
-              className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
-            >
-              <Building2 size={14} />
-              H.O.D. Executive View
-            </button>
+            {isStaff && (
+              <>
+                <button
+                  onClick={() => navigate('/portal/hod')}
+                  className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                >
+                  <Building2 size={14} />
+                  H.O.D. Executive View
+                </button>
 
-            <button
-              onClick={() => navigate('/portal/faculty')}
-              className={`btn ${currentPath.includes('/faculty') ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
-            >
-              <Users size={14} />
-              Faculty Cohort & Assignments
-            </button>
+                <button
+                  onClick={() => navigate('/portal/faculty')}
+                  className={`btn ${currentPath.includes('/faculty') ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                >
+                  <Users size={14} />
+                  Faculty Cohort & Assignments
+                </button>
+              </>
+            )}
 
             <button
               onClick={() => navigate('/portal/student')}

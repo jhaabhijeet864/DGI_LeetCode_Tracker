@@ -57,7 +57,7 @@
 
 - **Institutional Route Gate (`InstitutionalRouteGate.jsx`)**: Protects `/portal/hod`, `/portal/faculty`, and `/portal/student` routes.
 - **Unlocked Student Cohort Onboarding**: AI & ML Department students (Batch 2027, Batch 2028, Batch 2029) can sign up directly with their **University Roll Number**, **Batch/Section**, and **LeetCode / GitHub handles** to automatically enroll in the live department leaderboard and assignment tracker.
-- **Faculty & H.O.D. Access**: Authorized Faculty Mentors (`mukesh_bhardwaj`, `ankita_sharma`) and the Head of Department (`priyanka_asthana`) authenticate via institutional credentials configured through environment variables (`VITE_ACADEMIC_PORTAL_PASSCODE`) or Supabase Auth role metadata (`role: 'hod' | 'faculty'`).
+- **Faculty & H.O.D. Access**: Authorized Faculty Mentors (`mukesh_bhardwaj`, `ankita_sharma`) and the Head of Department (`priyanka_asthana`) authenticate using institutional credentials. `VITE_ACADEMIC_PORTAL_PASSCODE` serves as a client-side convenience gate for local demonstrations and offline review; production cohort security is enforced via Supabase Auth roles (`role: 'hod' | 'faculty'`) paired with PostgreSQL Row Level Security (RLS) policies.
 
 ---
 

@@ -280,9 +280,9 @@ class AcademicDataService {
         full_name: student.full_name || 'AI & ML Student',
         email: student.email || '',
         leetcode_username: student.leetcode_username || '',
-        leetcode_verified: !!student.leetcode_username,
+        leetcode_verified: !!(student.leetcode_username && student.leetcode_username.trim()),
         github_username: student.github_username || '',
-        github_verified: !!student.github_username,
+        github_verified: !!(student.github_username && student.github_username.trim()),
         linkedin_username: student.linkedin_username || '',
         avatar_url: (student.avatar && student.avatar.length < 35000) ? student.avatar : '',
         batch_name: student.batch || 'Batch 2028',
@@ -348,8 +348,10 @@ class AcademicDataService {
       if (profilesRes.status === 'fulfilled' && Array.isArray(profilesRes.value?.data) && profilesRes.value.data.length > 0) {
         profilesRes.value.data.forEach(profile => {
           const mRow = metricsByUserId.get(profile.user_id) || {};
-          const solvedArr = mRow.solved_problems || progressByUserId.get(profile.user_id) || [];
-          const totalSolved = Math.max(mRow.total_solved || 0, solvedArr.length);
+          const metricsSolved = Array.isArray(mRow.solved_problems) ? mRow.solved_problems : [];
+          const progressSolved = progressByUserId.get(profile.user_id) || [];
+          const solvedArr = Array.from(new Set([...metricsSolved, ...progressSolved]));
+          const totalSolved = mRow.total_solved !== undefined ? mRow.total_solved : solvedArr.length;
 
           this.registerOrSyncStudent(
             {
@@ -427,7 +429,12 @@ class AcademicDataService {
   getStudentsByBatch(batchId = 'batch_aiml_2028') {
     this._recalculateRanks();
     if (!batchId || batchId === 'all') return this.students;
-    return this.students.filter(s => !batchId || s.batch_id === batchId || s.department_id === 'dept_aiml');
+    return this.students.filter(s => {
+      if (s.batch_id === batchId) return true;
+      const year = batchId.match(/\d{4}/)?.[0];
+      if (year && s.batch && s.batch.includes(year)) return true;
+      return false;
+    });
   }
 
   getStudentByRoll(rollNumber) {
@@ -442,8 +449,8 @@ class AcademicDataService {
     return (
       this.students.find(
         s =>
-          (user.roll_number && s.roll_number?.toLowerCase() === user.roll_number.toLowerCase()) ||
           (user.id && (s.id === user.id || s.user_id === user.id)) ||
+          (user.roll_number && s.roll_number?.toLowerCase() === user.roll_number.toLowerCase()) ||
           (user.email && s.email?.toLowerCase() === user.email.toLowerCase())
       ) || null
     );
@@ -580,7 +587,7 @@ class AcademicDataService {
       existing.metrics = {
         ...existing.metrics,
         ...metrics,
-        total_solved: metrics.total_solved !== undefined ? Math.max(metrics.total_solved, existing.metrics?.total_solved || 0) : (existing.metrics?.total_solved || 0),
+        total_solved: metrics.total_solved !== undefined ? metrics.total_solved : (existing.metrics?.total_solved || 0),
         easy_solved: metrics.easy_solved !== undefined ? metrics.easy_solved : (existing.metrics?.easy_solved || 0),
         medium_solved: metrics.medium_solved !== undefined ? metrics.medium_solved : (existing.metrics?.medium_solved || 0),
         hard_solved: metrics.hard_solved !== undefined ? metrics.hard_solved : (existing.metrics?.hard_solved || 0),
@@ -759,10 +766,12 @@ class AcademicDataService {
     await this.syncFromSupabase();
     const targetStudents = this.students.filter(s => s.leetcode_username || s.github_username);
     const chunkSize = 3;
+    let syncedCount = 0;
+    let failedCount = 0;
 
     for (let i = 0; i < targetStudents.length; i += chunkSize) {
       const batch = targetStudents.slice(i, i + chunkSize);
-      await Promise.allSettled(
+      const results = await Promise.allSettled(
         batch.map(st =>
           this.syncLiveStudentProfile(
             st.roll_number,
@@ -775,17 +784,22 @@ class AcademicDataService {
           )
         )
       );
+      results.forEach(r => {
+        if (r.status === 'fulfilled' && r.value) syncedCount++;
+        else failedCount++;
+      });
     }
 
     this._recalculateRanks();
     this._emitUpdate();
-    return this.students;
+    return { students: this.students, syncedCount, failedCount, total: targetStudents.length };
   }
 
-  createAssignment(assignmentData) {
+  async createAssignment(assignmentData) {
     const titles = Array.isArray(assignmentData.problem_titles) ? assignmentData.problem_titles : [];
+    const localId = 'asg_' + Date.now();
     const newAsg = {
-      id: 'asg_' + Date.now(),
+      id: localId,
       ...assignmentData,
       problem_titles: titles,
       problem_ids: titles.map(slugifyProblemTitle),
@@ -796,12 +810,20 @@ class AcademicDataService {
     this._emitUpdate();
 
     if (isSupabaseConfigured && supabase) {
-      supabase.from('batch_assignments').insert({
-        title: newAsg.title,
-        description: newAsg.description || '',
-        problem_ids: titles,
-        due_date: newAsg.due_date || new Date(Date.now() + 7 * 86400000).toISOString()
-      }).then(() => {}).catch(() => {});
+      try {
+        const { data, error } = await supabase.from('batch_assignments').insert({
+          title: newAsg.title,
+          description: newAsg.description || '',
+          problem_ids: titles,
+          due_date: newAsg.due_date || new Date(Date.now() + 7 * 86400000).toISOString()
+        }).select().single();
+
+        if (!error && data?.id) {
+          const item = this.assignments.find(a => a.id === localId);
+          if (item) item.id = data.id;
+          this._saveAssignments();
+        }
+      } catch (err) {}
     }
 
     return newAsg;

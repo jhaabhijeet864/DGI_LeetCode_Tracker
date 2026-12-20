@@ -1,10 +1,17 @@
-import React, { useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Flame, Calendar, Trophy } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { academicDataService } from '../services/academicDataService';
 
 export function ActivityHeatmap({ solvedCount = 0, activityHistory = null }) {
   const { user } = useAuth();
+  const [dataTick, setDataTick] = useState(0);
+
+  useEffect(() => {
+    const handleDataUpdate = () => setDataTick(t => t + 1);
+    window.addEventListener('dgi_academic_data_updated', handleDataUpdate);
+    return () => window.removeEventListener('dgi_academic_data_updated', handleDataUpdate);
+  }, []);
 
   // Calculate 52 weeks (364 days) up to today using 100% real solve timestamps & synced LeetCode calendar
   const { weeks, monthHeaders, totalSolvedYear, currentStreak, activeDays } = useMemo(() => {
@@ -127,7 +134,7 @@ export function ActivityHeatmap({ solvedCount = 0, activityHistory = null }) {
       currentStreak: currStreak,
       activeDays: actDays
     };
-  }, [solvedCount, activityHistory, user]);
+  }, [solvedCount, activityHistory, user, dataTick]);
 
   const getColorLevel = (count) => {
     if (count === 0) return 'var(--bg-secondary)';

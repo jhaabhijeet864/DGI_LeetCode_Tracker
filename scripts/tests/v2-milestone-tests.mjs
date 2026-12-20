@@ -119,6 +119,7 @@ test('Pillar C: problems-compact.json shrinks payload by >80% and hydrates lossl
 
   const fullData = JSON.parse(fs.readFileSync(fullPath, 'utf-8'));
   const compactData = JSON.parse(fs.readFileSync(compactPath, 'utf-8'));
+  assert.ok(compactData.rev, 'compact payload must include a build revision for cache invalidation');
   const hydrated = expandCompactProblems(compactData);
 
   assert.equal(Object.keys(hydrated).length, Object.keys(fullData).length, 'Hydrated company count must match full dataset');

@@ -8,7 +8,9 @@ const LEGACY_KEY_BOOKMARKS = 'algovault_bookmarked_problems';
 const LEGACY_KEY_ACTIVITY = 'dgi_solved_activity_history';
 
 export function getTrackerStorageKeys(user) {
-  const scope = user?.id || (user?.email ? user.email.trim().toLowerCase() : 'guest');
+  const scope = (!user || user.isGuest)
+    ? 'guest'
+    : (user.id || (user.email ? user.email.trim().toLowerCase() : 'guest'));
   return {
     scope,
     solvedKey: `dgi_solved_${scope}`,
@@ -35,12 +37,19 @@ function loadSetFromStorage(scopedKey, allowLegacyFallback = false, legacyKey = 
   return new Set();
 }
 
-function loadActivityFromStorage(activityKey) {
+function loadActivityFromStorage(activityKey, allowLegacyFallback = false) {
   try {
-    const raw = localStorage.getItem(activityKey) || localStorage.getItem(LEGACY_KEY_ACTIVITY);
+    const raw = localStorage.getItem(activityKey);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') return parsed;
+    }
+    if (allowLegacyFallback) {
+      const legacyRaw = localStorage.getItem(LEGACY_KEY_ACTIVITY);
+      if (legacyRaw) {
+        const parsed = JSON.parse(legacyRaw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
     }
   } catch (e) {}
   return {};
@@ -48,11 +57,11 @@ function loadActivityFromStorage(activityKey) {
 
 export function useUserTracker(problemsData = null) {
   const { user } = useAuth();
-  const { scope, solvedKey, bookmarksKey, activityKey } = useMemo(() => getTrackerStorageKeys(user), [user?.id, user?.email]);
+  const { scope, solvedKey, bookmarksKey, activityKey } = useMemo(() => getTrackerStorageKeys(user), [user?.id, user?.email, user?.isGuest]);
 
   const [solved, setSolved] = useState(() => loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
   const [bookmarks, setBookmarks] = useState(() => loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
-  const [activityHistory, setActivityHistory] = useState(() => loadActivityFromStorage(activityKey));
+  const [activityHistory, setActivityHistory] = useState(() => loadActivityFromStorage(activityKey, scope === 'guest'));
 
   // Build quick lookup of problem difficulty from problemsData when available
   const problemDifficultyLookup = useMemo(() => {
@@ -74,7 +83,7 @@ export function useUserTracker(problemsData = null) {
   useEffect(() => {
     setSolved(loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
     setBookmarks(loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
-    setActivityHistory(loadActivityFromStorage(activityKey));
+    setActivityHistory(loadActivityFromStorage(activityKey, scope === 'guest'));
   }, [scope, solvedKey, bookmarksKey, activityKey]);
 
   // Sync to Supabase Database on change if logged in
@@ -112,15 +121,14 @@ export function useUserTracker(problemsData = null) {
         }
 
         if (data && isMounted) {
-          const userLocalSolved = loadSetFromStorage(solvedKey, false);
-          const userLocalBookmarks = loadSetFromStorage(bookmarksKey, false);
-
-          const mergedSolved = new Set([...userLocalSolved, ...(data.solved_problems || [])]);
-          const mergedBookmarks = new Set([...userLocalBookmarks, ...(data.bookmarked_problems || [])]);
-
-          setSolved(mergedSolved);
-          setBookmarks(mergedBookmarks);
-          syncToSupabase(mergedSolved, mergedBookmarks);
+          setSolved(prev => {
+            const merged = new Set([...prev, ...(data.solved_problems || [])]);
+            return merged;
+          });
+          setBookmarks(prev => {
+            const merged = new Set([...prev, ...(data.bookmarked_problems || [])]);
+            return merged;
+          });
         }
       } catch (err) {}
     }
@@ -130,30 +138,36 @@ export function useUserTracker(problemsData = null) {
     return () => { isMounted = false; };
   }, [user, solvedKey, bookmarksKey, syncToSupabase]);
 
-  // Persist to scoped + legacy keys in LocalStorage
+  // Persist to scoped keys in LocalStorage (only write legacy key if guest)
   useEffect(() => {
     try {
       const serialized = JSON.stringify(Array.from(solved));
       localStorage.setItem(solvedKey, serialized);
-      localStorage.setItem(LEGACY_KEY_SOLVED, serialized);
+      if (scope === 'guest') {
+        localStorage.setItem(LEGACY_KEY_SOLVED, serialized);
+      }
     } catch (e) {}
-  }, [solved, solvedKey]);
+  }, [solved, solvedKey, scope]);
 
   useEffect(() => {
     try {
       const serialized = JSON.stringify(Array.from(bookmarks));
       localStorage.setItem(bookmarksKey, serialized);
-      localStorage.setItem(LEGACY_KEY_BOOKMARKS, serialized);
+      if (scope === 'guest') {
+        localStorage.setItem(LEGACY_KEY_BOOKMARKS, serialized);
+      }
     } catch (e) {}
-  }, [bookmarks, bookmarksKey]);
+  }, [bookmarks, bookmarksKey, scope]);
 
   useEffect(() => {
     try {
       const serialized = JSON.stringify(activityHistory);
       localStorage.setItem(activityKey, serialized);
-      localStorage.setItem(LEGACY_KEY_ACTIVITY, serialized);
+      if (scope === 'guest') {
+        localStorage.setItem(LEGACY_KEY_ACTIVITY, serialized);
+      }
     } catch (e) {}
-  }, [activityHistory, activityKey]);
+  }, [activityHistory, activityKey, scope]);
 
   // Sync solving metrics & breakdown with Academic Portal Ledger
   useEffect(() => {
@@ -171,7 +185,7 @@ export function useUserTracker(problemsData = null) {
         total_solved: solved.size,
         solved_problems: Array.from(solved)
       };
-      if (problemDifficultyLookup.size > 0 && solved.size > 0) {
+      if (problemDifficultyLookup.size > 0) {
         metricsUpdate.easy_solved = easy;
         metricsUpdate.medium_solved = medium;
         metricsUpdate.hard_solved = hard;
@@ -193,50 +207,45 @@ export function useUserTracker(problemsData = null) {
     if (!slugsArray || slugsArray.length === 0) return 0;
 
     let addedCount = 0;
-    setSolved(prev => {
-      const next = new Set(prev);
-      slugsArray.forEach(slug => {
-        if (slug && !next.has(slug)) {
-          next.add(slug);
-          addedCount++;
-        }
-      });
-
-      if (addedCount > 0) {
-        syncToSupabase(next, bookmarks);
-        recordDailyActivity(addedCount);
+    const next = new Set(solved);
+    slugsArray.forEach(slug => {
+      if (slug && !next.has(slug)) {
+        next.add(slug);
+        addedCount++;
       }
-      return next;
     });
+
+    if (addedCount > 0) {
+      setSolved(next);
+      syncToSupabase(next, bookmarks);
+      recordDailyActivity(addedCount);
+    }
 
     return addedCount;
   };
 
   const toggleSolved = (problemId) => {
-    setSolved(prev => {
-      const next = new Set(prev);
-      if (next.has(problemId)) {
-        next.delete(problemId);
-      } else {
-        next.add(problemId);
-        recordDailyActivity(1);
-      }
-      syncToSupabase(next, bookmarks);
-      return next;
-    });
+    const isAdding = !solved.has(problemId);
+    const next = new Set(solved);
+    if (isAdding) {
+      next.add(problemId);
+      recordDailyActivity(1);
+    } else {
+      next.delete(problemId);
+    }
+    setSolved(next);
+    syncToSupabase(next, bookmarks);
   };
 
   const toggleBookmark = (problemId) => {
-    setBookmarks(prev => {
-      const next = new Set(prev);
-      if (next.has(problemId)) {
-        next.delete(problemId);
-      } else {
-        next.add(problemId);
-      }
-      syncToSupabase(solved, next);
-      return next;
-    });
+    const next = new Set(bookmarks);
+    if (next.has(problemId)) {
+      next.delete(problemId);
+    } else {
+      next.add(problemId);
+    }
+    setBookmarks(next);
+    syncToSupabase(solved, next);
   };
 
   const exportData = () => {

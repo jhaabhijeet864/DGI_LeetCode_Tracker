@@ -340,20 +340,28 @@ function run() {
     for (const [periodKey, arr] of Object.entries(periodsObj)) {
       if (!arr || arr.length === 0) continue;
       compactCompanyMap[compId][periodKey] = arr.map(p => {
+        const tIndices = (p.topics || [])
+          .map(t => topicIndexMap.get(t))
+          .filter(idx => idx !== undefined);
+
         if (!uniqueProblemsDict[p.id]) {
           const defaultLink = `https://leetcode.com/problems/${p.id}`;
           const cleanLink = (p.link || '').replace(/\/$/, '');
           const customLink = cleanLink === defaultLink ? '' : p.link;
-          const tIndices = (p.topics || [])
-            .map(t => topicIndexMap.get(t))
-            .filter(idx => idx !== undefined);
           uniqueProblemsDict[p.id] = [
             p.title,
             DIFF_TO_CODE[p.difficulty] ?? 1,
             Math.round((p.acceptanceRate || 0) * 100) / 100,
             customLink,
-            tIndices
+            Array.from(new Set(tIndices))
           ];
+        } else if (tIndices.length > 0) {
+          // Merge any additional topics encountered across other companies or time periods
+          const existingSet = new Set(uniqueProblemsDict[p.id][4] || []);
+          for (const idx of tIndices) {
+            existingSet.add(idx);
+          }
+          uniqueProblemsDict[p.id][4] = Array.from(existingSet);
         }
         return [p.id, Math.round((p.frequency || 0) * 10) / 10];
       });
@@ -362,6 +370,7 @@ function run() {
 
   const compactPayload = {
     v: '2.0',
+    rev: 'v2-' + Date.now().toString(36),
     t: topicList,
     p: uniqueProblemsDict,
     c: compactCompanyMap

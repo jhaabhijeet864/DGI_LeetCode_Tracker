@@ -159,11 +159,32 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
                   <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
                     <Suspense fallback={<RouteLoadingFallback />}>
                       <Routes>
-                        <Route path="hod" element={<HODExecutiveView />} />
-                        <Route path="faculty" element={<FacultyCohortView />} />
+                        <Route 
+                          path="hod" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <HODExecutiveView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
+                        <Route 
+                          path="faculty" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <FacultyCohortView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
+                        <Route 
+                          path="inspector/:rollNumber" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <StudentInspectorPageView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
                         <Route path="student" element={<StudentPortalView />} />
-                        <Route path="inspector/:rollNumber" element={<StudentInspectorPageView />} />
-                        <Route path="*" element={<Navigate to="hod" replace />} />
+                        <Route path="*" element={<PortalDefaultRedirect />} />
                       </Routes>
                     </Suspense>
                   </InstitutionalPortalLayout>
@@ -179,6 +200,12 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
       <Footer />
     </div>
   );
+}
+
+function PortalDefaultRedirect() {
+  const { role } = useAuth();
+  const target = role === 'student' ? 'student' : 'hod';
+  return <Navigate to={target} replace />;
 }
 
 export default function App() {

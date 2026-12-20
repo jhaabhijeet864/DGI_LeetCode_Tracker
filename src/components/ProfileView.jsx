@@ -38,11 +38,19 @@ function compressImageToDataUrl(file, maxSize = 160, quality = 0.82) {
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas context unavailable'));
+            return;
+          }
           ctx.drawImage(img, 0, 0, width, height);
           const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+          if (!compressedDataUrl || compressedDataUrl.length > 50 * 1024) {
+            reject(new Error('Compressed image exceeds 35 KB limit'));
+            return;
+          }
           resolve(compressedDataUrl);
         } catch (err) {
-          resolve(reader.result);
+          reject(new Error('Failed to compress image: ' + err.message));
         }
       };
       img.src = reader.result;
@@ -124,13 +132,15 @@ const getProfileStorageKey = (u) => u?.id ? `dgi_user_profile_${u.id}` : (u?.ema
 
 function deriveUniqueRollNumber(user) {
   if (user?.roll_number && user.roll_number !== '2028-AIML-001') return user.roll_number;
-  const seed = user?.email || user?.id || 'student';
+  const batchMatch = (user?.batch || '').match(/\b(202[5-9]|203[0-9])\b/);
+  const year = batchMatch ? batchMatch[1] : '2028';
+  const seed = user?.email || user?.id || String(Date.now());
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
   }
   const suffix = String((Math.abs(hash) % 899) + 101).padStart(3, '0');
-  return `2028-AIML-${suffix}`;
+  return `${year}-AIML-${suffix}`;
 }
 
 export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeData }) {
@@ -147,7 +157,7 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
       name: user?.name || '',
       rollNumber: defaultRoll,
       department: user?.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
-      batch: user?.batch || 'Batch 2028 (3rd Year)',
+      batch: user?.batch ? user.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028',
       languages: user?.languages || 'Python, C++, PyTorch',
       targetCompanies: user?.targetCompanies || 'Google, Microsoft, Amazon, Meta, NVIDIA',
       linkedin: user?.linkedin_username || '',
@@ -217,7 +227,7 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
         linkedin: user.linkedin_username || parsedSaved.linkedin || '',
         rollNumber: user.roll_number || (parsedSaved.rollNumber && parsedSaved.rollNumber !== '2028-AIML-001' ? parsedSaved.rollNumber : defaultRoll),
         department: user.department || parsedSaved.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
-        batch: user.batch || parsedSaved.batch || 'Batch 2028 (3rd Year)',
+        batch: user.batch ? user.batch.replace(/\s*\([^)]*\)/g, '').trim() : (parsedSaved.batch ? parsedSaved.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028'),
         languages: user.languages || parsedSaved.languages || 'Python, C++, PyTorch',
         targetCompanies: user.targetCompanies || parsedSaved.targetCompanies || 'Google, Microsoft, Amazon, Meta, NVIDIA',
         summary: user.summary || parsedSaved.summary || 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
@@ -646,10 +656,10 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
                 className="input-search"
                 style={{ paddingLeft: '0.9rem', fontWeight: 600, cursor: 'pointer' }}
               >
-                <option value="Batch 2028 (3rd Year)">Batch 2028 • 3rd Year</option>
-                <option value="Batch 2027 (4th Year)">Batch 2027 • 4th Year</option>
-                <option value="Batch 2029 (2nd Year)">Batch 2029 • 2nd Year</option>
-                <option value="Batch 2030 (1st Year)">Batch 2030 • 1st Year</option>
+                <option value="Batch 2028">Batch 2028 • 3rd Year</option>
+                <option value="Batch 2027">Batch 2027 • 4th Year</option>
+                <option value="Batch 2029">Batch 2029 • 2nd Year</option>
+                <option value="Batch 2030">Batch 2030 • 1st Year</option>
               </select>
             </div>
           </div>

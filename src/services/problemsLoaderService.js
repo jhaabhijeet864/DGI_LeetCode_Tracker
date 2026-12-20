@@ -160,6 +160,24 @@ export async function loadProblemsDataset() {
       const expanded = expandCompactProblems(cachedCompact);
       if (expanded) {
         inMemoryProblemsMap = expanded;
+
+        // Background cache revalidation: verify build revision without blocking initial render
+        fetch('./data/problems-compact.json')
+          .then(res => res.ok ? res.json() : null)
+          .then(freshCompact => {
+            if (freshCompact && freshCompact.rev && freshCompact.rev !== cachedCompact.rev) {
+              writeToIndexedDB(freshCompact);
+              const freshExpanded = expandCompactProblems(freshCompact);
+              if (freshExpanded) {
+                inMemoryProblemsMap = freshExpanded;
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(new CustomEvent('dgi_problems_dataset_reloaded'));
+                }
+              }
+            }
+          })
+          .catch(() => {});
+
         return expanded;
       }
     }
