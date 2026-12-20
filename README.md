@@ -53,13 +53,11 @@
 
 ---
 
-## 🔒 Security & Route Controls
+## 🔒 Security, Onboarding & Route Controls
 
-- **Institutional Route Gate (`InstitutionalRouteGate.jsx`)**: Protects `/portal/faculty` and `/portal/hod` routes. Unauthenticated visitors are routed to a secure credential card prompt.
-- **Exclusive Institutional Credentials**:
-  - `mukesh_bhardwaj` / `Dgign@123` (Faculty Mentor)
-  - `ankita_sharma` / `Dgign@123` (Faculty Mentor)
-  - `priyanka_asthana` / `Dgign@123` (H.O.D. — AI & ML)
+- **Institutional Route Gate (`InstitutionalRouteGate.jsx`)**: Protects `/portal/hod`, `/portal/faculty`, and `/portal/student` routes.
+- **Unlocked Student Cohort Onboarding**: AI & ML Department students (Batch 2027, Batch 2028, Batch 2029) can sign up directly with their **University Roll Number**, **Batch/Section**, and **LeetCode / GitHub handles** to automatically enroll in the live department leaderboard and assignment tracker.
+- **Faculty & H.O.D. Access**: Authorized Faculty Mentors (`mukesh_bhardwaj`, `ankita_sharma`) and the Head of Department (`priyanka_asthana`) authenticate via institutional credentials configured through environment variables (`VITE_ACADEMIC_PORTAL_PASSCODE`) or Supabase Auth role metadata (`role: 'hod' | 'faculty'`).
 
 ---
 
@@ -83,10 +81,10 @@ Ensure you have **Node.js** (v18+ recommended) and **npm** installed.
 ### 2. Installation
 ```bash
 # Clone the repository
-git clone https://github.com/jhaabhijeet864/Abhi_Code-LeetCode_Company_Wise_Questions.git
+git clone https://github.com/jhaabhijeet864/DGI_LeetCode_Tracker.git
 
 # Navigate into project directory
-cd Abhi_Code-LeetCode_Company_Wise_Questions
+cd DGI_LeetCode_Tracker
 
 # Install dependencies
 npm install

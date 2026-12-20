@@ -1,17 +1,14 @@
-# Project State: LeetCode Company-Wise Problem Hub
+# Project State: DGI LeetCode Tracker (Milestone v2.0)
 
 ## Current Status
-- **Current Phase**: Phase 5 — Verification & Build Validation
-- **Current Milestone**: v1.0 MVP Complete
-- **Status**: Production build verified
+- **Active Branch**: `feat/v2-institutional-cohort-scale`
+- **Current Milestone**: v2.0 — Institutional Scale, Performance & CI/CD
+- **Current Phase**: Planning Complete → Executing Phases 1–5
 
-## Progress Summary
-- [x] Initialized GSD planning context (.planning/PROJECT.md, REQUIREMENTS.md, ROADMAP.md, STATE.md, config.json)
-- [x] Phase 1: Data Build Pipeline & Environment Setup (Node.js pre-build script, JSON indexing, 470 companies parsed)
-- [x] Phase 2: Design System & Application Layout (Dark mode tokens, modern typography, glassmorphism, responsive navigation)
-- [x] Phase 3: Company Discovery Hub & Explorer View (Hero banner, instant search, industry category filters, company cards)
-- [x] Phase 4: Company Detail View & Interactive Problem Table (30D, 3M, 6M, >6M, All time-windows, topic filters, difficulty badges, frequency progress bars, LeetCode link outs)
-- [x] Phase 5: Personal Tracker & Analytics Dashboard (localStorage persistence, solved counter, bookmarked items, JSON export/import, Recharts visual analytics)
-
-## Next Actions
-Deploy web app or run `npm run dev` to preview locally.
+## Phase Checklist
+- [ ] Phase 1: Repo Hygiene, Security & CI/CD + Gemini PR Review Agent
+- [ ] Phase 2: Data Pipeline Compression, Caching & Storage Fixes
+- [ ] Phase 3: Supabase Cohort Schema, Auth & Organization Sign-Up Unlock
+- [ ] Phase 4: Serverless LeetCode & GitHub Sync Proxy & Rate-Limit Shield
+- [ ] Phase 5: H.O.D. & Faculty Live Cohort Dashboard, Assignments & CSV Export
+- [ ] Phase 6: UAT Verification (`/gsd-verify-work`), Pull Request & Code Review (`/gsd-code-review`)

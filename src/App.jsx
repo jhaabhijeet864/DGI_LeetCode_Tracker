@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Component } from 'react';
-import { HashRouter, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
@@ -11,6 +11,7 @@ import { LockedFeatureGate } from './components/LockedFeatureGate';
 import { AuthProvider } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { useUserTracker } from './hooks/useUserTracker';
+import { loadProblemsDataset } from './services/problemsLoaderService';
 
 // Institutional Academic Portal Components
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
@@ -18,6 +19,7 @@ import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGa
 import { HODExecutiveView } from './components/portal/HODExecutiveView';
 import { FacultyCohortView } from './components/portal/FacultyCohortView';
 import { StudentInspectorPageView } from './components/portal/StudentInspectorPageView';
+import { StudentPortalView } from './components/portal/StudentPortalView';
 
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
@@ -33,7 +35,7 @@ class ErrorBoundary extends Component {
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('App ErrorBoundary caught an error:', error, errorInfo);
+    console.error('App ErrorBoundary caught an error:', error?.message || 'Unknown error');
   }
 
   render() {
@@ -41,7 +43,7 @@ class ErrorBoundary extends Component {
       return (
         <div style={{ padding: '3rem', textAlign: 'center', color: '#ffffff', background: '#000000', minHeight: '100vh' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', color: '#f87171' }}>Something went wrong.</h2>
-          <p style={{ color: '#a1a1aa', marginBottom: '1.5rem' }}>{this.state.error?.toString()}</p>
+          <p style={{ color: '#a1a1aa', marginBottom: '1.5rem' }}>{this.state.error?.message || 'An unexpected UI error occurred.'}</p>
           <button 
             onClick={() => window.location.reload()} 
             style={{ padding: '0.6rem 1.2rem', background: '#27272a', color: '#fff', border: '1px solid #3f3f46', borderRadius: '6px', cursor: 'pointer' }}
@@ -55,8 +57,8 @@ class ErrorBoundary extends Component {
   }
 }
 
-function MainAppContent({ theme, onToggleTheme, problemsData }) {
-  const tracker = useUserTracker();
+function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems }) {
+  const tracker = useUserTracker(problemsData);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -85,6 +87,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
               <CompanyDetailView
                 companies={companiesData}
                 problemsMap={problemsData || {}}
+                isLoadingProblems={isLoadingProblems}
                 solvedSet={tracker.solved}
                 bookmarkSet={tracker.bookmarks}
                 onToggleSolved={tracker.toggleSolved}
@@ -103,6 +106,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
                   companies={companiesData}
                   topics={topicsData}
                   solvedCount={tracker.solvedCount}
+                  activityHistory={tracker.activityHistory}
                 />
               </LockedFeatureGate>
             } 
@@ -117,6 +121,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
                 <MyTrackerView
                   tracker={tracker}
                   problemsMap={problemsData || {}}
+                  isLoadingProblems={isLoadingProblems}
                   companies={companiesData}
                 />
               </LockedFeatureGate>
@@ -141,11 +146,12 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
           <Route 
             path="/portal/*" 
             element={
-              <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+              <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin', 'student']}>
                 <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
                   <Routes>
                     <Route path="hod" element={<HODExecutiveView />} />
                     <Route path="faculty" element={<FacultyCohortView />} />
+                    <Route path="student" element={<StudentPortalView />} />
                     <Route path="inspector/:rollNumber" element={<StudentInspectorPageView />} />
                     <Route path="*" element={<Navigate to="hod" replace />} />
                   </Routes>
@@ -169,18 +175,29 @@ export default function App() {
   });
 
   const [problemsData, setProblemsData] = useState(null);
+  const [isLoadingProblems, setIsLoadingProblems] = useState(true);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  // Fetch full problems dataset lazily
+  // Load normalized & IndexedDB-cached problems dataset
   useEffect(() => {
-    fetch('./data/problems.json')
-      .then((res) => res.json())
-      .then((data) => setProblemsData(data))
-      .catch((err) => console.error('Failed to load problems dataset:', err));
+    let mounted = true;
+    setIsLoadingProblems(true);
+    loadProblemsDataset()
+      .then((data) => {
+        if (mounted) {
+          setProblemsData(data);
+          setIsLoadingProblems(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load problems dataset:', err?.message || 'Network error');
+        if (mounted) setIsLoadingProblems(false);
+      });
+    return () => { mounted = false; };
   }, []);
 
   const handleToggleTheme = () => {
@@ -195,6 +212,7 @@ export default function App() {
             theme={theme}
             onToggleTheme={handleToggleTheme}
             problemsData={problemsData}
+            isLoadingProblems={isLoadingProblems}
           />
         </HashRouter>
       </AuthProvider>

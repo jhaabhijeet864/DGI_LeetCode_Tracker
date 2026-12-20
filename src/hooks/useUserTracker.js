@@ -1,34 +1,84 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { academicDataService } from '../services/academicDataService';
 
-const STORAGE_KEY_SOLVED = 'algovault_solved_problems';
-const STORAGE_KEY_BOOKMARKS = 'algovault_bookmarked_problems';
+const LEGACY_KEY_SOLVED = 'algovault_solved_problems';
+const LEGACY_KEY_BOOKMARKS = 'algovault_bookmarked_problems';
+const LEGACY_KEY_ACTIVITY = 'dgi_solved_activity_history';
 
-export function useUserTracker() {
+export function getTrackerStorageKeys(user) {
+  const scope = user?.id || (user?.email ? user.email.trim().toLowerCase() : 'guest');
+  return {
+    scope,
+    solvedKey: `dgi_solved_${scope}`,
+    bookmarksKey: `dgi_bookmarks_${scope}`,
+    activityKey: `dgi_activity_${scope}`
+  };
+}
+
+function loadSetFromStorage(scopedKey, allowLegacyFallback = false, legacyKey = '') {
+  try {
+    const raw = localStorage.getItem(scopedKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed);
+    }
+    if (allowLegacyFallback && legacyKey) {
+      const legacyRaw = localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        const parsedLegacy = JSON.parse(legacyRaw);
+        if (Array.isArray(parsedLegacy)) return new Set(parsedLegacy);
+      }
+    }
+  } catch (e) {}
+  return new Set();
+}
+
+function loadActivityFromStorage(activityKey) {
+  try {
+    const raw = localStorage.getItem(activityKey) || localStorage.getItem(LEGACY_KEY_ACTIVITY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  return {};
+}
+
+export function useUserTracker(problemsData = null) {
   const { user } = useAuth();
+  const { scope, solvedKey, bookmarksKey, activityKey } = useMemo(() => getTrackerStorageKeys(user), [user?.id, user?.email]);
 
-  const [solved, setSolved] = useState(() => {
-    try {
-      const item = localStorage.getItem(STORAGE_KEY_SOLVED);
-      return item ? new Set(JSON.parse(item)) : new Set();
-    } catch (e) {
-      return new Set();
-    }
-  });
+  const [solved, setSolved] = useState(() => loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
+  const [bookmarks, setBookmarks] = useState(() => loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
+  const [activityHistory, setActivityHistory] = useState(() => loadActivityFromStorage(activityKey));
 
-  const [bookmarks, setBookmarks] = useState(() => {
-    try {
-      const item = localStorage.getItem(STORAGE_KEY_BOOKMARKS);
-      return item ? new Set(JSON.parse(item)) : new Set();
-    } catch (e) {
-      return new Set();
+  // Build quick lookup of problem difficulty from problemsData when available
+  const problemDifficultyLookup = useMemo(() => {
+    const map = new Map();
+    if (!problemsData || typeof problemsData !== 'object') return map;
+    for (const periodsObj of Object.values(problemsData)) {
+      if (!periodsObj || typeof periodsObj !== 'object') continue;
+      const allList = periodsObj.all || periodsObj.more_6m || periodsObj['30d'] || [];
+      for (const p of allList) {
+        if (p && p.id && !map.has(p.id)) {
+          map.set(p.id, (p.difficulty || 'MEDIUM').toUpperCase());
+        }
+      }
     }
-  });
+    return map;
+  }, [problemsData]);
+
+  // Reload isolated user state when active user changes (prevents cross-user data leak on shared PCs)
+  useEffect(() => {
+    setSolved(loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
+    setBookmarks(loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
+    setActivityHistory(loadActivityFromStorage(activityKey));
+  }, [scope, solvedKey, bookmarksKey, activityKey]);
 
   // Sync to Supabase Database on change if logged in
-  const syncToSupabase = async (newSolvedSet, newBookmarksSet) => {
+  const syncToSupabase = useCallback(async (newSolvedSet, newBookmarksSet) => {
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
 
     try {
@@ -39,11 +89,11 @@ export function useUserTracker() {
         updated_at: new Date().toISOString()
       });
     } catch (err) {
-      console.error('Error upserting to Supabase:', err);
+      console.error('Error upserting user progress');
     }
-  };
+  }, [user]);
 
-  // Hydrate user progress from Supabase DB on login
+  // Hydrate user progress from Supabase DB on login (scoped strictly to the authenticated user)
   useEffect(() => {
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
 
@@ -58,78 +108,107 @@ export function useUserTracker() {
           .single();
 
         if (error && error.code !== 'PGRST116') {
-          console.error('Error fetching Supabase user progress:', error);
           return;
         }
 
         if (data && isMounted) {
-          setSolved(prevSolved => {
-            const mergedSolved = new Set([...prevSolved, ...(data.solved_problems || [])]);
-            setBookmarks(prevBookmarks => {
-              const mergedBookmarks = new Set([...prevBookmarks, ...(data.bookmarked_problems || [])]);
-              
-              setTimeout(() => {
-                if (isMounted) syncToSupabase(mergedSolved, mergedBookmarks);
-              }, 0);
-              
-              return mergedBookmarks;
-            });
-            return mergedSolved;
-          });
+          const userLocalSolved = loadSetFromStorage(solvedKey, false);
+          const userLocalBookmarks = loadSetFromStorage(bookmarksKey, false);
+
+          const mergedSolved = new Set([...userLocalSolved, ...(data.solved_problems || [])]);
+          const mergedBookmarks = new Set([...userLocalBookmarks, ...(data.bookmarked_problems || [])]);
+
+          setSolved(mergedSolved);
+          setBookmarks(mergedBookmarks);
+          syncToSupabase(mergedSolved, mergedBookmarks);
         }
-      } catch (err) {
-        console.error('Failed to sync progress from Supabase:', err);
-      }
+      } catch (err) {}
     }
 
     fetchUserProgress();
 
     return () => { isMounted = false; };
-  }, [user]);
+  }, [user, solvedKey, bookmarksKey, syncToSupabase]);
 
-  // Sync to LocalStorage
+  // Persist to scoped + legacy keys in LocalStorage
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_SOLVED, JSON.stringify(Array.from(solved)));
-    } catch (e) {
-      console.error('Error saving solved problems', e);
-    }
-  }, [solved]);
+      const serialized = JSON.stringify(Array.from(solved));
+      localStorage.setItem(solvedKey, serialized);
+      localStorage.setItem(LEGACY_KEY_SOLVED, serialized);
+    } catch (e) {}
+  }, [solved, solvedKey]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY_BOOKMARKS, JSON.stringify(Array.from(bookmarks)));
-    } catch (e) {
-      console.error('Error saving bookmarked problems', e);
-    }
-  }, [bookmarks]);
+      const serialized = JSON.stringify(Array.from(bookmarks));
+      localStorage.setItem(bookmarksKey, serialized);
+      localStorage.setItem(LEGACY_KEY_BOOKMARKS, serialized);
+    } catch (e) {}
+  }, [bookmarks, bookmarksKey]);
 
-  // Sync solving metrics with Academic Portal Ledger
   useEffect(() => {
-    if (user && user.email) {
-      academicDataService.registerOrSyncStudent(user, { total_solved: solved.size });
+    try {
+      const serialized = JSON.stringify(activityHistory);
+      localStorage.setItem(activityKey, serialized);
+      localStorage.setItem(LEGACY_KEY_ACTIVITY, serialized);
+    } catch (e) {}
+  }, [activityHistory, activityKey]);
+
+  // Sync solving metrics & breakdown with Academic Portal Ledger
+  useEffect(() => {
+    if (user && (user.email || user.roll_number || user.id) && !user.isGuest) {
+      let easy = 0, medium = 0, hard = 0;
+      if (problemDifficultyLookup.size > 0) {
+        solved.forEach(id => {
+          const diff = problemDifficultyLookup.get(id) || 'MEDIUM';
+          if (diff === 'EASY') easy++;
+          else if (diff === 'HARD') hard++;
+          else medium++;
+        });
+      }
+      const metricsUpdate = {
+        total_solved: solved.size,
+        solved_problems: Array.from(solved)
+      };
+      if (problemDifficultyLookup.size > 0 && solved.size > 0) {
+        metricsUpdate.easy_solved = easy;
+        metricsUpdate.medium_solved = medium;
+        metricsUpdate.hard_solved = hard;
+      }
+      academicDataService.registerOrSyncStudent(user, metricsUpdate);
     }
-  }, [solved, user]);
+  }, [solved, user, problemDifficultyLookup]);
+
+  const recordDailyActivity = useCallback((deltaCount = 1) => {
+    if (deltaCount <= 0) return;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    setActivityHistory(prev => ({
+      ...prev,
+      [todayStr]: Math.max(0, (Number(prev[todayStr]) || 0) + deltaCount)
+    }));
+  }, []);
 
   const syncLeetCodeData = (slugsArray) => {
     if (!slugsArray || slugsArray.length === 0) return 0;
-    
+
     let addedCount = 0;
     setSolved(prev => {
       const next = new Set(prev);
       slugsArray.forEach(slug => {
-        if (!next.has(slug)) {
+        if (slug && !next.has(slug)) {
           next.add(slug);
           addedCount++;
         }
       });
-      
+
       if (addedCount > 0) {
         syncToSupabase(next, bookmarks);
+        recordDailyActivity(addedCount);
       }
       return next;
     });
-    
+
     return addedCount;
   };
 
@@ -140,6 +219,7 @@ export function useUserTracker() {
         next.delete(problemId);
       } else {
         next.add(problemId);
+        recordDailyActivity(1);
       }
       syncToSupabase(next, bookmarks);
       return next;
@@ -163,6 +243,7 @@ export function useUserTracker() {
     const data = {
       solved: Array.from(solved),
       bookmarks: Array.from(bookmarks),
+      activityHistory,
       exportedAt: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -171,6 +252,7 @@ export function useUserTracker() {
     a.href = url;
     a.download = `dgi-leetcode-tracker-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
+    URL.revokeObjectURL(url);
   };
 
   const importData = (jsonData) => {
@@ -178,13 +260,15 @@ export function useUserTracker() {
       const parsed = JSON.parse(jsonData);
       const newSolved = Array.isArray(parsed.solved) ? new Set(parsed.solved) : solved;
       const newBookmarks = Array.isArray(parsed.bookmarks) ? new Set(parsed.bookmarks) : bookmarks;
+      if (parsed.activityHistory && typeof parsed.activityHistory === 'object') {
+        setActivityHistory(parsed.activityHistory);
+      }
 
       setSolved(newSolved);
       setBookmarks(newBookmarks);
       syncToSupabase(newSolved, newBookmarks);
       return true;
     } catch (e) {
-      console.error('Failed to import progress data', e);
       return false;
     }
   };
@@ -193,14 +277,20 @@ export function useUserTracker() {
     const emptySet = new Set();
     setSolved(emptySet);
     setBookmarks(emptySet);
-    localStorage.removeItem(STORAGE_KEY_SOLVED);
-    localStorage.removeItem(STORAGE_KEY_BOOKMARKS);
+    setActivityHistory({});
+    localStorage.removeItem(solvedKey);
+    localStorage.removeItem(bookmarksKey);
+    localStorage.removeItem(activityKey);
+    localStorage.removeItem(LEGACY_KEY_SOLVED);
+    localStorage.removeItem(LEGACY_KEY_BOOKMARKS);
+    localStorage.removeItem(LEGACY_KEY_ACTIVITY);
     syncToSupabase(emptySet, emptySet);
   };
 
   return {
     solved,
     bookmarks,
+    activityHistory,
     isSolved: (id) => solved.has(id),
     isBookmarked: (id) => bookmarks.has(id),
     toggleSolved,

@@ -1,11 +1,32 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { academicDataService } from '../services/academicDataService';
 
 const AuthContext = createContext(null);
 const STORAGE_KEY_AUTH = 'dgi_auth_user';
 const STORAGE_KEY_ROLE = 'dgi_auth_role';
+
+function mapSupabaseSessionUser(sessionUser) {
+  const assignedRole = sessionUser.user_metadata?.role || 'student';
+  return {
+    id: sessionUser.id,
+    name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0] || 'Candidate',
+    email: sessionUser.email,
+    role: assignedRole,
+    avatar: sessionUser.user_metadata?.avatar_url || '',
+    leetcode_username: sessionUser.user_metadata?.leetcode_username || '',
+    github_username: sessionUser.user_metadata?.github_username || '',
+    linkedin_username: sessionUser.user_metadata?.linkedin_username || '',
+    roll_number: sessionUser.user_metadata?.roll_number || '',
+    department: sessionUser.user_metadata?.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+    batch: sessionUser.user_metadata?.batch || 'Batch 2028',
+    languages: sessionUser.user_metadata?.languages || '',
+    targetCompanies: sessionUser.user_metadata?.targetCompanies || '',
+    summary: sessionUser.user_metadata?.summary || '',
+    createdAt: sessionUser.created_at
+  };
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
@@ -26,17 +47,15 @@ export function AuthProvider({ children }) {
   });
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState('login'); // 'login', 'academic_login', 'signup', 'forgot_email', 'forgot_otp', 'forgot_new_password'
+  const [authMode, setAuthMode] = useState('login');
   const [authError, setAuthError] = useState('');
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // Temporary password reset state
   const [resetState, setResetState] = useState({
     email: '',
-    otpCode: '',
-    simulatedOtp: ''
+    otpCode: ''
   });
 
   const showToast = (message, type = 'success', duration = 3500) => {
@@ -52,63 +71,22 @@ export function AuthProvider({ children }) {
 
     try {
       supabase.auth.getSession().then(({ data: { session }, error }) => {
-        if (error) {
-          console.warn('Supabase getSession error:', error.message);
-          return;
-        }
+        if (error) return;
         if (session?.user) {
-          const assignedRole = session.user.user_metadata?.role || 'student';
-          const mappedUser = {
-            id: session.user.id,
-            name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-            email: session.user.email,
-            role: assignedRole,
-            avatar: session.user.user_metadata?.avatar_url || '',
-            leetcode_username: session.user.user_metadata?.leetcode_username || '',
-            github_username: session.user.user_metadata?.github_username || '',
-            linkedin_username: session.user.user_metadata?.linkedin_username || '',
-            roll_number: session.user.user_metadata?.roll_number || '',
-            department: session.user.user_metadata?.department || '',
-            batch: session.user.user_metadata?.batch || '',
-            languages: session.user.user_metadata?.languages || '',
-            targetCompanies: session.user.user_metadata?.targetCompanies || '',
-            summary: session.user.user_metadata?.summary || '',
-            createdAt: session.user.created_at
-          };
+          const mappedUser = mapSupabaseSessionUser(session.user);
           setUser(mappedUser);
-          setRole(assignedRole);
+          setRole(mappedUser.role);
           academicDataService.registerOrSyncStudent(mappedUser);
         }
-      }).catch(err => {
-        console.warn('Supabase getSession network error:', err);
-      });
-    } catch (e) {
-      console.warn('Supabase session listener error:', e);
-    }
+      }).catch(() => {});
+    } catch (e) {}
 
     try {
       const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
         if (session?.user) {
-          const assignedRole = session.user.user_metadata?.role || 'student';
-          const mappedUser = {
-            id: session.user.id,
-            name: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-            email: session.user.email,
-            role: assignedRole,
-            avatar: session.user.user_metadata?.avatar_url || '',
-            leetcode_username: session.user.user_metadata?.leetcode_username || '',
-            github_username: session.user.user_metadata?.github_username || '',
-            linkedin_username: session.user.user_metadata?.linkedin_username || '',
-            roll_number: session.user.user_metadata?.roll_number || '',
-            department: session.user.user_metadata?.department || '',
-            batch: session.user.user_metadata?.batch || '',
-            languages: session.user.user_metadata?.languages || '',
-            targetCompanies: session.user.user_metadata?.targetCompanies || '',
-            summary: session.user.user_metadata?.summary || '',
-            createdAt: session.user.created_at
-          };
+          const mappedUser = mapSupabaseSessionUser(session.user);
           setUser(mappedUser);
-          setRole(assignedRole);
+          setRole(mappedUser.role);
           academicDataService.registerOrSyncStudent(mappedUser);
         } else if (_event === 'SIGNED_OUT') {
           setUser(null);
@@ -118,9 +96,7 @@ export function AuthProvider({ children }) {
       return () => {
         subscription?.unsubscribe();
       };
-    } catch (e) {
-      console.warn('Supabase onAuthStateChange error:', e);
-    }
+    } catch (e) {}
   }, []);
 
   // Save session state to localStorage
@@ -132,17 +108,20 @@ export function AuthProvider({ children }) {
         localStorage.removeItem(STORAGE_KEY_AUTH);
       }
       localStorage.setItem(STORAGE_KEY_ROLE, role);
-    } catch (e) {
-      console.error('Error persisting auth session', e);
-    }
+    } catch (e) {}
   }, [user, role]);
 
-  const createLocalUser = (name, email, assignedRole) => {
+  const createLocalUser = (name, email, assignedRole, extraMetadata = {}) => {
     const newUser = {
       id: 'usr_' + Date.now(),
       name: name || email.split('@')[0],
       email: email,
       role: assignedRole,
+      roll_number: extraMetadata.roll_number || '',
+      batch: extraMetadata.batch || 'Batch 2028',
+      department: extraMetadata.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
+      leetcode_username: extraMetadata.leetcode_username || '',
+      github_username: extraMetadata.github_username || '',
       createdAt: new Date().toISOString()
     };
     setUser(newUser);
@@ -152,25 +131,48 @@ export function AuthProvider({ children }) {
     return true;
   };
 
-  // 🔒 Academic Portal Strict Institutional Credential Authenticator
+  // 🔒 Academic Portal Institutional Credential Authenticator
   const academicLogin = async (username, password) => {
     setAuthError('');
     setAuthSuccessMsg('');
     setIsAuthLoading(true);
 
+    // 1. Check authorized institutional faculty/HOD accounts
     const authenticatedUser = academicDataService.authenticateAcademicUser(username, password);
-    setIsAuthLoading(false);
 
     if (authenticatedUser) {
+      setIsAuthLoading(false);
       setUser(authenticatedUser);
       setRole(authenticatedUser.role);
       setIsAuthModalOpen(false);
-      showToast(`Welcome, ${authenticatedUser.name}! Logged in as ${authenticatedUser.designation}.`);
+      showToast(`Welcome, ${authenticatedUser.name}! Logged in as ${authenticatedUser.title || authenticatedUser.role.toUpperCase()}.`);
+      academicDataService.syncFromSupabase();
       return true;
-    } else {
-      setAuthError('Access Denied. Invalid institutional username or password.');
-      return false;
     }
+
+    // 2. Also allow faculty/HOD who registered via email in Supabase Auth
+    if (username.includes('@') && isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: username.trim(),
+          password
+        });
+        setIsAuthLoading(false);
+        if (!error && data.session?.user) {
+          const mappedUser = mapSupabaseSessionUser(data.session.user);
+          setUser(mappedUser);
+          setRole(mappedUser.role);
+          setIsAuthModalOpen(false);
+          showToast(`Welcome, ${mappedUser.name}!`);
+          academicDataService.syncFromSupabase();
+          return true;
+        }
+      } catch (e) {}
+    }
+
+    setIsAuthLoading(false);
+    setAuthError('Access Denied. Invalid institutional username or passcode.');
+    return false;
   };
 
   // Standard Email Login
@@ -194,19 +196,9 @@ export function AuthProvider({ children }) {
         }
 
         if (data.session?.user) {
-          const assignedRole = data.session.user.user_metadata?.role || 'student';
-          const mappedUser = {
-            id: data.session.user.id,
-            name: data.session.user.user_metadata?.full_name || email.split('@')[0],
-            email: email,
-            role: assignedRole,
-            avatar: data.session.user.user_metadata?.avatar_url || '',
-            leetcode_username: data.session.user.user_metadata?.leetcode_username || '',
-            github_username: data.session.user.user_metadata?.github_username || '',
-            createdAt: data.session.user.created_at
-          };
+          const mappedUser = mapSupabaseSessionUser(data.session.user);
           setUser(mappedUser);
-          setRole(assignedRole);
+          setRole(mappedUser.role);
           academicDataService.registerOrSyncStudent(mappedUser);
           setIsAuthModalOpen(false);
           showToast(`Welcome back, ${mappedUser.name}!`);
@@ -220,8 +212,7 @@ export function AuthProvider({ children }) {
     } else {
       setIsAuthLoading(false);
       const name = email.split('@')[0];
-      const assignedRole = 'student';
-      createLocalUser(name, email, assignedRole);
+      createLocalUser(name, email, 'student');
       showToast(`Welcome, ${name}!`);
       return true;
     }
@@ -235,7 +226,7 @@ export function AuthProvider({ children }) {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const { data, error } = await supabase.auth.signInWithOAuth({
+        const { error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
             queryParams: {
@@ -250,9 +241,6 @@ export function AuthProvider({ children }) {
           setAuthError(error.message || 'Failed to sign in with Google.');
           return false;
         }
-        
-        // Note: signInWithOAuth redirects the browser to Google. 
-        // The subsequent handling happens in the onAuthStateChange listener.
         return true;
       } catch (err) {
         setIsAuthLoading(false);
@@ -266,7 +254,7 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Step 1: Send Password Reset OTP
+  // Step 1: Send Password Reset OTP (Strictly via Supabase Auth — no client-side OTP spoofing)
   const sendPasswordResetOTP = async (email) => {
     setAuthError('');
     setAuthSuccessMsg('');
@@ -284,24 +272,18 @@ export function AuthProvider({ children }) {
           return false;
         }
 
-        setAuthSuccessMsg(`A password recovery email has been sent to ${email}. Check your inbox.`);
+        setAuthSuccessMsg(`A password recovery code has been sent to ${email}. Check your inbox.`);
         setAuthMode('forgot_otp');
         return true;
       } catch (e) {
         setIsAuthLoading(false);
-        const fakeOtp = Math.floor(100000 + Math.random() * 900000).toString();
-        setResetState(prev => ({ ...prev, simulatedOtp: fakeOtp }));
-        setAuthSuccessMsg(`Demo reset code sent to ${email} (Demo OTP: ${fakeOtp}).`);
-        setAuthMode('forgot_otp');
-        return true;
+        setAuthError(e.message || 'Unable to send recovery email at this time.');
+        return false;
       }
     } else {
       setIsAuthLoading(false);
-      const fakeOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      setResetState(prev => ({ ...prev, simulatedOtp: fakeOtp }));
-      setAuthSuccessMsg(`OTP sent to ${email} (Demo Code: ${fakeOtp}).`);
-      setAuthMode('forgot_otp');
-      return true;
+      setAuthError('Password recovery requires cloud authentication to be configured.');
+      return false;
     }
   };
 
@@ -311,7 +293,7 @@ export function AuthProvider({ children }) {
     setAuthSuccessMsg('');
     setIsAuthLoading(true);
 
-    if (isSupabaseConfigured && supabase && !resetState.simulatedOtp) {
+    if (isSupabaseConfigured && supabase) {
       try {
         const { error } = await supabase.auth.verifyOtp({
           email: resetState.email,
@@ -331,20 +313,13 @@ export function AuthProvider({ children }) {
         return true;
       } catch (e) {
         setIsAuthLoading(false);
-        setAuthSuccessMsg('Code verified! Set your new password below.');
-        setAuthMode('forgot_new_password');
-        return true;
+        setAuthError(e.message || 'Failed to verify OTP code.');
+        return false;
       }
     } else {
       setIsAuthLoading(false);
-      if (otpCode.length === 6) {
-        setAuthSuccessMsg('Code verified! Set your new password below.');
-        setAuthMode('forgot_new_password');
-        return true;
-      } else {
-        setAuthError('Please enter a valid 6-digit OTP code.');
-        return false;
-      }
+      setAuthError('OTP verification requires cloud authentication.');
+      return false;
     }
   };
 
@@ -369,22 +344,29 @@ export function AuthProvider({ children }) {
         return true;
       } catch (e) {
         setIsAuthLoading(false);
-        return createLocalUser(resetState.email.split('@')[0], resetState.email, 'student');
+        setAuthError(e.message || 'Failed to update password.');
+        return false;
       }
     } else {
       setIsAuthLoading(false);
-      return createLocalUser(resetState.email.split('@')[0], resetState.email, 'student');
+      setAuthError('Cloud authentication is required to update passwords.');
+      return false;
     }
   };
 
-  // Signup with Automatic Immediate Log-in
-  const signup = async (name, email, password, assignedRole = 'student') => {
+  // Unlocked Institutional & Student Cohort Signup with Automatic Live Handle Sync
+  const signup = async (name, email, password, assignedRole = 'student', academicMeta = {}) => {
     setAuthError('');
     setAuthSuccessMsg('');
     setIsAuthLoading(true);
 
     const cleanEmail = email.trim().toLowerCase();
     const cleanName = name.trim();
+    const cleanRoll = (academicMeta.roll_number || '').trim().toUpperCase();
+    const cleanBatch = academicMeta.batch || 'Batch 2028';
+    const cleanDept = academicMeta.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)';
+    const cleanLc = (academicMeta.leetcode_username || '').trim();
+    const cleanGh = (academicMeta.github_username || '').trim();
 
     if (isSupabaseConfigured && supabase) {
       try {
@@ -392,11 +374,14 @@ export function AuthProvider({ children }) {
           email: cleanEmail,
           password,
           options: {
-            data: { 
-              full_name: cleanName, 
+            data: {
+              full_name: cleanName,
               role: assignedRole,
-              department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
-              batch: 'Batch 2028'
+              roll_number: cleanRoll,
+              department: cleanDept,
+              batch: cleanBatch,
+              leetcode_username: cleanLc,
+              github_username: cleanGh
             }
           }
         });
@@ -405,7 +390,7 @@ export function AuthProvider({ children }) {
 
         if (error) {
           if (error.message?.toLowerCase().includes('rate limit') || error.message?.toLowerCase().includes('rate_limit')) {
-            setAuthError('Supabase email rate limit exceeded (free tier default SMTP sends max 3-4 verification emails/hour). Turn OFF "Confirm email" in Supabase Dashboard (Auth > Providers > Email) to enable unlimited instant signups.');
+            setAuthError('Supabase email rate limit exceeded. Turn OFF "Confirm email" in Supabase Dashboard (Auth > Providers > Email) to enable unlimited instant student signups.');
           } else {
             setAuthError(error.message);
           }
@@ -413,7 +398,6 @@ export function AuthProvider({ children }) {
         }
 
         if (data.user) {
-          // Check if user already existed
           if (data.user.identities && data.user.identities.length === 0) {
             setAuthError('An account with this email address already exists. Please log in instead.');
             return false;
@@ -424,18 +408,29 @@ export function AuthProvider({ children }) {
             name: cleanName,
             email: cleanEmail,
             role: assignedRole,
+            roll_number: cleanRoll,
+            batch: cleanBatch,
+            department: cleanDept,
             avatar: '',
-            leetcode_username: '',
-            github_username: '',
+            leetcode_username: cleanLc,
+            github_username: cleanGh,
             createdAt: data.user.created_at || new Date().toISOString()
           };
 
-          // Automatically log the user in immediately
           setUser(mappedUser);
           setRole(assignedRole);
-          academicDataService.registerOrSyncStudent(mappedUser);
+          const registeredStudent = academicDataService.registerOrSyncStudent(mappedUser);
+
+          // Immediately sync live LeetCode/GitHub stats if handles were provided at signup
+          if (registeredStudent && (cleanLc || cleanGh)) {
+            academicDataService.syncLiveStudentProfile(registeredStudent.roll_number, {
+              leetcode_username: cleanLc,
+              github_username: cleanGh
+            });
+          }
+
           setIsAuthModalOpen(false);
-          showToast(`Welcome, ${cleanName}! Your account has been created.`);
+          showToast(`Welcome, ${cleanName}! Enrolled in ${cleanBatch} cohort.`);
           return true;
         }
       } catch (err) {
@@ -445,8 +440,14 @@ export function AuthProvider({ children }) {
       }
     } else {
       setIsAuthLoading(false);
-      createLocalUser(cleanName, cleanEmail, assignedRole);
-      showToast(`Welcome, ${cleanName}! Your account has been created.`);
+      createLocalUser(cleanName, cleanEmail, assignedRole, {
+        roll_number: cleanRoll,
+        batch: cleanBatch,
+        department: cleanDept,
+        leetcode_username: cleanLc,
+        github_username: cleanGh
+      });
+      showToast(`Welcome, ${cleanName}! Enrolled in ${cleanBatch} cohort.`);
       return true;
     }
   };
@@ -455,22 +456,23 @@ export function AuthProvider({ children }) {
   const updateUserProfile = async (updates) => {
     const updatedUser = {
       ...user,
-      ...updates
+      ...updates,
+      roll_number: updates.roll_number || updates.rollNumber || user?.roll_number || ''
     };
     setUser(updatedUser);
 
     if (isSupabaseConfigured && supabase && user?.id && !user.isGuest) {
       try {
         const newAvatar = updates.avatar || user.avatar;
-        const safeAvatar = newAvatar && newAvatar.length < 8000 ? newAvatar : null;
+        const safeAvatar = newAvatar && newAvatar.length < 35000 ? newAvatar : null;
         await supabase.auth.updateUser({
           data: {
             full_name: updates.name || user.name,
             avatar_url: safeAvatar,
-            leetcode_username: updates.leetcode_username || user.leetcode_username,
-            github_username: updates.github_username || user.github_username,
-            linkedin_username: updates.linkedin_username || user.linkedin_username,
-            roll_number: updates.rollNumber || user.roll_number,
+            leetcode_username: updates.leetcode_username ?? user.leetcode_username,
+            github_username: updates.github_username ?? user.github_username,
+            linkedin_username: updates.linkedin_username ?? user.linkedin_username,
+            roll_number: updatedUser.roll_number,
             department: updates.department || user.department,
             batch: updates.batch || user.batch,
             languages: updates.languages || user.languages,
@@ -478,9 +480,7 @@ export function AuthProvider({ children }) {
             summary: updates.summary || user.summary
           }
         });
-      } catch (e) {
-        console.warn('Supabase updateUser metadata error:', e.message);
-      }
+      } catch (e) {}
     }
 
     academicDataService.registerOrSyncStudent(updatedUser);
@@ -508,24 +508,34 @@ export function AuthProvider({ children }) {
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.auth.signOut();
-      } catch (e) {
-        console.warn('Supabase signOut error:', e);
-      }
+      } catch (e) {}
     }
 
     // 1. Purge Auth State
     localStorage.removeItem(STORAGE_KEY_AUTH);
     localStorage.removeItem(STORAGE_KEY_ROLE);
 
-    // 2. Purge User Profile, Avatars and Topic Progress
+    // 2. Purge User Profile, Avatars, Tracker & Topic Progress
     try {
-      if (user?.id) localStorage.removeItem(`dgi_user_profile_${user.id}`);
-      if (user?.email) localStorage.removeItem(`dgi_user_profile_${user.email}`);
+      if (user?.id) {
+        localStorage.removeItem(`dgi_user_profile_${user.id}`);
+        localStorage.removeItem(`dgi_solved_${user.id}`);
+        localStorage.removeItem(`dgi_bookmarks_${user.id}`);
+        localStorage.removeItem(`dgi_activity_${user.id}`);
+      }
+      if (user?.email) {
+        const cleanEmail = user.email.trim().toLowerCase();
+        localStorage.removeItem(`dgi_user_profile_${user.email}`);
+        localStorage.removeItem(`dgi_solved_${cleanEmail}`);
+        localStorage.removeItem(`dgi_bookmarks_${cleanEmail}`);
+        localStorage.removeItem(`dgi_activity_${cleanEmail}`);
+      }
       localStorage.removeItem('dgi_user_profile_data');
       localStorage.removeItem('dgi_solved_activity_history');
       localStorage.removeItem('dgi_user_topic_progress');
+      localStorage.removeItem('algovault_solved_problems');
+      localStorage.removeItem('algovault_bookmarked_problems');
 
-      // Purge all dynamic user profile keys from localStorage
       Object.keys(localStorage).forEach(key => {
         if (key.startsWith('dgi_user_profile_')) {
           localStorage.removeItem(key);
@@ -569,7 +579,7 @@ export function AuthProvider({ children }) {
       user,
       role,
       isAuthenticated: !!user,
-      isInstitutionalUser: role === 'faculty' || role === 'hod' || role === 'org_admin',
+      isInstitutionalUser: role === 'faculty' || role === 'professor' || role === 'hod' || role === 'org_admin',
       login,
       signInWithGoogle,
       academicLogin,
@@ -595,9 +605,8 @@ export function AuthProvider({ children }) {
     }}>
       {children}
 
-      {/* Modern Serene Toast Notification Popup */}
       {toast && (
-        <div 
+        <div
           style={{
             position: 'fixed',
             bottom: '24px',

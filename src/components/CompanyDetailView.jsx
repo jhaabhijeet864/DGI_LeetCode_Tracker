@@ -14,6 +14,7 @@ const PERIOD_TABS = [
 export function CompanyDetailView({ 
   companies, 
   problemsMap, 
+  isLoadingProblems = false,
   solvedSet, 
   bookmarkSet, 
   onToggleSolved, 
@@ -213,14 +214,20 @@ export function CompanyDetailView({
       </div>
 
       {/* Problem Table */}
-      <ProblemTable
-        problems={currentProblems}
-        solvedSet={solvedSet}
-        bookmarkSet={bookmarkSet}
-        onToggleSolved={onToggleSolved}
-        onToggleBookmark={onToggleBookmark}
-        topicsList={topicsList}
-      />
+      {isLoadingProblems && currentProblems.length === 0 ? (
+        <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+          Loading {company.name} problem dataset...
+        </div>
+      ) : (
+        <ProblemTable
+          problems={currentProblems}
+          solvedSet={solvedSet}
+          bookmarkSet={bookmarkSet}
+          onToggleSolved={onToggleSolved}
+          onToggleBookmark={onToggleBookmark}
+          topicsList={topicsList}
+        />
+      )}
     </div>
   );
 }

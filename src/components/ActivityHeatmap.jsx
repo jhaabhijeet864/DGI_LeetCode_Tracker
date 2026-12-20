@@ -1,28 +1,58 @@
 import React, { useMemo } from 'react';
 import { Flame, Calendar, Trophy } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { academicDataService } from '../services/academicDataService';
 
-export function ActivityHeatmap({ solvedCount = 0 }) {
-  // Calculate 52 weeks (364 days) up to today
+export function ActivityHeatmap({ solvedCount = 0, activityHistory = null }) {
+  const { user } = useAuth();
+
+  // Calculate 52 weeks (364 days) up to today using 100% real solve timestamps & synced LeetCode calendar
   const { weeks, monthHeaders, totalSolvedYear, currentStreak, activeDays } = useMemo(() => {
     const today = new Date();
-    const savedHistoryStr = localStorage.getItem('dgi_solved_activity_history');
-    let savedHistory = {};
+    const todayStr = today.toISOString().slice(0, 10);
+    let combinedHistory = {};
 
+    // 1. Load local solve activity history
     try {
-      if (savedHistoryStr) savedHistory = JSON.parse(savedHistoryStr);
+      if (activityHistory && typeof activityHistory === 'object') {
+        combinedHistory = { ...activityHistory };
+      } else {
+        const scope = user?.id || (user?.email ? user.email.trim().toLowerCase() : 'guest');
+        const raw = localStorage.getItem(`dgi_activity_${scope}`) || localStorage.getItem('dgi_solved_activity_history');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            combinedHistory = { ...parsed };
+          }
+        }
+      }
     } catch (e) {
-      savedHistory = {};
+      combinedHistory = {};
     }
 
-    // Seed initial activity if user has solved problems
-    if (Object.keys(savedHistory).length === 0 && solvedCount > 0) {
-      savedHistory[today.toISOString().slice(0, 10)] = Math.min(solvedCount, 4);
-      for (let i = 1; i <= Math.min(solvedCount * 2.5, 90); i += 2) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        const dateStr = d.toISOString().slice(0, 10);
-        savedHistory[dateStr] = (i % 3) + 1;
+    // 2. Merge with synced LeetCode submission_calendar if student has synced their handle
+    try {
+      if (user) {
+        const studentRecord = academicDataService.getStudents().find(
+          s => (user.id && s.id === user.id) ||
+               (user.email && s.email?.toLowerCase() === user.email.toLowerCase()) ||
+               (user.roll_number && s.roll_number?.toLowerCase() === user.roll_number.toLowerCase())
+        );
+        const lcCal = studentRecord?.metrics?.submission_calendar;
+        if (lcCal && typeof lcCal === 'object') {
+          for (const [dateKey, count] of Object.entries(lcCal)) {
+            const num = Number(count) || 0;
+            if (num > 0) {
+              combinedHistory[dateKey] = Math.max(Number(combinedHistory[dateKey]) || 0, num);
+            }
+          }
+        }
       }
+    } catch (e) {}
+
+    // If user solved problems today in tracker before activity tracking existed, record today's count only (no fake past dates)
+    if (Object.keys(combinedHistory).length === 0 && solvedCount > 0) {
+      combinedHistory[todayStr] = solvedCount;
     }
 
     // 52 weeks = 364 days
@@ -37,8 +67,6 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
     let countYear = 0;
     let actDays = 0;
     let currStreak = 0;
-    let tempStreak = 0;
-    let maxStrk = 0;
 
     const daysList = [];
     const dateIter = new Date(startDate);
@@ -50,21 +78,16 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       const monthIdx = dateIter.getMonth();
       const weekIdx = Math.floor(i / 7);
 
-      // Track first occurrence of each month for headers
       if (monthIdx !== lastMonth && dateIter.getDate() <= 7) {
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         months.push({ name: monthNames[monthIdx], weekIdx });
         lastMonth = monthIdx;
       }
 
-      const count = savedHistory[dateStr] || 0;
+      const count = Number(combinedHistory[dateStr]) || 0;
       if (count > 0) {
         countYear += count;
         actDays++;
-        tempStreak++;
-        if (tempStreak > maxStrk) maxStrk = tempStreak;
-      } else {
-        tempStreak = 0;
       }
 
       daysList.push({
@@ -76,11 +99,14 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       dateIter.setDate(dateIter.getDate() + 1);
     }
 
-    // Streak ending today
+    // Continuous streak ending today or yesterday
     let streakIter = new Date(today);
+    if (!combinedHistory[todayStr] || Number(combinedHistory[todayStr]) === 0) {
+      streakIter.setDate(streakIter.getDate() - 1);
+    }
     while (true) {
       const dStr = streakIter.toISOString().slice(0, 10);
-      if (savedHistory[dStr] > 0) {
+      if (Number(combinedHistory[dStr]) > 0) {
         currStreak++;
         streakIter.setDate(streakIter.getDate() - 1);
       } else {
@@ -98,16 +124,16 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       weeks: weekChunks,
       monthHeaders: months,
       totalSolvedYear: countYear || solvedCount,
-      currentStreak: Math.max(currStreak, solvedCount > 0 ? 1 : 0),
-      activeDays: Math.max(actDays, solvedCount > 0 ? 1 : 0)
+      currentStreak: currStreak,
+      activeDays: actDays
     };
-  }, [solvedCount]);
+  }, [solvedCount, activityHistory, user]);
 
   const getColorLevel = (count) => {
     if (count === 0) return 'var(--bg-secondary)';
-    if (count === 1) return 'rgba(249, 115, 22, 0.45)'; // Soft Orange
-    if (count === 2) return 'rgba(249, 115, 22, 0.75)'; // Medium Orange
-    if (count >= 3) return '#f97316';                    // Vibrant Orange
+    if (count === 1) return 'rgba(249, 115, 22, 0.45)';
+    if (count === 2) return 'rgba(249, 115, 22, 0.75)';
+    if (count >= 3) return '#f97316';
     return 'var(--bg-secondary)';
   };
 
@@ -121,7 +147,7 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
             LeetCode 365-Day Submission Heatmap
           </h3>
           <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            {totalSolvedYear} submissions logged in the past year • Daily study activity
+            {totalSolvedYear} submissions logged in the past year • Real-time daily study activity
           </p>
         </div>
 
@@ -164,7 +190,6 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
       {/* Heatmap Grid Container */}
       <div style={{ overflowX: 'auto', paddingBottom: '0.5rem' }}>
         <div style={{ minWidth: '860px', width: '100%' }}>
-          
           {/* Month Labels Row */}
           <div style={{
             display: 'grid',
@@ -175,7 +200,7 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
             fontWeight: 600,
             color: 'var(--text-muted)'
           }}>
-            <div /> {/* Empty space above day labels */}
+            <div />
             {weeks.map((_, wIdx) => {
               const header = monthHeaders.find(m => m.weekIdx === wIdx);
               return (
@@ -193,7 +218,6 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
             gap: '4px',
             alignItems: 'center'
           }}>
-            {/* Day Labels Column (Sun to Sat, highlighting Mon, Wed, Fri) */}
             <div style={{
               display: 'grid',
               gridTemplateRows: 'repeat(7, 14px)',
@@ -212,7 +236,6 @@ export function ActivityHeatmap({ solvedCount = 0 }) {
               <span style={{ lineHeight: '14px' }}></span>
             </div>
 
-            {/* 52 Week Grid Columns */}
             {weeks.map((week, wIdx) => (
               <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 14px)', gap: '4px' }}>
                 {week.map((day, dIdx) => (

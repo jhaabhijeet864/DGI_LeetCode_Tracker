@@ -6,7 +6,7 @@ import {
 import { CompanyReadinessCards } from './CompanyReadinessCards';
 import { useAuth } from '../context/AuthContext';
 
-export function MyTrackerView({ tracker, problemsMap, companies }) {
+export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false, companies }) {
   const { user, isSupabaseConfigured } = useAuth();
   const [filterMode, setFilterMode] = useState('solved'); // 'solved', 'bookmarks'
   const [searchQuery, setSearchQuery] = useState('');
@@ -247,7 +247,11 @@ export function MyTrackerView({ tracker, problemsMap, companies }) {
         </div>
 
         {/* Problems List Table */}
-        {filteredProblems.length === 0 ? (
+        {isLoadingProblems && allProblemsMap.size === 0 ? (
+          <div style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+            Loading problem metadata...
+          </div>
+        ) : filteredProblems.length === 0 ? (
           <div style={{ padding: '3rem 1.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
             <BookmarkCheck size={36} style={{ margin: '0 auto 0.75rem', opacity: 0.4 }} />
             <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.35rem' }}>

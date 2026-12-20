@@ -1,8 +1,31 @@
 /**
  * 🔄 Profile Sync Service
- * Real-time data extraction, parsing, and normalization for LeetCode & GitHub profiles.
- * Features complete year-wise GitHub contributions history and multi-proxy resilience.
+ * Real-time data extraction, parsing, TTL caching, and normalization for LeetCode & GitHub profiles.
+ * Uses same-origin serverless proxies (`/api/leetcode`, `/api/github`) first to avoid CORS and rate limits,
+ * with automatic multi-proxy fallback and 15-minute client cache.
  */
+
+const SYNC_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+function readSyncCache(key) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.ts && (Date.now() - parsed.ts) < SYNC_CACHE_TTL_MS && parsed.data) {
+      return parsed.data;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function writeSyncCache(key, data) {
+  try {
+    if (typeof localStorage === 'undefined' || !data) return;
+    localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch (e) {}
+}
 
 // Helper to convert LeetCode's Unix timestamp calendar into YYYY-MM-DD map
 export function parseSubmissionCalendar(rawCalendar) {
@@ -63,27 +86,66 @@ export function calculateStreakAndActiveDays(calendarMap) {
 }
 
 export const profileSyncService = {
-  // Generate random anti-spoofing challenge code for student handle verification
+  // Generate anti-spoofing challenge code for student handle verification
   generateChallengeCode(prefix = 'DGI') {
     const randomNum = Math.floor(1000 + Math.random() * 9000);
     return `${prefix}-${randomNum}`;
   },
 
-  // 1. Fetch live LeetCode data across multiple fallback proxy engines
-  async fetchLeetCodeStats(username) {
+  // 1. Fetch live LeetCode data across serverless BFF + fallback proxy engines
+  async fetchLeetCodeStats(username, options = {}) {
     if (!username) return null;
-    const cleanUsername = username.trim().toLowerCase();
+    const cleanUsername = username.trim().replace(/^https?:\/\/(www\.)?leetcode\.com\/(u\/)?/i, '').replace(/\/$/, '').toLowerCase();
+    if (!cleanUsername) return null;
 
-    // Primary Engine: leetcode-stats-api
+    const cacheKey = `dgi_sync_cache_lc_${cleanUsername}`;
+    if (!options.forceRefresh) {
+      const cached = readSyncCache(cacheKey);
+      if (cached) return cached;
+    }
+
+    // Engine 0: Same-origin Serverless BFF (/api/leetcode)
+    if (typeof window !== 'undefined' && window.location) {
+      try {
+        const bffRes = await fetch(`/api/leetcode?username=${encodeURIComponent(cleanUsername)}`);
+        if (bffRes.ok) {
+          const bffData = await bffRes.json();
+          if (bffData && bffData.status === 'success') {
+            const parsedCalendar = parseSubmissionCalendar(bffData.submissionCalendar);
+            const { currentStreak, activeDays } = calculateStreakAndActiveDays(parsedCalendar);
+            const normalized = {
+              source: bffData.source || 'serverless_leetcode_graphql',
+              totalSolved: bffData.totalSolved || 0,
+              easySolved: bffData.easySolved || 0,
+              mediumSolved: bffData.mediumSolved || 0,
+              hardSolved: bffData.hardSolved || 0,
+              acceptanceRate: bffData.acceptanceRate || 64.0,
+              ranking: bffData.ranking || 150000,
+              contestRating: bffData.contestRating || 0,
+              currentStreak,
+              activeDays,
+              submissionCalendar: parsedCalendar,
+              recentAcSlugs: Array.isArray(bffData.recentAcSlugs) ? bffData.recentAcSlugs : []
+            };
+            writeSyncCache(cacheKey, normalized);
+            return normalized;
+          }
+        }
+      } catch (e) {
+        // Fallback to public proxies when running without serverless routes
+      }
+    }
+
+    // Primary Fallback Engine: leetcode-stats-api
     try {
-      const response = await fetch(`https://leetcode-stats-api.herokuapp.com/${cleanUsername}`);
+      const response = await fetch(`https://leetcode-stats-api.herokuapp.com/${encodeURIComponent(cleanUsername)}`);
       if (response.ok) {
         const data = await response.json();
         if (data.status === 'success') {
           const parsedCalendar = parseSubmissionCalendar(data.submissionCalendar);
           const { currentStreak, activeDays } = calculateStreakAndActiveDays(parsedCalendar);
 
-          return {
+          const normalized = {
             source: 'live_leetcode_api',
             totalSolved: data.totalSolved || 0,
             easySolved: data.easySolved || 0,
@@ -92,26 +154,27 @@ export const profileSyncService = {
             acceptanceRate: data.acceptanceRate || 62.5,
             ranking: data.ranking || 150000,
             contestRating: data.contestRating || 0,
-            currentStreak: currentStreak,
-            activeDays: activeDays,
-            submissionCalendar: parsedCalendar
+            currentStreak,
+            activeDays,
+            submissionCalendar: parsedCalendar,
+            recentAcSlugs: []
           };
+          writeSyncCache(cacheKey, normalized);
+          return normalized;
         }
       }
-    } catch (err) {
-      console.warn('Primary LeetCode proxy unavailable, attempting secondary proxy...', err.message);
-    }
+    } catch (err) {}
 
-    // Secondary Engine: alfa-leetcode-api
+    // Secondary Fallback Engine: alfa-leetcode-api
     try {
-      const altRes = await fetch(`https://alfa-leetcode-api.onrender.com/userProfile/${cleanUsername}`);
+      const altRes = await fetch(`https://alfa-leetcode-api.onrender.com/userProfile/${encodeURIComponent(cleanUsername)}`);
       if (altRes.ok) {
         const altData = await altRes.json();
         if (altData.totalSolved !== undefined) {
           const parsedCalendar = parseSubmissionCalendar(altData.submissionCalendar);
           const { currentStreak, activeDays } = calculateStreakAndActiveDays(parsedCalendar);
 
-          return {
+          const normalized = {
             source: 'live_alfa_proxy',
             totalSolved: altData.totalSolved || 0,
             easySolved: altData.easySolved || 0,
@@ -120,61 +183,71 @@ export const profileSyncService = {
             acceptanceRate: altData.acceptanceRate || 65.0,
             ranking: altData.ranking || 120000,
             contestRating: altData.contestRating || 0,
-            currentStreak: currentStreak,
-            activeDays: activeDays,
-            submissionCalendar: parsedCalendar
+            currentStreak,
+            activeDays,
+            submissionCalendar: parsedCalendar,
+            recentAcSlugs: []
           };
+          writeSyncCache(cacheKey, normalized);
+          return normalized;
         }
       }
-    } catch (err) {
-      console.warn('Secondary LeetCode proxy unavailable:', err.message);
-    }
+    } catch (err) {}
 
     return null;
   },
 
-  // Fetch recent AC submissions from LeetCode public API for Continuous Background Sync
+  // Fetch recent AC submissions from Serverless BFF (or public proxy fallback) for Continuous Background Sync
   async fetchRecentSubmissions(username) {
     if (!username) return [];
-    
+    const cleanUsername = username.trim().replace(/^https?:\/\/(www\.)?leetcode\.com\/(u\/)?/i, '').replace(/\/$/, '').toLowerCase();
+    if (!cleanUsername) return [];
+
     // Throttling: Check if we synced in the last 15 minutes
-    const throttleKey = `dgi_lc_sync_time_${username}`;
-    const lastSynced = localStorage.getItem(throttleKey);
+    const throttleKey = `dgi_lc_sync_time_${cleanUsername}`;
+    const lastSynced = typeof localStorage !== 'undefined' ? localStorage.getItem(throttleKey) : null;
     const now = Date.now();
-    if (lastSynced && (now - parseInt(lastSynced, 10)) < 15 * 60 * 1000) {
-      console.log(`[SyncThrottled] Skipping LeetCode sync for ${username} (last synced ${Math.round((now - parseInt(lastSynced, 10))/60000)} mins ago)`);
+    if (lastSynced && (now - parseInt(lastSynced, 10)) < SYNC_CACHE_TTL_MS) {
       return [];
     }
 
+    // 1. Try serverless BFF first (avoids browser CORS error on leetcode.com/graphql)
     try {
-      const response = await fetch('https://leetcode.com/graphql', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: 'query recentAcSubmissions($username: String!, $limit: Int!) { recentAcSubmissionList(username: $username, limit: $limit) { titleSlug } }',
-          variables: { username: username, limit: 20 }
-        })
-      });
+      const stats = await this.fetchLeetCodeStats(cleanUsername);
+      if (stats && Array.isArray(stats.recentAcSlugs) && stats.recentAcSlugs.length > 0) {
+        if (typeof localStorage !== 'undefined') localStorage.setItem(throttleKey, now.toString());
+        return stats.recentAcSlugs;
+      }
+    } catch (e) {}
 
-      if (response.ok) {
-        const data = await response.json();
-        const submissions = data?.data?.recentAcSubmissionList || [];
+    // 2. Fallback to alfa-leetcode-api acSubmission endpoint (CORS-enabled GET)
+    try {
+      const res = await fetch(`https://alfa-leetcode-api.onrender.com/${encodeURIComponent(cleanUsername)}/acSubmission?limit=20`);
+      if (res.ok) {
+        const data = await res.json();
+        const submissions = data?.submission || [];
         const slugs = submissions.map(sub => sub.titleSlug).filter(Boolean);
-        
-        // Update throttle timestamp if successful
-        localStorage.setItem(throttleKey, now.toString());
+        if (slugs.length > 0 && typeof localStorage !== 'undefined') {
+          localStorage.setItem(throttleKey, now.toString());
+        }
         return slugs;
       }
-    } catch (e) {
-      console.warn('Failed to fetch recent submissions for LeetCode:', e);
-    }
+    } catch (e) {}
+
     return [];
   },
 
   // 2. Fetch live GitHub public profile data, COMPLETE year-wise contribution matrix & repositories
-  async fetchGitHubStats(username) {
+  async fetchGitHubStats(username, options = {}) {
     if (!username) return null;
-    const cleanUsername = username.trim().toLowerCase();
+    const cleanUsername = username.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/$/, '').toLowerCase();
+    if (!cleanUsername) return null;
+
+    const cacheKey = `dgi_sync_cache_gh_${cleanUsername}`;
+    if (!options.forceRefresh) {
+      const cached = readSyncCache(cacheKey);
+      if (cached) return cached;
+    }
 
     const githubCalendar = {};
     let yearsTotal = {};
@@ -183,27 +256,70 @@ export const profileSyncService = {
     let userData = { public_repos: 0, followers: 0, avatar_url: '', bio: '' };
     let repos = [];
     let langSet = new Set();
-
-    // Step A: Fetch User Profile Metadata
-    try {
-      const userRes = await fetch(`https://api.github.com/users/${cleanUsername}`);
-      if (userRes.ok) {
-        userData = await userRes.json();
-      }
-    } catch (e) {
-      console.warn('GitHub user API fetch error:', e.message);
-    }
-
-    // Step B: Fetch COMPLETE Year-Wise Contribution Calendar (All Years)
     let calendarFetched = false;
     const currentYear = new Date().getFullYear();
 
-    // Endpoints array to try in priority order with CORS proxies
+    // Step 0: Try Same-Origin Serverless BFF (/api/github) to avoid 60/hr IP rate limits
+    if (typeof window !== 'undefined' && window.location) {
+      try {
+        const bffRes = await fetch(`/api/github?username=${encodeURIComponent(cleanUsername)}`);
+        if (bffRes.ok) {
+          const bffData = await bffRes.json();
+          if (bffData && bffData.status === 'success') {
+            if (bffData.user) userData = bffData.user;
+            if (bffData.contributions && Array.isArray(bffData.contributions.contributions)) {
+              bffData.contributions.contributions.forEach(item => {
+                if (item.date && item.count > 0) {
+                  githubCalendar[item.date] = Number(item.count);
+                }
+              });
+              if (bffData.contributions.total && typeof bffData.contributions.total === 'object') {
+                yearsTotal = { ...bffData.contributions.total };
+                totalCommitsAllTime = Object.entries(bffData.contributions.total)
+                  .filter(([k]) => k !== 'lastYear')
+                  .reduce((sum, [, val]) => sum + Number(val || 0), 0);
+                totalCommitsCurrentYear =
+                  Number(bffData.contributions.total[String(currentYear)]) ||
+                  Number(bffData.contributions.total.lastYear) ||
+                  totalCommitsAllTime;
+              }
+              calendarFetched = true;
+            }
+            if (Array.isArray(bffData.repos)) {
+              repos = bffData.repos.map(r => {
+                if (r.language) langSet.add(r.language);
+                return {
+                  name: r.name,
+                  description: r.description || 'Public GitHub software project',
+                  stars: r.stargazers_count || 0,
+                  forks: r.forks_count || 0,
+                  lang: r.language || 'Code',
+                  url: r.html_url || `https://github.com/${cleanUsername}/${r.name}`,
+                  updatedAt: r.pushed_at ? new Date(r.pushed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently'
+                };
+              });
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    // Step A: Fetch User Profile Metadata directly if BFF was not used
+    if (!userData.avatar_url && userData.public_repos === 0) {
+      try {
+        const userRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}`);
+        if (userRes.ok) {
+          userData = await userRes.json();
+        }
+      } catch (e) {}
+    }
+
+    // Step B: Fetch COMPLETE Year-Wise Contribution Calendar (All Years)
     const calendarUrls = [
-      `https://github-contributions-api.jogruber.de/v4/${cleanUsername}`,
+      `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(cleanUsername)}`,
       `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://github-contributions-api.jogruber.de/v4/${cleanUsername}`)}`,
       `https://corsproxy.io/?url=${encodeURIComponent(`https://github-contributions-api.jogruber.de/v4/${cleanUsername}`)}`,
-      `https://github-contributions.vercel.app/api/v1/${cleanUsername}`
+      `https://github-contributions.vercel.app/api/v1/${encodeURIComponent(cleanUsername)}`
     ];
 
     for (const url of calendarUrls) {
@@ -225,23 +341,21 @@ export const profileSyncService = {
                 .filter(([k]) => k !== 'lastYear')
                 .reduce((sum, [, val]) => sum + Number(val || 0), 0);
 
-              totalCommitsCurrentYear = Number(contribData.total[String(currentYear)]) || 
-                                       Number(contribData.total.lastYear) || 
+              totalCommitsCurrentYear = Number(contribData.total[String(currentYear)]) ||
+                                       Number(contribData.total.lastYear) ||
                                        totalCommitsAllTime;
             }
 
             calendarFetched = true;
           }
         }
-      } catch (e) {
-        // Try next proxy
-      }
+      } catch (e) {}
     }
 
     // Step C: Fallback to GitHub Public Events API if proxies failed
     if (!calendarFetched || Object.keys(githubCalendar).length === 0) {
       try {
-        const eventsRes = await fetch(`https://api.github.com/users/${cleanUsername}/events/public?per_page=100`);
+        const eventsRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/events/public?per_page=100`);
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
           if (Array.isArray(eventsData)) {
@@ -258,42 +372,39 @@ export const profileSyncService = {
             });
           }
         }
-      } catch (e) {
-        console.warn('GitHub events API error:', e.message);
-      }
+      } catch (e) {}
     }
 
-    // Step D: Fetch Top Public Repositories
-    try {
-      const reposRes = await fetch(`https://api.github.com/users/${cleanUsername}/repos?sort=pushed&per_page=8`);
-      if (reposRes.ok) {
-        const reposData = await reposRes.json();
-        if (Array.isArray(reposData)) {
-          repos = reposData.map(r => {
-            if (r.language) langSet.add(r.language);
-            
-            // Seed repo push date into calendar
-            if (r.pushed_at) {
-              const pushDate = r.pushed_at.slice(0, 10);
-              if (!githubCalendar[pushDate]) {
-                githubCalendar[pushDate] = 1;
-              }
-            }
+    // Step D: Fetch Top Public Repositories if not populated via BFF
+    if (repos.length === 0) {
+      try {
+        const reposRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/repos?sort=pushed&per_page=8`);
+        if (reposRes.ok) {
+          const reposData = await reposRes.json();
+          if (Array.isArray(reposData)) {
+            repos = reposData.map(r => {
+              if (r.language) langSet.add(r.language);
 
-            return {
-              name: r.name,
-              description: r.description || 'Public GitHub software project',
-              stars: r.stargazers_count || 0,
-              forks: r.forks_count || 0,
-              lang: r.language || 'Code',
-              url: r.html_url || `https://github.com/${cleanUsername}/${r.name}`,
-              updatedAt: r.pushed_at ? new Date(r.pushed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently'
-            };
-          });
+              if (r.pushed_at) {
+                const pushDate = r.pushed_at.slice(0, 10);
+                if (!githubCalendar[pushDate]) {
+                  githubCalendar[pushDate] = 1;
+                }
+              }
+
+              return {
+                name: r.name,
+                description: r.description || 'Public GitHub software project',
+                stars: r.stargazers_count || 0,
+                forks: r.forks_count || 0,
+                lang: r.language || 'Code',
+                url: r.html_url || `https://github.com/${cleanUsername}/${r.name}`,
+                updatedAt: r.pushed_at ? new Date(r.pushed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently'
+              };
+            });
+          }
         }
-      }
-    } catch (e) {
-      console.warn('GitHub repos fetch error:', e.message);
+      } catch (e) {}
     }
 
     // Step E: Compute Final Verified Aggregates
@@ -301,7 +412,6 @@ export const profileSyncService = {
     if (!totalCommitsAllTime) totalCommitsAllTime = calculatedSum;
     if (!totalCommitsCurrentYear) totalCommitsCurrentYear = calculatedSum;
 
-    // Build yearsTotal dictionary if not populated
     if (Object.keys(yearsTotal).length === 0 && calculatedSum > 0) {
       Object.keys(githubCalendar).forEach(dateStr => {
         const yr = dateStr.slice(0, 4);
@@ -309,7 +419,7 @@ export const profileSyncService = {
       });
     }
 
-    return {
+    const result = {
       source: 'live_github_complete_matrix',
       publicRepos: userData.public_repos || repos.length,
       followers: userData.followers || 0,
@@ -322,13 +432,16 @@ export const profileSyncService = {
       topLanguages: Array.from(langSet).slice(0, 6),
       recentRepositories: repos
     };
+
+    writeSyncCache(cacheKey, result);
+    return result;
   },
 
   // 3. Complete combined sync fetcher (LeetCode + GitHub in parallel)
-  async fetchCompleteStudentProfile(leetcodeUsername, githubUsername) {
+  async fetchCompleteStudentProfile(leetcodeUsername, githubUsername, options = {}) {
     const [lcResult, ghResult] = await Promise.allSettled([
-      leetcodeUsername ? this.fetchLeetCodeStats(leetcodeUsername) : Promise.resolve(null),
-      githubUsername ? this.fetchGitHubStats(githubUsername) : Promise.resolve(null)
+      leetcodeUsername ? this.fetchLeetCodeStats(leetcodeUsername, options) : Promise.resolve(null),
+      githubUsername ? this.fetchGitHubStats(githubUsername, options) : Promise.resolve(null)
     ]);
 
     return {
