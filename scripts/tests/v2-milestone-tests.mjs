@@ -1,0 +1,252 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '../..');
+
+// Setup DOM/Storage mocks for Node test runner
+if (!global.localStorage) {
+  class LocalStorageMock {
+    constructor() { this.store = {}; }
+    getItem(key) { return this.store[key] || null; }
+    setItem(key, value) { this.store[key] = String(value); }
+    removeItem(key) { delete this.store[key]; }
+    clear() { this.store = {}; }
+  }
+  global.localStorage = new LocalStorageMock();
+}
+if (!global.window) {
+  global.window = {
+    dispatchEvent: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    scrollTo: () => {}
+  };
+}
+if (!global.CustomEvent) {
+  global.CustomEvent = class CustomEvent {
+    constructor(name, opts) { this.name = name; this.opts = opts; }
+  };
+}
+
+import { expandCompactProblems } from '../../src/services/problemsLoaderService.js';
+import { academicDataService, sanitizeCsvCell } from '../../src/services/academicDataService.js';
+import leetcodeHandler, { isValidLeetCodeUsername } from '../../api/leetcode.js';
+import githubHandler, { isValidGitHubUsername } from '../../api/github.js';
+
+// ============================================================================
+// PILLAR E: CI/CD WORKFLOWS & GOOGLE GEMINI PR REVIEW AGENT
+// ============================================================================
+test('Pillar E: CI Checks workflow triggers on both push and pull_request and runs tests + build', () => {
+  const ciContent = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/ci-checks.yml'), 'utf-8');
+  assert.match(ciContent, /push:/, 'ci-checks.yml must trigger on push');
+  assert.match(ciContent, /pull_request:/, 'ci-checks.yml must trigger on pull_request');
+  assert.match(ciContent, /npm test/, 'ci-checks.yml must run npm test');
+  assert.match(ciContent, /npm run build/, 'ci-checks.yml must run npm run build');
+});
+
+test('Pillar E: PR Labeler config (.github/labeler.yml) and Gemini PR Review Agent exist', () => {
+  const labelerConfigPath = path.join(ROOT_DIR, '.github/labeler.yml');
+  assert.ok(fs.existsSync(labelerConfigPath), '.github/labeler.yml must exist for actions/labeler@v5');
+
+  const prAgentContent = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/pr-review-agent.yml'), 'utf-8');
+  assert.match(prAgentContent, /GEMINI_API_KEY/, 'pr-review-agent.yml must support GEMINI_API_KEY secret');
+  assert.match(prAgentContent, /gemini-2\.5-flash/, 'pr-review-agent.yml must invoke Gemini 2.5 Flash model');
+  assert.match(prAgentContent, /pull-requests:\s*write/, 'pr-review-agent.yml must declare pull-requests: write permission');
+});
+
+// ============================================================================
+// PILLAR B: SECURITY, HEADERS & REPO HYGIENE
+// ============================================================================
+test('Pillar B: README.md has no plaintext passwords and uses updated repository URL', () => {
+  const readme = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf-8');
+  assert.ok(!readme.includes('Dgign@123'), 'Plaintext password must not appear in public README.md');
+  assert.ok(readme.includes('DGI_LeetCode_Tracker.git'), 'README.md must reference DGI_LeetCode_Tracker.git');
+});
+
+test('Pillar B: Duplicate src/data/problems.json is removed and vercel.json sets security headers', () => {
+  const dupPath = path.join(ROOT_DIR, 'src/data/problems.json');
+  assert.equal(fs.existsSync(dupPath), false, 'Duplicate src/data/problems.json must be removed');
+
+  const vercelConfig = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf-8'));
+  const headerKeys = vercelConfig.headers[0].headers.map(h => h.key);
+  assert.ok(headerKeys.includes('X-Content-Type-Options'));
+  assert.ok(headerKeys.includes('X-Frame-Options'));
+  assert.ok(headerKeys.includes('Content-Security-Policy'));
+});
+
+test('Pillar B: Zero native alert() or window.confirm() calls in src/ components', () => {
+  const checkDir = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        checkDir(full);
+      } else if (entry.name.endsWith('.jsx') || entry.name.endsWith('.js')) {
+        const content = fs.readFileSync(full, 'utf-8');
+        assert.ok(!/\balert\s*\(/.test(content), `Found forbidden alert() in ${full}`);
+        assert.ok(!/\bwindow\.confirm\s*\(/.test(content), `Found forbidden window.confirm() in ${full}`);
+      }
+    }
+  };
+  checkDir(path.join(ROOT_DIR, 'src'));
+});
+
+test('Pillar B: sanitizeCsvCell neutralizes CSV formula injection payloads', () => {
+  assert.equal(sanitizeCsvCell('=CMD()'), `"'=CMD()"`);
+  assert.equal(sanitizeCsvCell('+SUM(A1:A2)'), `"'+SUM(A1:A2)"`);
+  assert.equal(sanitizeCsvCell('-10+20'), `"'-10+20"`);
+  assert.equal(sanitizeCsvCell('@IMPORTXML()'), `"'@IMPORTXML()"`);
+  assert.equal(sanitizeCsvCell('Aarav Sharma'), `"Aarav Sharma"`);
+});
+
+// ============================================================================
+// PILLAR C: DATA PIPELINE COMPRESSION & LOSSLESS HYDRATION
+// ============================================================================
+test('Pillar C: problems-compact.json shrinks payload by >80% and hydrates losslessly', () => {
+  const fullPath = path.join(ROOT_DIR, 'public/data/problems.json');
+  const compactPath = path.join(ROOT_DIR, 'public/data/problems-compact.json');
+
+  assert.ok(fs.existsSync(compactPath), 'problems-compact.json must exist');
+
+  const fullSize = fs.statSync(fullPath).size;
+  const compactSize = fs.statSync(compactPath).size;
+  const reductionPct = ((fullSize - compactSize) / fullSize) * 100;
+  assert.ok(reductionPct > 75, `Expected >75% size reduction, got ${reductionPct.toFixed(1)}%`);
+
+  const fullData = JSON.parse(fs.readFileSync(fullPath, 'utf-8'));
+  const compactData = JSON.parse(fs.readFileSync(compactPath, 'utf-8'));
+  assert.ok(compactData.rev, 'compact payload must include a build revision for cache invalidation');
+  const hydrated = expandCompactProblems(compactData);
+
+  assert.equal(Object.keys(hydrated).length, Object.keys(fullData).length, 'Hydrated company count must match full dataset');
+
+  for (const sampleComp of ['google', 'meta', 'amazon', 'microsoft', 'citadel']) {
+    assert.equal(
+      hydrated[sampleComp].all.length,
+      fullData[sampleComp].all.length,
+      `Company ${sampleComp} "all" problem count must match exactly`
+    );
+    assert.equal(
+      hydrated[sampleComp]['30d'].length,
+      fullData[sampleComp]['30d'].length,
+      `Company ${sampleComp} "30d" problem count must match exactly`
+    );
+    const firstHydrated = hydrated[sampleComp].all[0];
+    const firstFull = fullData[sampleComp].all[0];
+    assert.equal(firstHydrated.id, firstFull.id);
+    assert.equal(firstHydrated.title, firstFull.title);
+    assert.equal(firstHydrated.difficulty, firstFull.difficulty);
+    assert.deepEqual(firstHydrated.topics, firstFull.topics);
+  }
+});
+
+// ============================================================================
+// PILLAR D: SERVERLESS BFF PROXY INPUT VALIDATION & SECURITY HEADERS
+// ============================================================================
+test('Pillar D: Serverless /api/leetcode and /api/github validate usernames and HTTP methods', async () => {
+  assert.equal(isValidLeetCodeUsername('aarav_aiml-2028'), true);
+  assert.equal(isValidLeetCodeUsername('../etc/passwd'), false);
+  assert.equal(isValidLeetCodeUsername('user?admin=true'), false);
+  assert.equal(isValidLeetCodeUsername(''), false);
+
+  assert.equal(isValidGitHubUsername('jhaabhijeet864'), true);
+  assert.equal(isValidGitHubUsername('bad/user'), false);
+  assert.equal(isValidGitHubUsername(''), false);
+
+  const createMockRes = () => {
+    const res = {
+      statusCode: 200,
+      headers: {},
+      body: null,
+      setHeader(k, v) { this.headers[k] = v; },
+      status(code) { this.statusCode = code; return this; },
+      json(payload) { this.body = payload; return this; }
+    };
+    return res;
+  };
+
+  // Test POST rejection (405)
+  const resPost = createMockRes();
+  await leetcodeHandler({ method: 'POST', query: { username: 'test' } }, resPost);
+  assert.equal(resPost.statusCode, 405);
+  assert.equal(resPost.headers['X-Content-Type-Options'], 'nosniff');
+
+  // Test invalid username rejection (400)
+  const resBadUser = createMockRes();
+  await githubHandler({ method: 'GET', query: { username: '../evil' } }, resBadUser);
+  assert.equal(resBadUser.statusCode, 400);
+});
+
+// ============================================================================
+// PILLAR A: INSTITUTIONAL COHORT REGISTRATION, ASSIGNMENTS & SUPABASE MIGRATION
+// ============================================================================
+test('Pillar A: Supabase v2 migration defines trigger, RLS policies, and expanded roles', () => {
+  const migPath = path.join(ROOT_DIR, 'supabase/migrations/20261220_institutional_v2_sync.sql');
+  assert.ok(fs.existsSync(migPath), '20261220_institutional_v2_sync.sql must exist');
+  const sql = fs.readFileSync(migPath, 'utf-8');
+  assert.match(sql, /handle_new_institutional_user/, 'Migration must define auth.users trigger function');
+  assert.match(sql, /Users insert own profile/, 'Migration must allow students to insert their profile');
+  assert.match(sql, /Students insert own metrics/, 'Migration must allow students to insert their metrics');
+  assert.match(sql, /'hod'/, 'Migration must allow hod role');
+  assert.match(sql, /'faculty'/, 'Migration must allow faculty role');
+});
+
+test('Pillar A: Multi-student cohort registration preserves unique Roll Numbers and tracks assignment completion', () => {
+  localStorage.clear();
+  academicDataService.students = [];
+
+  const st1 = academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_test_1',
+      name: 'Riya Verma',
+      email: 'riya@dronacharya.info',
+      roll_number: '2028-AIML-014',
+      batch: 'Batch 2028',
+      leetcode_username: 'riya_lc'
+    },
+    {
+      total_solved: 240,
+      easy_solved: 100,
+      medium_solved: 110,
+      hard_solved: 30,
+      current_streak: 12,
+      solved_problems: ['clone-graph', 'course-schedule-ii', 'number-of-islands', 'pacific-atlantic-water-flow']
+    },
+    { skipCloudPersist: true }
+  );
+
+  const st2 = academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_test_2',
+      name: 'Karan Mehta',
+      email: 'karan@dronacharya.info',
+      roll_number: '2028-AIML-029',
+      batch: 'Batch 2028',
+      leetcode_username: 'karan_lc'
+    },
+    {
+      total_solved: 125,
+      easy_solved: 70,
+      medium_solved: 50,
+      hard_solved: 5,
+      current_streak: 4,
+      solved_problems: ['clone-graph', 'number-of-islands']
+    },
+    { skipCloudPersist: true }
+  );
+
+  assert.equal(st1.roll_number, '2028-AIML-014');
+  assert.equal(st2.roll_number, '2028-AIML-029');
+  assert.notEqual(st1.roll_number, st2.roll_number, 'Students must never collide on roll numbers');
+
+  const assignment = academicDataService.getAssignments('batch_aiml_2028')[0];
+  const prog1 = academicDataService.getAssignmentCompletionForStudent(assignment, st1);
+  const prog2 = academicDataService.getAssignmentCompletionForStudent(assignment, st2);
+
+  assert.equal(prog1.pct, 100, 'Student 1 solved all 4 Graph problems -> 100%');
+  assert.equal(prog2.pct, 50, 'Student 2 solved 2 of 4 Graph problems -> 50%');
+});

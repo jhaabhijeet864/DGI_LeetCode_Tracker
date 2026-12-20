@@ -1,34 +1,44 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Users, Search, Filter, Flame, Trophy, GitBranch,
-  ExternalLink, Eye, Plus, BookOpen, CheckCircle2,
-  Calendar, Download, ArrowUpDown, ShieldCheck, AlertCircle, ChevronDown, ChevronUp, Code2, Linkedin, X
+  Search, Flame, Trophy, GitBranch,
+  Eye, Plus, BookOpen,
+  Download, ChevronDown, ChevronUp, Code2, X, RefreshCw
 } from 'lucide-react';
 import { academicDataService, DEFAULT_BATCHES } from '../../services/academicDataService';
+import { useAuth } from '../../context/AuthContext';
 
 export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
   const navigate = useNavigate();
+  const { showToast } = useAuth();
   const [selectedBatchId, setSelectedBatchId] = useState(initialBatchId);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [sortBy, setSortBy] = useState('RANK_ASC'); // 'RANK_ASC', 'SOLVED_DESC', 'STREAK_DESC', 'RATING_DESC'
+  const [sortBy, setSortBy] = useState('RANK_ASC');
   const [isExpandedBeyondTen, setIsExpandedBeyondTen] = useState(false);
   const [isAssignmentModalOpen, setIsAssignmentModalOpen] = useState(false);
   const [newAssignmentTitle, setNewAssignmentTitle] = useState('');
   const [newAssignmentDesc, setNewAssignmentDesc] = useState('');
   const [newAssignmentProblems, setNewAssignmentProblems] = useState('Clone Graph, Course Schedule II, Edit Distance, Word Break');
   const [assignmentSuccess, setAssignmentSuccess] = useState(false);
+  const [dataTick, setDataTick] = useState(0);
+  const [isSyncingCohort, setIsSyncingCohort] = useState(false);
+
+  useEffect(() => {
+    const onUpdate = () => setDataTick(t => t + 1);
+    academicDataService.syncFromSupabase().then(onUpdate);
+    window.addEventListener('dgi_academic_data_updated', onUpdate);
+    return () => window.removeEventListener('dgi_academic_data_updated', onUpdate);
+  }, []);
 
   const students = useMemo(() => {
     return academicDataService.getStudentsByBatch(selectedBatchId);
-  }, [selectedBatchId]);
+  }, [selectedBatchId, dataTick]);
 
   const assignments = useMemo(() => {
     return academicDataService.getAssignments(selectedBatchId);
-  }, [selectedBatchId, assignmentSuccess]);
+  }, [selectedBatchId, assignmentSuccess, dataTick]);
 
-  // Sort and Filter Students
   const sortedStudents = useMemo(() => {
     return [...students].sort((a, b) => {
       if (sortBy === 'RANK_ASC') return (a.dept_rank || 99) - (b.dept_rank || 99);
@@ -39,16 +49,10 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
     });
   }, [students, sortBy]);
 
-  // Top 3 Podium
   const topThree = useMemo(() => sortedStudents.slice(0, 3), [sortedStudents]);
-
-  // Ranks 4 to 10
   const ranksFourToTen = useMemo(() => sortedStudents.slice(3, 10), [sortedStudents]);
-
-  // Ranks 11+
   const ranksElevenPlus = useMemo(() => sortedStudents.slice(10), [sortedStudents]);
 
-  // Filtered Roster for Table
   const filteredStudents = useMemo(() => {
     return sortedStudents.filter(s => {
       const matchSearch = s.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -59,31 +63,56 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
     });
   }, [sortedStudents, searchQuery, statusFilter]);
 
-  const handleCreateAssignment = (e) => {
+  const handleSyncAllProfiles = async () => {
+    setIsSyncingCohort(true);
+    try {
+      const summary = await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
+      setDataTick(t => t + 1);
+      if (showToast) {
+        if (summary) {
+          showToast(`Synced ${summary.syncedCount} of ${summary.total} profiles (${summary.failedCount} failed/skipped)`);
+        } else {
+          showToast('Synced live LeetCode & GitHub stats for all enrolled students!');
+        }
+      }
+    } catch (e) {
+      if (showToast) showToast('Failed to sync cohort profiles.', 'error');
+    } finally {
+      setIsSyncingCohort(false);
+    }
+  };
+
+  const handleCreateAssignment = async (e) => {
     e.preventDefault();
     if (!newAssignmentTitle.trim()) return;
 
-    const titlesArray = newAssignmentProblems.split(',').map(p => p.trim()).filter(Boolean);
-    academicDataService.createAssignment({
-      batch_id: selectedBatchId,
-      title: newAssignmentTitle,
-      description: newAssignmentDesc,
-      problem_titles: titlesArray,
-      due_date: new Date(Date.now() + 7 * 86400000).toISOString(),
-      created_by_name: 'Prof. Mukesh Bhardwaj'
-    });
+    try {
+      const titlesArray = newAssignmentProblems.split(',').map(p => p.trim()).filter(Boolean);
+      await academicDataService.createAssignment({
+        batch_id: selectedBatchId,
+        title: newAssignmentTitle,
+        description: newAssignmentDesc,
+        problem_titles: titlesArray,
+        due_date: new Date(Date.now() + 7 * 86400000).toISOString(),
+        created_by_name: user?.name || 'Prof. Mukesh Bhardwaj'
+      });
 
-    setNewAssignmentTitle('');
-    setNewAssignmentDesc('');
-    setAssignmentSuccess(true);
-    setTimeout(() => {
-      setAssignmentSuccess(false);
-      setIsAssignmentModalOpen(false);
-    }, 1500);
+      setNewAssignmentTitle('');
+      setNewAssignmentDesc('');
+      setNewAssignmentProblems('');
+      setAssignmentSuccess(true);
+      setDataTick(t => t + 1);
+      setTimeout(() => {
+        setAssignmentSuccess(false);
+        setIsAssignmentModalOpen(false);
+      }, 1200);
+    } catch (err) {
+      if (showToast) showToast('Failed to create assignment: ' + err.message, 'error');
+    }
   };
 
   const handleOpenInspectorPage = (student) => {
-    navigate(`/portal/inspector/${student.roll_number}`);
+    navigate(`/portal/inspector/${encodeURIComponent(student.roll_number)}`);
   };
 
   const currentBatch = DEFAULT_BATCHES.find(b => b.id === selectedBatchId) || { name: 'AI & ML Department — Batch 2028' };
@@ -114,112 +143,99 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
             {currentBatch.name}
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.2rem' }}>
-            Academic Cohort Tracking • Batch 2028 (3rd Year)
+            Academic Cohort Tracking, Batch Assignments & Dossier Export ({students.length} Students)
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <select
+            value={selectedBatchId}
+            onChange={(e) => setSelectedBatchId(e.target.value)}
+            style={{
+              background: 'var(--bg-secondary)',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-main)',
+              padding: '0.55rem 0.75rem',
+              borderRadius: 'var(--radius-sm)',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              cursor: 'pointer'
+            }}
+          >
+            {DEFAULT_BATCHES.map(b => (
+              <option key={b.id} value={b.id}>{b.name}</option>
+            ))}
+          </select>
+
+          <button
+            onClick={handleSyncAllProfiles}
+            disabled={isSyncingCohort}
+            className="btn btn-secondary"
+            style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem' }}
+          >
+            <RefreshCw size={14} className={isSyncingCohort ? 'animate-spin' : ''} />
+            {isSyncingCohort ? 'Syncing...' : 'Sync Cohort'}
+          </button>
+
+          <button
+            onClick={() => academicDataService.exportBatchToCSV(selectedBatchId)}
+            className="btn btn-secondary"
+            style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem' }}
+          >
+            <Download size={14} /> Export CSV
+          </button>
+
           <button
             onClick={() => setIsAssignmentModalOpen(true)}
             className="btn btn-primary"
             style={{ padding: '0.55rem 1rem', fontSize: '0.825rem' }}
           >
-            <Plus size={15} /> Create AI & ML Assignment
+            <Plus size={15} /> Create Assignment
           </button>
         </div>
       </div>
 
-      {/* 🏆 UPPER LEVEL LEADERBOARD — TOP 3 PODIUM */}
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <Trophy size={18} color="var(--medium-color)" />
-            AI & ML Department Leaderboard — Batch 2028
-          </h2>
-          <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
-            Ranked by LeetCode Solved & Contest Velocity
+      {/* 📚 ACTIVE BATCH ASSIGNMENTS & COMPLETION OVERVIEW */}
+      <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <BookOpen size={18} color="#f97316" />
+            Published Department Assignments ({assignments.length})
+          </h3>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+            Auto-verified against student solved problem sets
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
-          {topThree.map((st, i) => {
-            const isGold = i === 0;
-            const isSilver = i === 1;
-            const isBronze = i === 2;
-            const rankBadgeColor = isGold ? '#fbbf24' : isSilver ? '#94a3b8' : '#cd7f32';
-
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+          {assignments.map(asg => {
+            const completedStudents = students.filter(
+              st => academicDataService.getAssignmentCompletionForStudent(asg, st).pct === 100
+            ).length;
             return (
               <div
-                key={st.id}
-                className="glass-card"
-                onClick={() => handleOpenInspectorPage(st)}
+                key={asg.id}
                 style={{
-                  padding: '1.5rem',
-                  borderRadius: 'var(--radius-lg)',
-                  border: `1px solid ${rankBadgeColor}`,
-                  boxShadow: isGold ? '0 8px 24px rgba(251, 191, 36, 0.18)' : isSilver ? '0 8px 24px rgba(148, 163, 184, 0.15)' : '0 8px 24px rgba(205, 127, 50, 0.18)',
-                  cursor: 'pointer',
-                  position: 'relative',
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '1.1rem',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '1rem',
-                  transition: 'transform 0.2s ease, border-color 0.2s ease'
+                  gap: '0.6rem'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '50%',
-                      background: 'var(--bg-secondary)',
-                      border: `2px solid ${rankBadgeColor}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      color: 'var(--text-main)',
-                      fontSize: '1rem'
-                    }}>
-                      {st.full_name.charAt(0)}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)' }}>
-                        {st.full_name}
-                      </div>
-                      <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>
-                        {st.roll_number}
-                      </div>
-                    </div>
-                  </div>
-
-                  <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.1)', color: rankBadgeColor, borderColor: rankBadgeColor, fontSize: '0.85rem', fontWeight: 800, padding: '0.3rem 0.65rem' }}>
-                    #{st.dept_rank}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>{asg.title}</h4>
+                  <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
+                    {completedStudents}/{students.length} Completed
                   </span>
                 </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Solved</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0}</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Streak</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--medium-color)' }}>{st.metrics?.current_streak || 0}d</div>
-                  </div>
-                  <div>
-                    <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Rating</div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{st.metrics?.contest_rating || 0}</div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
-                  <span style={{ color: 'var(--text-dim)' }}>
-                    Handles: {st.leetcode_username ? `LC: @${st.leetcode_username}` : 'Unlinked'}
-                  </span>
-                  <span style={{ color: 'var(--easy-color)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                    <Eye size={13} /> View Candidate Portfolio Page
-                  </span>
+                <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>{asg.description}</p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                  {(asg.problem_titles || []).map((t, i) => (
+                    <span key={i} className="badge badge-accent" style={{ fontSize: '0.675rem' }}>{t}</span>
+                  ))}
                 </div>
               </div>
             );
@@ -227,142 +243,206 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
         </div>
       </div>
 
-      {/* 📊 RANKS #4 TO #10 LIST & "SEE MORE" DROPDOWN */}
-      <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)' }}>
-            Department Ranks #4 to #10 (Batch 2028)
-          </h3>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Click any student row to open candidate portfolio page
-          </span>
-        </div>
+      {/* 🏆 UPPER LEVEL LEADERBOARD — TOP 3 PODIUM */}
+      {topThree.length > 0 && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Trophy size={18} color="var(--medium-color)" />
+              AI & ML Department Leaderboard
+            </h2>
+            <span style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
+              Ranked by LeetCode Solved & Contest Velocity
+            </span>
+          </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-          {ranksFourToTen.map((st) => (
-            <div
-              key={st.id}
-              onClick={() => handleOpenInspectorPage(st)}
-              style={{
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-md)',
-                padding: '0.75rem 1rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                cursor: 'pointer',
-                transition: 'border-color 0.15s ease'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
-              onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-muted)', width: '28px' }}>
-                  #{st.dept_rank}
-                </span>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-main)' }}>{st.full_name}</div>
-                  <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)' }}>{st.roll_number}</div>
-                </div>
-              </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
+            {topThree.map((st, i) => {
+              const isGold = i === 0;
+              const isSilver = i === 1;
+              const rankBadgeColor = isGold ? '#fbbf24' : isSilver ? '#94a3b8' : '#cd7f32';
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0} Solved</div>
-                  <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0} Day Streak</div>
-                </div>
-                <button className="btn btn-secondary" style={{ padding: '0.35rem 0.65rem', fontSize: '0.725rem' }}>
-                  <Eye size={12} /> View Page
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* SEE MORE DROPDOWN / EXPAND BUTTON FOR #11+ */}
-        {ranksElevenPlus.length > 0 && (
-          <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-            <button
-              onClick={() => setIsExpandedBeyondTen(prev => !prev)}
-              className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.6rem', fontSize: '0.825rem' }}
-            >
-              {isExpandedBeyondTen ? (
-                <> <ChevronUp size={16} /> Hide Students (#11+) </>
-              ) : (
-                <> <ChevronDown size={16} /> See More Students (#11 to #{students.length}) </>
-              )}
-            </button>
-
-            {isExpandedBeyondTen && (
-              <div style={{ marginTop: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                {ranksElevenPlus.map((st) => (
-                  <div
-                    key={st.id}
-                    onClick={() => handleOpenInspectorPage(st)}
-                    style={{
-                      background: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-color)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: '0.75rem 1rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                      <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-muted)', width: '28px' }}>
-                        #{st.dept_rank}
-                      </span>
+              return (
+                <div
+                  key={st.id}
+                  className="glass-card"
+                  onClick={() => handleOpenInspectorPage(st)}
+                  style={{
+                    padding: '1.5rem',
+                    borderRadius: 'var(--radius-lg)',
+                    border: `1px solid ${rankBadgeColor}`,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '50%',
+                        background: 'var(--bg-secondary)',
+                        border: `2px solid ${rankBadgeColor}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontWeight: 800,
+                        color: 'var(--text-main)',
+                        fontSize: '1rem'
+                      }}>
+                        {st.full_name.charAt(0)}
+                      </div>
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-main)' }}>{st.full_name}</div>
-                        <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)' }}>{st.roll_number}</div>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)' }}>
+                          {st.full_name}
+                        </div>
+                        <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>
+                          {st.roll_number}
+                        </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
-                      <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0} Solved</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0} Day Streak</div>
-                      </div>
-                      <button className="btn btn-secondary" style={{ padding: '0.35rem 0.65rem', fontSize: '0.725rem' }}>
-                        <Eye size={12} /> View Page
-                      </button>
+                    <span className="badge" style={{ background: 'rgba(251, 191, 36, 0.1)', color: rankBadgeColor, borderColor: rankBadgeColor, fontSize: '0.85rem', fontWeight: 800, padding: '0.3rem 0.65rem' }}>
+                      #{st.dept_rank}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', background: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                    <div>
+                      <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Solved</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Streak</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--medium-color)' }}>{st.metrics?.current_streak || 0}d</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)' }}>Rating</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>{st.metrics?.contest_rating || 0}</div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
+                </div>
+              );
+            })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* 📊 RANKS #4 TO #10 LIST & "SEE MORE" DROPDOWN */}
+      {ranksFourToTen.length > 0 && (
+        <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)' }}>
+              Department Ranks #4 to #10
+            </h3>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              Click any student row to open candidate portfolio page
+            </span>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+            {ranksFourToTen.map((st) => (
+              <div
+                key={st.id}
+                onClick={() => handleOpenInspectorPage(st)}
+                style={{
+                  background: 'var(--bg-secondary)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '0.75rem 1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                  <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-muted)', width: '28px' }}>
+                    #{st.dept_rank}
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-main)' }}>{st.full_name}</div>
+                    <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)' }}>{st.roll_number}</div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0} Solved</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0} Day Streak</div>
+                  </div>
+                  <button className="btn btn-secondary" style={{ padding: '0.35rem 0.65rem', fontSize: '0.725rem' }}>
+                    <Eye size={12} /> View Page
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {ranksElevenPlus.length > 0 && (
+            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+              <button
+                onClick={() => setIsExpandedBeyondTen(prev => !prev)}
+                className="btn btn-secondary"
+                style={{ width: '100%', padding: '0.6rem', fontSize: '0.825rem' }}
+              >
+                {isExpandedBeyondTen ? (
+                  <> <ChevronUp size={16} /> Hide Students (#11+) </>
+                ) : (
+                  <> <ChevronDown size={16} /> See More Students (#11 to #{students.length}) </>
+                )}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* FULL STUDENT ROSTER TABLE */}
       <div className="glass-card" style={{ padding: '1.25rem', borderRadius: 'var(--radius-lg)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)' }}>
-              AI & ML Complete Student Directory (Batch 2028)
+              AI & ML Complete Student Directory
             </h3>
             <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
-              Click any row to open the complete candidate portfolio page
+              Filter by academic standing, search by roll number or handle, and inspect student portfolios
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ position: 'relative', width: '220px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', width: '210px' }}>
               <Search size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search student..."
+                placeholder="Search student or roll no..."
                 className="input-search"
-                style={{ paddingLeft: '2.2rem', padding: '0.4rem 0.75rem 0.4rem 2.2rem', fontSize: '0.775rem' }}
+                style={{ padding: '0.4rem 0.75rem 0.4rem 2.2rem', fontSize: '0.775rem' }}
               />
             </div>
+
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              style={{
+                background: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                color: 'var(--text-main)',
+                padding: '0.4rem 0.65rem',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '0.775rem',
+                outline: 'none'
+              }}
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="Exceptional">Exceptional</option>
+              <option value="Active">Active</option>
+              <option value="Needs Attention">Needs Attention</option>
+              <option value="At-Risk">At-Risk</option>
+            </select>
 
             <select
               value={sortBy}
@@ -406,9 +486,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
                   <tr
                     key={student.id}
                     onClick={() => handleOpenInspectorPage(student)}
-                    style={{ borderBottom: '1px solid var(--border-color)', cursor: 'pointer', transition: 'background 0.15s ease' }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-secondary)'}
-                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                    style={{ borderBottom: '1px solid var(--border-color)', cursor: 'pointer' }}
                   >
                     <td style={{ padding: '1rem', fontWeight: 800, color: 'var(--text-main)' }}>
                       #{student.dept_rank}
@@ -424,7 +502,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
                     </td>
 
                     <td style={{ padding: '1rem' }}>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                         {student.leetcode_username && (
                           <span className="badge" style={{ background: 'rgba(249, 115, 22, 0.1)', color: '#f97316', borderColor: 'rgba(249, 115, 22, 0.25)', fontSize: '0.675rem' }}>
                             <Code2 size={11} /> @{student.leetcode_username}
@@ -471,6 +549,14 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
                   </tr>
                 );
               })}
+
+              {filteredStudents.length === 0 && (
+                <tr>
+                  <td colSpan={8} style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    No enrolled students match the current filter.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -507,12 +593,12 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
               Create AI & ML Department Assignment
             </h3>
             <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-              Assign required DSA problem sets to the AI & ML Batch 2028 cohort.
+              Assign required DSA problem sets to the {currentBatch.name} cohort.
             </p>
 
             {assignmentSuccess && (
               <div style={{ padding: '0.6rem 0.85rem', background: 'var(--easy-bg)', color: 'var(--easy-color)', borderRadius: 'var(--radius-sm)', fontSize: '0.8rem', marginBottom: '1rem' }}>
-                Assignment created successfully!
+                Assignment created and published to cohort!
               </div>
             )}
 
@@ -559,7 +645,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
               </div>
 
               <button type="submit" className="btn btn-primary" style={{ padding: '0.65rem', marginTop: '0.5rem' }}>
-                Publish Assignment to AI & ML Batch 2028
+                Publish Assignment to Cohort
               </button>
             </form>
           </div>

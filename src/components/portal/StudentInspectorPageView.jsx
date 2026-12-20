@@ -17,15 +17,57 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
   const params = useParams();
   const navigate = useNavigate();
 
-  const rollNumber = propRollNumber || params.rollNumber || '2028-AIML-001';
-  const student = useMemo(() => academicDataService.getStudentByRoll(rollNumber), [rollNumber]);
+  const rawRoll = propRollNumber || params.rollNumber || '2028-AIML-001';
+  const rollNumber = decodeURIComponent(rawRoll);
+  const [dataTick, setDataTick] = useState(0);
+  const student = useMemo(() => academicDataService.getStudentByRoll(rollNumber), [rollNumber, dataTick]);
 
+  useEffect(() => {
+    const onUpdate = () => setDataTick(t => t + 1);
+    academicDataService.syncFromSupabase().then(onUpdate);
+    window.addEventListener('dgi_academic_data_updated', onUpdate);
+    return () => window.removeEventListener('dgi_academic_data_updated', onUpdate);
+  }, []);
+
+  if (!student) {
+    return (
+      <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
+        <AlertCircle size={48} color="var(--hard-color)" style={{ marginBottom: '1rem' }} />
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>Student Profile Not Found</h2>
+        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>No student found with Roll Number: {rollNumber}</p>
+        <button onClick={() => navigate('/portal/faculty')} className="btn btn-primary">
+          Return to Cohort Roster
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <LoadedStudentInspector 
+      student={student} 
+      rollNumber={rollNumber} 
+      onDataTick={() => setDataTick(t => t + 1)} 
+    />
+  );
+}
+
+function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
+  const navigate = useNavigate();
   const [notes, setNotes] = useState(student?.mentor_notes || '');
   const [statusTag, setStatusTag] = useState(student?.status_tag || 'Exceptional');
+  const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSyncingLive, setIsSyncingLive] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState('');
+
+  // Hydrate draft notes and status tag if student updates from cloud sync and user hasn't typed edits
+  useEffect(() => {
+    if (!isDirty && student) {
+      setNotes(student.mentor_notes || '');
+      setStatusTag(student.status_tag || 'Exceptional');
+    }
+  }, [student?.roll_number, student?.mentor_notes, student?.status_tag, isDirty]);
 
   useEffect(() => {
     if (student && (student.leetcode_username || student.github_username)) {
@@ -59,7 +101,8 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
         recent_repositories: ghData?.recentRepositories || student.metrics?.recent_repositories || []
       };
 
-      academicDataService.registerOrSyncStudent(student, updatedMetrics);
+      await academicDataService.registerOrSyncStudent(student, updatedMetrics);
+      onDataTick?.();
       setSyncFeedback('100% Live metrics & heatmaps fetched!');
     } catch (e) {
       console.error(e);
@@ -69,19 +112,6 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
       setTimeout(() => setSyncFeedback(''), 3500);
     }
   };
-
-  if (!student) {
-    return (
-      <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
-        <AlertCircle size={48} color="var(--hard-color)" style={{ marginBottom: '1rem' }} />
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)' }}>Student Profile Not Found</h2>
-        <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>No student found with Roll Number: {rollNumber}</p>
-        <button onClick={() => navigate('/portal/faculty')} className="btn btn-primary">
-          Return to Cohort Roster
-        </button>
-      </div>
-    );
-  }
 
   const metrics = student.metrics || {};
   const recentRepos = metrics.recent_repositories || [];
@@ -280,16 +310,23 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
     return '#39d353';
   };
 
-  const handleSaveNotes = (e) => {
+  const handleSaveNotes = async (e) => {
     e.preventDefault();
     setIsSaving(true);
-    academicDataService.updateStudentEvaluation(student.roll_number, {
-      mentor_notes: notes,
-      status_tag: statusTag
-    });
-    setSaveSuccess(true);
-    setIsSaving(false);
-    setTimeout(() => setSaveSuccess(false), 2500);
+    try {
+      await academicDataService.updateStudentEvaluation(student.roll_number, {
+        mentor_notes: notes,
+        status_tag: statusTag
+      });
+      setIsDirty(false);
+      setSaveSuccess(true);
+      onDataTick?.();
+    } catch (err) {
+      console.error('Failed to save student evaluation:', err);
+    } finally {
+      setIsSaving(false);
+      setTimeout(() => setSaveSuccess(false), 2500);
+    }
   };
 
   return (
@@ -847,7 +884,10 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>Academic Standing:</span>
             <select 
               value={statusTag} 
-              onChange={(e) => setStatusTag(e.target.value)}
+              onChange={(e) => {
+                setStatusTag(e.target.value);
+                setIsDirty(true);
+              }}
               style={{
                 background: 'var(--bg-card)',
                 border: '1px solid var(--border-color)',
@@ -871,7 +911,10 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
         <textarea
           rows={3}
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setIsDirty(true);
+          }}
           placeholder="Write faculty feedback, interview readiness evaluation, strengths in deep learning/DSA, and TPO recommendations..."
           style={{
             width: '100%',

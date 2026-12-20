@@ -149,6 +149,8 @@ const FILE_MAP = {
   '5. All.csv': 'all'
 };
 
+const DIFF_TO_CODE = { EASY: 0, MEDIUM: 1, HARD: 2 };
+
 function getCategory(companyName) {
   const categories = [];
   for (const [cat, names] of Object.entries(CATEGORY_RULES)) {
@@ -289,7 +291,7 @@ function run() {
       : problemsByPeriod['more_6m'];
 
     companyData.totalProblems = allProblems.length > 0 ? allProblems.length : allUniqueTitlesInCompany.size;
-    
+
     companyData.periods['30d'] = problemsByPeriod['30d'].length;
     companyData.periods['3m'] = problemsByPeriod['3m'].length;
     companyData.periods['6m'] = problemsByPeriod['6m'].length;
@@ -323,6 +325,57 @@ function run() {
     .sort((a, b) => b[1] - a[1])
     .map(entry => ({ topic: entry[0], count: entry[1] }));
 
+  // Build normalized compact payload (problems-compact.json) to shrink 8.37MB -> ~1.1MB
+  const topicIndexMap = new Map();
+  const topicList = sortedGlobalTopics.map((item, idx) => {
+    topicIndexMap.set(item.topic, idx);
+    return item.topic;
+  });
+
+  const uniqueProblemsDict = {};
+  const compactCompanyMap = {};
+
+  for (const [compId, periodsObj] of Object.entries(companyProblemsMap)) {
+    compactCompanyMap[compId] = {};
+    for (const [periodKey, arr] of Object.entries(periodsObj)) {
+      if (!arr || arr.length === 0) continue;
+      compactCompanyMap[compId][periodKey] = arr.map(p => {
+        const tIndices = (p.topics || [])
+          .map(t => topicIndexMap.get(t))
+          .filter(idx => idx !== undefined);
+
+        if (!uniqueProblemsDict[p.id]) {
+          const defaultLink = `https://leetcode.com/problems/${p.id}`;
+          const cleanLink = (p.link || '').replace(/\/$/, '');
+          const customLink = cleanLink === defaultLink ? '' : p.link;
+          uniqueProblemsDict[p.id] = [
+            p.title,
+            DIFF_TO_CODE[p.difficulty] ?? 1,
+            Math.round((p.acceptanceRate || 0) * 100) / 100,
+            customLink,
+            Array.from(new Set(tIndices))
+          ];
+        } else if (tIndices.length > 0) {
+          // Merge any additional topics encountered across other companies or time periods
+          const existingSet = new Set(uniqueProblemsDict[p.id][4] || []);
+          for (const idx of tIndices) {
+            existingSet.add(idx);
+          }
+          uniqueProblemsDict[p.id][4] = Array.from(existingSet);
+        }
+        return [p.id, Math.round((p.frequency || 0) * 10) / 10];
+      });
+    }
+  }
+
+  const compactPayload = {
+    v: '2.0',
+    rev: 'v2-' + Date.now().toString(36),
+    t: topicList,
+    p: uniqueProblemsDict,
+    c: compactCompanyMap
+  };
+
   // Create directories
   if (!fs.existsSync(SRC_OUTPUT_DIR)) {
     fs.mkdirSync(SRC_OUTPUT_DIR, { recursive: true });
@@ -342,18 +395,22 @@ function run() {
     JSON.stringify(sortedGlobalTopics, null, 2)
   );
 
-  // Save heavy problems dataset to public/data
-  fs.writeFileSync(
-    path.join(PUBLIC_OUTPUT_DIR, 'problems.json'),
-    JSON.stringify(companyProblemsMap)
-  );
+  // Save full dataset (for legacy tests/fallback) and normalized compact dataset
+  const fullPath = path.join(PUBLIC_OUTPUT_DIR, 'problems.json');
+  const compactPath = path.join(PUBLIC_OUTPUT_DIR, 'problems-compact.json');
+
+  fs.writeFileSync(fullPath, JSON.stringify(companyProblemsMap));
+  fs.writeFileSync(compactPath, JSON.stringify(compactPayload));
+
+  const fullSizeMB = (fs.statSync(fullPath).size / (1024 * 1024)).toFixed(2);
+  const compactSizeMB = (fs.statSync(compactPath).size / (1024 * 1024)).toFixed(2);
 
   console.log(`✅ Build Complete!`);
   console.log(`  - Total Companies: ${companiesList.length}`);
   console.log(`  - Total Problem Entries: ${totalProblemsProcessed}`);
+  console.log(`  - Unique Normalized Problems: ${Object.keys(uniqueProblemsDict).length}`);
   console.log(`  - Total Unique Global Topics: ${sortedGlobalTopics.length}`);
-  console.log(`  - Metadata written to ${SRC_OUTPUT_DIR}`);
-  console.log(`  - Problems dataset written to ${PUBLIC_OUTPUT_DIR}/problems.json`);
+  console.log(`  - Full Dataset: ${fullSizeMB} MB | Normalized Compact Dataset: ${compactSizeMB} MB`);
 }
 
 run();

@@ -4,6 +4,17 @@ import { createClient } from '@supabase/supabase-js';
 export const DEFAULT_SUPABASE_URL = 'https://zunohlizqdoebfevsavc.supabase.co';
 export const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp1bm9obGl6cWRvZWJmZXZzYXZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY3NDE2MTgsImV4cCI6MjEwMjMxNzYxOH0.dLQadfOKpFVWGoL1L96IzWS_Vbi4F34b-5tvOHko44o';
 
+// Ensure Node.js <= 20 test environments without global WebSocket do not crash @supabase/realtime-js
+if (typeof globalThis !== 'undefined' && typeof globalThis.WebSocket === 'undefined') {
+  globalThis.WebSocket = class MockWebSocket {
+    constructor() { this.readyState = 3; }
+    close() {}
+    send() {}
+    addEventListener() {}
+    removeEventListener() {}
+  };
+}
+
 // Helper to decode JWT payload safely in browser or node
 export function getProjectRefFromJwt(jwt) {
   try {
@@ -24,17 +35,14 @@ export function resolveSupabaseUrl(rawUrl, rawKey) {
   let url = (rawUrl || '').trim();
   const key = (rawKey || '').trim();
 
-  // If user pasted JWT token into URL field (e.g. Vercel env variable mixup)
   if (url.startsWith('eyJ')) {
     const jwtRef = getProjectRefFromJwt(url);
     if (jwtRef) return `https://${jwtRef}.supabase.co`;
   }
 
-  // If URL is explicitly provided with http/https
   if (url.startsWith('http://') || url.startsWith('https://')) {
     try {
       const parsed = new URL(url);
-      // Check if hostname accidentally contains JWT
       if (parsed.hostname.startsWith('eyj') || parsed.hostname.length > 50) {
         const jwtRef = getProjectRefFromJwt(url) || getProjectRefFromJwt(key);
         if (jwtRef) return `https://${jwtRef}.supabase.co`;
@@ -43,7 +51,6 @@ export function resolveSupabaseUrl(rawUrl, rawKey) {
     } catch (e) {}
   }
 
-  // If URL was provided as plain domain (e.g. "zunohlizqdoebfevsavc.supabase.co")
   if (url.includes('.supabase.co')) {
     const cleanHost = url.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     if (!cleanHost.startsWith('eyj') && cleanHost.length < 50) {
@@ -51,12 +58,10 @@ export function resolveSupabaseUrl(rawUrl, rawKey) {
     }
   }
 
-  // If URL is a short alphanumeric project reference (e.g. "zunohlizqdoebfevsavc")
   if (/^[a-z0-9]{15,30}$/i.test(url)) {
     return `https://${url}.supabase.co`;
   }
 
-  // Auto-heal: Extract project reference from anon key JWT
   const jwtRef = getProjectRefFromJwt(key);
   if (jwtRef) {
     return `https://${jwtRef}.supabase.co`;
@@ -82,9 +87,12 @@ function initSupabase() {
     });
     return { client, isConfigured: true, url: resolvedUrl };
   } catch (e) {
-    console.warn('Supabase initialization fallback:', e.message);
-    const fallbackClient = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
-    return { client: fallbackClient, isConfigured: true, url: DEFAULT_SUPABASE_URL };
+    try {
+      const fallbackClient = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
+      return { client: fallbackClient, isConfigured: true, url: DEFAULT_SUPABASE_URL };
+    } catch (fallbackErr) {
+      return { client: null, isConfigured: false, url: DEFAULT_SUPABASE_URL };
+    }
   }
 }
 

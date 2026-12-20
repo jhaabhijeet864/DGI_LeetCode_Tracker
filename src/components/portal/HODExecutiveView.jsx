@@ -1,24 +1,60 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Building2, Users, Trophy, Flame, BarChart2, ShieldCheck, 
-  Download, Sparkles, ExternalLink, ArrowUpRight, GraduationCap, CheckCircle2, ChevronRight, AlertCircle,
-  ChevronDown, ChevronUp, Eye, Code2, GitBranch
+import {
+  Users, Trophy, Flame, BarChart2,
+  Download, ArrowUpRight, AlertCircle,
+  ChevronDown, ChevronUp, Eye, RefreshCw, UserPlus
 } from 'lucide-react';
 import { academicDataService } from '../../services/academicDataService';
+import { useAuth } from '../../context/AuthContext';
 
 export function HODExecutiveView() {
   const navigate = useNavigate();
+  const { showToast } = useAuth();
   const [isLeaderboardExpanded, setIsLeaderboardExpanded] = useState(true);
+  const [allStudents, setAllStudents] = useState(() => academicDataService.getStudents());
+  const [deptSummary, setDeptSummary] = useState(() => academicDataService.getDepartmentSummary('dept_aiml'));
+  const [isBatchSyncing, setIsBatchSyncing] = useState(false);
 
-  const allStudents = academicDataService.getStudents();
-  const deptSummary = academicDataService.getDepartmentSummary('dept_aiml');
+  const refreshViewData = () => {
+    setAllStudents([...academicDataService.getStudents()]);
+    setDeptSummary(academicDataService.getDepartmentSummary('dept_aiml'));
+  };
+
+  useEffect(() => {
+    academicDataService.syncFromSupabase().then(refreshViewData);
+    window.addEventListener('dgi_academic_data_updated', refreshViewData);
+    return () => window.removeEventListener('dgi_academic_data_updated', refreshViewData);
+  }, []);
+
+  const handleBatchSyncAll = async () => {
+    setIsBatchSyncing(true);
+    try {
+      const summary = await academicDataService.syncAllCohortProfiles({ forceRefresh: true });
+      refreshViewData();
+      if (showToast) {
+        if (summary) {
+          showToast(`Synced ${summary.syncedCount} of ${summary.total} profiles (${summary.failedCount} failed/skipped)`);
+        } else {
+          showToast('Synced live LeetCode & GitHub profiles across the AIML cohort!');
+        }
+      }
+    } catch (err) {
+      if (showToast) showToast('Failed to sync cohort profiles.', 'error');
+    } finally {
+      setIsBatchSyncing(false);
+    }
+  };
+
+  const handleExportCsv = () => {
+    academicDataService.exportBatchToCSV('all');
+    if (showToast) showToast('Exported complete AIML cohort dossier to CSV.');
+  };
 
   const topThreeStudents = allStudents.slice(0, 3);
-  const remainingStudents = allStudents.slice(3);
 
   const handleOpenInspectorPage = (student) => {
-    navigate(`/portal/inspector/${student.roll_number}`);
+    navigate(`/portal/inspector/${encodeURIComponent(student.roll_number)}`);
   };
 
   const totalEasySolved = allStudents.reduce((sum, s) => sum + (s.metrics?.easy_solved || 0), 0);
@@ -44,7 +80,6 @@ export function HODExecutiveView() {
         position: 'relative',
         overflow: 'hidden'
       }}>
-        {/* Enhanced Ambient Warm Orange Glow */}
         <div style={{
           position: 'absolute',
           top: '-20%',
@@ -58,15 +93,43 @@ export function HODExecutiveView() {
 
         <div style={{
           position: 'relative',
-          zIndex: 1
+          zIndex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1.25rem'
         }}>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
-            Department of Artificial Intelligence & Machine Learning (AI & ML)
-          </h1>
+          <div>
+            <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
+              Department of Artificial Intelligence & Machine Learning (AI & ML)
+            </h1>
 
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', maxWidth: '780px', lineHeight: 1.5 }}>
-            Institutional DSA Performance & Cohort Analytics • Batch 2028 Academic Tracking & Placement Readiness
-          </p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', maxWidth: '780px', lineHeight: 1.5 }}>
+              H.O.D. Executive Oversight • Live Multi-Device Cohort Analytics, LeetCode/GitHub Velocity & Placement Readiness
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <button
+              onClick={handleBatchSyncAll}
+              disabled={isBatchSyncing}
+              className="btn btn-secondary"
+              style={{ padding: '0.55rem 1rem', fontSize: '0.825rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+            >
+              <RefreshCw size={15} className={isBatchSyncing ? 'animate-spin' : ''} />
+              {isBatchSyncing ? 'Syncing Cohort...' : 'Sync All Live Profiles'}
+            </button>
+
+            <button
+              onClick={handleExportCsv}
+              className="btn btn-primary"
+              style={{ padding: '0.55rem 1rem', fontSize: '0.825rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
+            >
+              <Download size={15} />
+              Export Cohort CSV
+            </button>
+          </div>
         </div>
       </div>
 
@@ -81,7 +144,7 @@ export function HODExecutiveView() {
             {deptSummary.total_enrolled}
           </div>
           <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
-            Active Department Roster (Batch 2028)
+            Active Department Roster (AI & ML)
           </div>
         </div>
 
@@ -120,7 +183,7 @@ export function HODExecutiveView() {
             {deptSummary.tier1_ready_count}
           </div>
           <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
-            Solved 300+ DSA Problems
+            Solved 200+ DSA Problems Target
           </div>
         </div>
       </div>
@@ -134,7 +197,6 @@ export function HODExecutiveView() {
         overflow: 'hidden',
         boxShadow: '0 12px 32px rgba(0, 0, 0, 0.25)'
       }}>
-        {/* Top ambient glow line */}
         <div style={{
           position: 'absolute',
           top: 0,
@@ -145,20 +207,7 @@ export function HODExecutiveView() {
           pointerEvents: 'none'
         }} />
 
-        {/* Ambient background glow tint */}
-        <div style={{
-          position: 'absolute',
-          top: '-30%',
-          right: '-10%',
-          width: '550px',
-          height: '160%',
-          background: 'radial-gradient(circle at 85% 30%, rgba(249, 115, 22, 0.15) 0%, rgba(234, 88, 12, 0.04) 50%, transparent 80%)',
-          pointerEvents: 'none',
-          filter: 'blur(30px)'
-        }} />
-
         <div style={{ position: 'relative', zIndex: 1 }}>
-          {/* Header Row */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
@@ -179,14 +228,12 @@ export function HODExecutiveView() {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span className="badge badge-accent" style={{ padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 800 }}>
-                Batch 2028 • 3rd Year
+                AI & ML Cohort
               </span>
             </div>
           </div>
 
-          {/* 3-Column Bento Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
-            
             {/* Tile 1: Problem Solving Distribution */}
             <div style={{
               background: 'var(--bg-secondary)',
@@ -208,7 +255,6 @@ export function HODExecutiveView() {
                   </span>
                 </div>
 
-                {/* Stacked Progress Bar */}
                 <div style={{
                   height: '8px',
                   width: '100%',
@@ -223,7 +269,6 @@ export function HODExecutiveView() {
                   <div style={{ width: `${hardPercent}%`, background: 'var(--hard-color)', transition: 'width 0.4s ease' }} title={`Hard: ${totalHardSolved} (${hardPercent}%)`} />
                 </div>
 
-                {/* Difficulty Chips */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', textAlign: 'center' }}>
                   <div style={{ background: 'rgba(34, 197, 94, 0.08)', border: '1px solid rgba(34, 197, 94, 0.2)', padding: '0.5rem 0.25rem', borderRadius: 'var(--radius-sm)' }}>
                     <div style={{ fontSize: '0.675rem', color: 'var(--easy-color)', fontWeight: 700 }}>Easy</div>
@@ -268,7 +313,7 @@ export function HODExecutiveView() {
                     Placement Readiness Index
                   </span>
                   <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>
-                    Target: 300+ Solved
+                    Target: 200+ Solved
                   </span>
                 </div>
 
@@ -278,7 +323,7 @@ export function HODExecutiveView() {
                     <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#a855f7', marginTop: '0.2rem' }}>
                       {deptSummary.tier1_ready_count}
                     </div>
-                    <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>Students (300+ DSA)</div>
+                    <div style={{ fontSize: '0.65rem', color: 'var(--text-dim)' }}>Students (200+ DSA)</div>
                   </div>
 
                   <div style={{ background: 'var(--bg-primary)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
@@ -331,8 +376,6 @@ export function HODExecutiveView() {
                       cursor: 'pointer',
                       transition: 'border-color 0.2s ease'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
-                    onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: 800, fontSize: '1rem', color: 'var(--text-main)' }}>
@@ -363,28 +406,27 @@ export function HODExecutiveView() {
 
               <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', borderTop: '1px solid var(--border-color)', paddingTop: '0.65rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Department Portfolio</span>
-                <span style={{ color: 'var(--text-muted)' }}>Real-time verified</span>
+                <span style={{ color: 'var(--text-muted)' }}>Cloud synchronized</span>
               </div>
             </div>
-
           </div>
         </div>
       </div>
 
-      {/* 🏆 LEADERBOARDS SECTION (TOP 3 CARDS + ATTACHED DROPDOWN LIST) */}
+      {/* 🏆 LEADERBOARDS SECTION */}
       <div className="glass-card" style={{ padding: '1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
           <div>
             <h3 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
               <Trophy size={20} color="#f97316" />
               Leaderboards
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              AI & ML Department Batch 2028 Roster & Real-time Solve Velocity
+              AI & ML Department Roster & Real-time Solve Velocity ({allStudents.length} Enrolled)
             </p>
           </div>
           <span className="badge badge-accent" style={{ fontWeight: 800, fontSize: '0.8rem' }}>
-            Batch 2028 Ranks
+            Live Cohort Ranks
           </span>
         </div>
 
@@ -393,19 +435,25 @@ export function HODExecutiveView() {
             padding: '2.5rem',
             textAlign: 'center',
             background: 'var(--bg-secondary)',
-            border: '1px border-dashed var(--border-color)',
+            border: '1px dashed var(--border-color)',
             borderRadius: 'var(--radius-md)',
             color: 'var(--text-muted)'
           }}>
             <AlertCircle size={28} color="#f97316" style={{ marginBottom: '0.75rem' }} />
             <h4 style={{ color: 'var(--text-main)', fontSize: '1rem', fontWeight: 700 }}>No Enrolled Student Profiles Yet</h4>
-            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '480px', margin: '0.35rem auto 0' }}>
-              As students sign in to the portal and link their LeetCode/GitHub profiles, top department performers will populate here dynamically.
+            <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', marginTop: '0.35rem', maxWidth: '480px', margin: '0.35rem auto 1rem' }}>
+              As students sign up with their University Roll Number and link their LeetCode/GitHub handles, top department performers will populate here automatically.
             </p>
+            <button
+              onClick={() => navigate('/portal/student')}
+              className="btn btn-primary"
+              style={{ padding: '0.55rem 1.1rem', fontSize: '0.825rem' }}
+            >
+              <UserPlus size={15} /> Open Student Verification Portal
+            </button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            {/* Top 3 Performer Cards Grid */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.1rem' }}>
               {topThreeStudents.map((st, idx) => {
                 const borderHex = idx === 0 ? '#fbbf24' : idx === 1 ? '#94a3b8' : '#cd7f32';
@@ -421,13 +469,10 @@ export function HODExecutiveView() {
                       borderRadius: 'var(--radius-md)',
                       padding: '1.25rem',
                       cursor: 'pointer',
-                      transition: 'border-color 0.2s ease, transform 0.2s ease',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '0.85rem'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
-                    onMouseLeave={(e) => e.currentTarget.style.borderColor = borderHex}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-main)' }}>
@@ -438,24 +483,23 @@ export function HODExecutiveView() {
                       </span>
                     </div>
 
-                  <div style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
-                    {st.roll_number} • {st.email}
-                  </div>
+                    <div style={{ fontSize: '0.775rem', color: 'var(--text-muted)' }}>
+                      {st.roll_number} • {st.batch || 'Batch 2028'}
+                    </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-primary)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-sm)' }}>
-                    <span style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--easy-color)' }}>
-                      {st.metrics?.total_solved || 0} Solved
-                    </span>
-                    <span style={{ fontSize: '0.825rem', fontWeight: 700, color: '#f97316' }}>
-                      {st.metrics?.current_streak || 0}d Streak
-                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-primary)', padding: '0.65rem 0.85rem', borderRadius: 'var(--radius-sm)' }}>
+                      <span style={{ fontSize: '0.825rem', fontWeight: 700, color: 'var(--easy-color)' }}>
+                        {st.metrics?.total_solved || 0} Solved
+                      </span>
+                      <span style={{ fontSize: '0.825rem', fontWeight: 700, color: '#f97316' }}>
+                        {st.metrics?.current_streak || 0}d Streak
+                      </span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
 
-            {/* ATTACHED PERMANENT DROPDOWN / ACCORDION FOR ALL REMAINING ROSTER RANKS */}
             <div style={{ borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
               <button
                 onClick={() => setIsLeaderboardExpanded(prev => !prev)}
@@ -472,7 +516,7 @@ export function HODExecutiveView() {
               {isLeaderboardExpanded && (
                 <div style={{ marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                   {allStudents.map((st) => (
-                    <div 
+                    <div
                       key={st.id}
                       onClick={() => handleOpenInspectorPage(st)}
                       style={{
@@ -483,11 +527,8 @@ export function HODExecutiveView() {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        cursor: 'pointer',
-                        transition: 'border-color 0.15s ease'
+                        cursor: 'pointer'
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--text-main)'}
-                      onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-color)'}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <span style={{ fontWeight: 800, fontSize: '0.9rem', color: st.dept_rank <= 3 ? '#f97316' : 'var(--text-muted)', width: '32px' }}>
@@ -495,7 +536,7 @@ export function HODExecutiveView() {
                         </span>
                         <div>
                           <div style={{ fontWeight: 700, fontSize: '0.925rem', color: 'var(--text-main)' }}>{st.full_name}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>{st.roll_number} • {st.email}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>{st.roll_number} • {st.batch || 'Batch 2028'}</div>
                         </div>
                       </div>
 
@@ -505,7 +546,7 @@ export function HODExecutiveView() {
                           <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0}d Streak</div>
                         </div>
                         <button className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                          <Eye size={13} /> View Page
+                          <Eye size={13} /> View Dossier
                         </button>
                       </div>
                     </div>

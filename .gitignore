@@ -8,8 +8,29 @@ dist-ssr
 
 # Env & secrets (never commit live keys)
 .env
-.env.local
+.env.*
+!.env.example
 *.local
+
+# Supabase CLI temp & local secrets
+supabase/.temp/
+supabase/.branches/
+
+# Duplicate generated dataset in src/data (served from public/data)
+src/data/problems.json
+
+# Scratch & local report artifacts
+scratch/
+*.pdf
+*.docx
+PROJECT_REPORT.md
+docs/REPORT.md
+docs/screenshots/
+public/screenshots/
+scripts/build-word-and-pdf.py
+scripts/capture-screenshots.mjs
+scripts/convert-to-pdf.ps1
+scripts/render-diagrams.mjs
 
 # Claude Code ephemeral plans (long-lived plans go in .planning/)
 .claude/plans/

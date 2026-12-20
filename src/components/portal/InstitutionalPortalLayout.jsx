@@ -1,21 +1,24 @@
 import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
-  Building2, Users, GraduationCap, ArrowLeft, ShieldAlert,
-  LogOut, User, CheckCircle2, Award
+  Building2, Users, GraduationCap, ArrowLeft,
+  LogOut, Sun, Moon
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export function InstitutionalPortalLayout({ children }) {
+export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, role, logout } = useAuth();
 
-  const isHOD = role === 'hod' || role === 'org_admin';
-  const isFaculty = role === 'faculty' || role === 'professor' || isHOD;
-  const isStudent = role === 'student' || isFaculty;
-
   const currentPath = location.pathname;
+  const isStaff = ['faculty', 'professor', 'hod', 'org_admin', 'superadmin'].includes(role);
+  const homePortalRoute = isStaff ? '/portal/hod' : '/portal/student';
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/');
+  };
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
@@ -31,15 +34,16 @@ export function InstitutionalPortalLayout({ children }) {
           maxWidth: '1400px',
           margin: '0 auto',
           padding: '0.85rem 1.5rem',
-          display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
+          display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '1rem'
         }}>
           {/* Left: Institute Brand */}
           <div
-            onClick={() => navigate('/portal')}
-            style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', justifySelf: 'start' }}
+            onClick={() => navigate(homePortalRoute)}
+            style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer' }}
           >
             <div style={{
               width: '36px',
@@ -51,19 +55,22 @@ export function InstitutionalPortalLayout({ children }) {
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 800,
-              fontSize: '1rem',
+              fontSize: '0.95rem',
               flexShrink: 0
             }}>
               DGI
             </div>
             <div>
-              <span style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)' }}>
+              <span style={{ fontSize: '1rem', fontWeight: 800, letterSpacing: '-0.01em', color: 'var(--text-main)', display: 'block' }}>
                 Dronacharya Group of Institutions
+              </span>
+              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                AI & ML Institutional Cohort Portal
               </span>
             </div>
           </div>
 
-          {/* Top Center: Role Navigation Tabs */}
+          {/* Top Center: Role-Adapted Navigation Tabs */}
           <nav style={{
             display: 'flex',
             alignItems: 'center',
@@ -72,28 +79,78 @@ export function InstitutionalPortalLayout({ children }) {
             padding: '0.3rem',
             borderRadius: 'var(--radius-md)',
             border: '1px solid var(--border-color)',
-            justifySelf: 'center'
+            flexWrap: 'wrap'
           }}>
+            {isStaff && (
+              <>
+                <button
+                  onClick={() => navigate('/portal/hod')}
+                  className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                >
+                  <Building2 size={14} />
+                  H.O.D. Executive View
+                </button>
+
+                <button
+                  onClick={() => navigate('/portal/faculty')}
+                  className={`btn ${currentPath.includes('/faculty') ? 'btn-primary' : 'btn-secondary'}`}
+                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+                >
+                  <Users size={14} />
+                  Faculty Cohort & Assignments
+                </button>
+              </>
+            )}
+
             <button
-              onClick={() => navigate('/portal/hod')}
-              className={`btn ${currentPath.includes('/hod') ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
+              onClick={() => navigate('/portal/student')}
+              className={`btn ${currentPath.includes('/student') ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
             >
-              <Building2 size={15} />
-              Department Analytics & Leaderboard
+              <GraduationCap size={14} />
+              Student Portal & Sync
             </button>
           </nav>
 
-          {/* Right: Return to Public Hub */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', justifySelf: 'end' }}>
+          {/* Right: User Badge, Theme Switch, Return to Public Hub & Sign Out */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+            {user && (
+              <span className="badge badge-neutral" style={{ fontSize: '0.725rem', padding: '0.35rem 0.65rem' }}>
+                {user.name} ({role?.toUpperCase()})
+              </span>
+            )}
+
             <button
               onClick={() => navigate('/')}
               className="btn btn-secondary"
-              style={{ padding: '0.45rem 0.85rem', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}
+              style={{ padding: '0.45rem 0.8rem', fontSize: '0.775rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
               title="Return to Public Company DSA Hub"
             >
               <ArrowLeft size={14} /> Public DSA Hub
             </button>
+
+            {onToggleTheme && (
+              <button
+                onClick={onToggleTheme}
+                className="btn btn-secondary"
+                style={{ padding: '0.45rem 0.6rem', fontSize: '0.775rem' }}
+                title="Toggle Theme"
+              >
+                {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+              </button>
+            )}
+
+            {user && (
+              <button
+                onClick={handleLogout}
+                className="btn btn-secondary"
+                style={{ padding: '0.45rem 0.65rem', fontSize: '0.775rem', color: 'var(--hard-color)' }}
+                title="Sign Out"
+              >
+                <LogOut size={14} />
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -116,7 +173,7 @@ export function InstitutionalPortalLayout({ children }) {
           Dronacharya Group of Institutions — Official Department of Artificial Intelligence & Machine Learning (AI & ML)
         </p>
         <p style={{ fontSize: '0.725rem', marginTop: '0.2rem' }}>
-          Secured Fixed-Credential Role System • AI & ML Department
+          Cloud-Synchronized Cohort Monitoring & Placement Readiness System
         </p>
       </footer>
     </div>

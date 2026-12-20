@@ -1,7 +1,11 @@
 name: Issue Labeler
+
 on:
   issues:
-    types: [opened]
+    types: [opened, edited]
+
+permissions:
+  issues: write
 
 jobs:
   label:
@@ -11,22 +15,34 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const body = event.issue.body || '';
-            const title = event.issue.title || '';
+            const body = context.payload.issue.body || '';
+            const title = context.payload.issue.title || '';
             const text = (title + ' ' + body).toLowerCase();
+            const labels = new Set();
 
-            if (text.includes('bug') || text.includes('error') || text.includes('fix')) {
-              github.rest.issues.addLabels({
+            const matchesWord = (keywords) => keywords.some(kw => new RegExp('\\b' + kw + '\\b', 'i').test(text));
+
+            if (matchesWord(['bug', 'error', 'fix', 'crash', 'failing', 'broken'])) {
+              labels.add('bug');
+            }
+            if (matchesWord(['feature', 'enhancement', 'add', 'request', 'proposal'])) {
+              labels.add('enhancement');
+            }
+            if (matchesWord(['portal', 'hod', 'faculty', 'cohort', 'inspector', 'assignment', 'academic'])) {
+              labels.add('institutional-portal');
+            }
+            if (matchesWord(['slow', 'performance', 'cache', 'loading', 'indexeddb', 'compression', 'bundle'])) {
+              labels.add('performance');
+            }
+            if (matchesWord(['ci', 'workflow', 'test', 'action', 'actions', 'build'])) {
+              labels.add('ci');
+            }
+
+            if (labels.size > 0) {
+              await github.rest.issues.addLabels({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                labels: ['bug']
-              });
-            } else if (text.includes('feature') || text.includes('enhancement') || text.includes('add')) {
-              github.rest.issues.addLabels({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                labels: ['enhancement']
+                labels: Array.from(labels)
               });
             }

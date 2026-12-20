@@ -1,26 +1,36 @@
-import React, { useState, useEffect, Component } from 'react';
-import { HashRouter, Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import React, { useState, useEffect, Component, Suspense, lazy } from 'react';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
-import { AnalyticsView } from './components/AnalyticsView';
-import { MyTrackerView } from './components/MyTrackerView';
-import { ProfileView } from './components/ProfileView';
 import { LockedFeatureGate } from './components/LockedFeatureGate';
 import { AuthProvider } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { useUserTracker } from './hooks/useUserTracker';
-
-// Institutional Academic Portal Components
+import { loadProblemsDataset } from './services/problemsLoaderService';
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
 import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGate';
-import { HODExecutiveView } from './components/portal/HODExecutiveView';
-import { FacultyCohortView } from './components/portal/FacultyCohortView';
-import { StudentInspectorPageView } from './components/portal/StudentInspectorPageView';
 
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
+
+// Lazy-loaded secondary & institutional portal views for <500 kB chunk splitting
+const AnalyticsView = lazy(() => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView })));
+const MyTrackerView = lazy(() => import('./components/MyTrackerView').then(m => ({ default: m.MyTrackerView })));
+const ProfileView = lazy(() => import('./components/ProfileView').then(m => ({ default: m.ProfileView })));
+const HODExecutiveView = lazy(() => import('./components/portal/HODExecutiveView').then(m => ({ default: m.HODExecutiveView })));
+const FacultyCohortView = lazy(() => import('./components/portal/FacultyCohortView').then(m => ({ default: m.FacultyCohortView })));
+const StudentInspectorPageView = lazy(() => import('./components/portal/StudentInspectorPageView').then(m => ({ default: m.StudentInspectorPageView })));
+const StudentPortalView = lazy(() => import('./components/portal/StudentPortalView').then(m => ({ default: m.StudentPortalView })));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+      Loading module...
+    </div>
+  );
+}
 
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -32,8 +42,8 @@ class ErrorBoundary extends Component {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error, errorInfo) {
-    console.error('App ErrorBoundary caught an error:', error, errorInfo);
+  componentDidCatch(error) {
+    console.error('App ErrorBoundary caught an error:', error?.message || 'Unknown error');
   }
 
   render() {
@@ -41,7 +51,7 @@ class ErrorBoundary extends Component {
       return (
         <div style={{ padding: '3rem', textAlign: 'center', color: '#ffffff', background: '#000000', minHeight: '100vh' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: '1rem', color: '#f87171' }}>Something went wrong.</h2>
-          <p style={{ color: '#a1a1aa', marginBottom: '1.5rem' }}>{this.state.error?.toString()}</p>
+          <p style={{ color: '#a1a1aa', marginBottom: '1.5rem' }}>{this.state.error?.message || 'An unexpected UI error occurred.'}</p>
           <button 
             onClick={() => window.location.reload()} 
             style={{ padding: '0.6rem 1.2rem', background: '#27272a', color: '#fff', border: '1px solid #3f3f46', borderRadius: '6px', cursor: 'pointer' }}
@@ -55,8 +65,8 @@ class ErrorBoundary extends Component {
   }
 }
 
-function MainAppContent({ theme, onToggleTheme, problemsData }) {
-  const tracker = useUserTracker();
+function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems }) {
+  const tracker = useUserTracker(problemsData);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
@@ -68,92 +78,121 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
       />
 
       <main className="app-container" style={{ flex: 1, paddingTop: '1.5rem' }}>
-        <Routes>
-          <Route 
-            path="/" 
-            element={
-              <CompanyExplorerView
-                companies={companiesData}
-                solvedSet={tracker.solved}
-                problemsMap={problemsData || {}}
-              />
-            } 
-          />
-          <Route 
-            path="/company/:companyId" 
-            element={
-              <CompanyDetailView
-                companies={companiesData}
-                problemsMap={problemsData || {}}
-                solvedSet={tracker.solved}
-                bookmarkSet={tracker.bookmarks}
-                onToggleSolved={tracker.toggleSolved}
-                onToggleBookmark={tracker.toggleBookmark}
-              />
-            } 
-          />
-          <Route 
-            path="/analytics" 
-            element={
-              <LockedFeatureGate
-                title="Unlock Analytics & Insights"
-                description="Sign in or create a free account to view company DSA problem volume, topic distributions, and difficulty analytics."
-              >
-                <AnalyticsView
-                  companies={companiesData}
-                  topics={topicsData}
-                  solvedCount={tracker.solvedCount}
-                />
-              </LockedFeatureGate>
-            } 
-          />
-          <Route 
-            path="/tracker" 
-            element={
-              <LockedFeatureGate
-                title="Unlock Personal Study Tracker"
-                description="Sign in or create a free account to log your solved problems, save bookmarked questions, and track your interview readiness."
-              >
-                <MyTrackerView
-                  tracker={tracker}
-                  problemsMap={problemsData || {}}
-                  companies={companiesData}
-                />
-              </LockedFeatureGate>
-            } 
-          />
-          <Route 
-            path="/profile" 
-            element={
-              <LockedFeatureGate
-                title="Unlock User Profile"
-                description="Sign in or create a free account to view and customize your candidate profile, avatar, and social links."
-              >
-                <ProfileView
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route 
+              path="/" 
+              element={
+                <CompanyExplorerView
                   companies={companiesData}
                   solvedSet={tracker.solved}
                   problemsMap={problemsData || {}}
-                  syncLeetCodeData={tracker.syncLeetCodeData}
                 />
-              </LockedFeatureGate>
-            } 
-          />
-          <Route 
-            path="/portal/*" 
-            element={
-              <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
-                <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
-                  <Routes>
-                    <Route path="hod" element={<HODExecutiveView />} />
-                    <Route path="faculty" element={<FacultyCohortView />} />
-                    <Route path="inspector/:rollNumber" element={<StudentInspectorPageView />} />
-                    <Route path="*" element={<Navigate to="hod" replace />} />
-                  </Routes>
-                </InstitutionalPortalLayout>
-              </InstitutionalRouteGate>
-            } 
-          />
-        </Routes>
+              } 
+            />
+            <Route 
+              path="/company/:companyId" 
+              element={
+                <CompanyDetailView
+                  companies={companiesData}
+                  problemsMap={problemsData || {}}
+                  isLoadingProblems={isLoadingProblems}
+                  solvedSet={tracker.solved}
+                  bookmarkSet={tracker.bookmarks}
+                  onToggleSolved={tracker.toggleSolved}
+                  onToggleBookmark={tracker.toggleBookmark}
+                />
+              } 
+            />
+            <Route 
+              path="/analytics" 
+              element={
+                <LockedFeatureGate
+                  title="Unlock Analytics & Insights"
+                  description="Sign in or create a free account to view company DSA problem volume, topic distributions, and difficulty analytics."
+                >
+                  <AnalyticsView
+                    companies={companiesData}
+                    topics={topicsData}
+                    solvedCount={tracker.solvedCount}
+                    activityHistory={tracker.activityHistory}
+                  />
+                </LockedFeatureGate>
+              } 
+            />
+            <Route 
+              path="/tracker" 
+              element={
+                <LockedFeatureGate
+                  title="Unlock Personal Study Tracker"
+                  description="Sign in or create a free account to log your solved problems, save bookmarked questions, and track your interview readiness."
+                >
+                  <MyTrackerView
+                    tracker={tracker}
+                    problemsMap={problemsData || {}}
+                    isLoadingProblems={isLoadingProblems}
+                    companies={companiesData}
+                  />
+                </LockedFeatureGate>
+              } 
+            />
+            <Route 
+              path="/profile" 
+              element={
+                <LockedFeatureGate
+                  title="Unlock User Profile"
+                  description="Sign in or create a free account to view and customize your candidate profile, avatar, and social links."
+                >
+                  <ProfileView
+                    companies={companiesData}
+                    solvedSet={tracker.solved}
+                    problemsMap={problemsData || {}}
+                    syncLeetCodeData={tracker.syncLeetCodeData}
+                  />
+                </LockedFeatureGate>
+              } 
+            />
+            <Route 
+              path="/portal/*" 
+              element={
+                <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin', 'student']}>
+                  <InstitutionalPortalLayout theme={theme} onToggleTheme={onToggleTheme}>
+                    <Suspense fallback={<RouteLoadingFallback />}>
+                      <Routes>
+                        <Route 
+                          path="hod" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <HODExecutiveView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
+                        <Route 
+                          path="faculty" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <FacultyCohortView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
+                        <Route 
+                          path="inspector/:rollNumber" 
+                          element={
+                            <InstitutionalRouteGate allowedRoles={['faculty', 'professor', 'hod', 'org_admin', 'superadmin']}>
+                              <StudentInspectorPageView />
+                            </InstitutionalRouteGate>
+                          } 
+                        />
+                        <Route path="student" element={<StudentPortalView />} />
+                        <Route path="*" element={<PortalDefaultRedirect />} />
+                      </Routes>
+                    </Suspense>
+                  </InstitutionalPortalLayout>
+                </InstitutionalRouteGate>
+              } 
+            />
+          </Routes>
+        </Suspense>
       </main>
 
       <AuthModal />
@@ -163,24 +202,40 @@ function MainAppContent({ theme, onToggleTheme, problemsData }) {
   );
 }
 
+function PortalDefaultRedirect() {
+  const { role } = useAuth();
+  const target = role === 'student' ? 'student' : 'hod';
+  return <Navigate to={target} replace />;
+}
+
 export default function App() {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'dark';
   });
 
   const [problemsData, setProblemsData] = useState(null);
+  const [isLoadingProblems, setIsLoadingProblems] = useState(true);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
   }, [theme]);
 
-  // Fetch full problems dataset lazily
   useEffect(() => {
-    fetch('./data/problems.json')
-      .then((res) => res.json())
-      .then((data) => setProblemsData(data))
-      .catch((err) => console.error('Failed to load problems dataset:', err));
+    let mounted = true;
+    setIsLoadingProblems(true);
+    loadProblemsDataset()
+      .then((data) => {
+        if (mounted) {
+          setProblemsData(data);
+          setIsLoadingProblems(false);
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to load problems dataset:', err?.message || 'Network error');
+        if (mounted) setIsLoadingProblems(false);
+      });
+    return () => { mounted = false; };
   }, []);
 
   const handleToggleTheme = () => {
@@ -195,6 +250,7 @@ export default function App() {
             theme={theme}
             onToggleTheme={handleToggleTheme}
             problemsData={problemsData}
+            isLoadingProblems={isLoadingProblems}
           />
         </HashRouter>
       </AuthProvider>

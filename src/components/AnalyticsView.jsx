@@ -6,7 +6,7 @@ import { CompanyComparator } from './CompanyComparator';
 import { TopicHeatmapMatrix } from './TopicHeatmapMatrix';
 import { SectorDifficultyMatrix } from './SectorDifficultyMatrix';
 
-export function AnalyticsView({ companies, topics, solvedCount = 0 }) {
+export function AnalyticsView({ companies, topics, solvedCount = 0, activityHistory = null }) {
   // Top 10 Companies by question count
   const topCompaniesData = companies.slice(0, 10).map(c => ({
     name: c.name,
@@ -70,7 +70,7 @@ export function AnalyticsView({ companies, topics, solvedCount = 0 }) {
       </div>
 
       {/* 2. LeetCode / GitHub Year-Long Orange Activity Heatmap */}
-      <ActivityHeatmap solvedCount={solvedCount} />
+      <ActivityHeatmap solvedCount={solvedCount} activityHistory={activityHistory} />
 
       {/* 3. Head-to-Head Company Comparator */}
       <CompanyComparator companies={companies} />

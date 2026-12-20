@@ -1,0 +1,41 @@
+institutional-portal:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/components/portal/**'
+          - 'src/services/academicDataService.js'
+          - 'supabase/**'
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/**'
+          - 'index.html'
+          - 'vite.config.js'
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'supabase/**'
+          - 'api/**'
+          - 'src/lib/supabaseClient.js'
+          - 'src/services/**'
+
+data-pipeline:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'scripts/**'
+          - 'resources/company-problems/**'
+          - 'public/data/**'
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '*.md'
+          - 'docs/**'
+          - '.planning/**'
+
+ci-cd:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/**'
+          - 'vercel.json'

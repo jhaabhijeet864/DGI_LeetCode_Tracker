@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 export function InstitutionalProfileView() {
-  const { user, role, logout } = useAuth();
+  const { user, role, logout, showToast } = useAuth();
   const navigate = useNavigate();
 
   // Simple state for the form
@@ -14,8 +14,7 @@ export function InstitutionalProfileView() {
 
   const handleSave = (e) => {
     e.preventDefault();
-    // Logic to save profile (would connect to Supabase or API)
-    alert("Profile saved successfully!");
+    if (showToast) showToast('Institutional profile saved successfully!');
   };
 
   const handleLogout = async () => {

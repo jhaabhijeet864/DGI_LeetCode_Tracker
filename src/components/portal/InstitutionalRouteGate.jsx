@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Lock, LogIn, GraduationCap, BarChart3 } from 'lucide-react';
+import { Shield, Lock, LogIn, GraduationCap, BarChart3, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export function InstitutionalRouteGate({ allowedRoles = [], children }) {
@@ -21,7 +21,7 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
       padding: '1rem'
     }}>
       <div className="glass-card animate-fade-in" style={{
-        maxWidth: '520px',
+        maxWidth: '540px',
         width: '100%',
         padding: '2.25rem 2rem',
         borderRadius: 'var(--radius-lg)',
@@ -42,17 +42,17 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
           justifyContent: 'center',
           marginBottom: '1rem'
         }}>
-          <Shield size={24} color="var(--text-main)" />
+          <Shield size={24} color="#f97316" />
         </div>
 
         {/* Title */}
         <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.015em', marginBottom: '0.35rem' }}>
-          Institutional Access Required
+          DGI AI & ML Institutional Academic Portal
         </h2>
 
         {/* Concise Subtitle */}
         <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', lineHeight: 1.45, marginBottom: '1.25rem' }}>
-          Authorized portal for verified university students, faculty members, and department heads in the <strong>Department of Artificial Intelligence & Machine Learning (AI & ML)</strong>.
+          Official cohort portal for students, faculty mentors, and the Head of Department in the <strong>Department of Artificial Intelligence & Machine Learning (AI & ML)</strong>.
         </p>
 
         {/* Feature Badges Grid */}
@@ -64,10 +64,13 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
           marginBottom: '1.5rem'
         }}>
           <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
-            <GraduationCap size={13} /> AI & ML Cohort Progress
+            <GraduationCap size={13} /> AI & ML Cohort Leaderboard
           </span>
           <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
-            <BarChart3 size={13} /> Department Analytics
+            <Users size={13} /> Student Roll No. & Handle Sync
+          </span>
+          <span className="badge badge-neutral" style={{ fontSize: '0.75rem', padding: '0.35rem 0.65rem' }}>
+            <BarChart3 size={13} /> H.O.D. & Faculty Analytics
           </span>
         </div>
 
@@ -89,13 +92,13 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
             <span>Your role (<strong>{role}</strong>) does not have permission to view this section.</span>
           </div>
         ) : (
-          <div>
-            <button 
-              onClick={() => openAuthModal('academic_login')}
-              className="btn btn-primary" 
-              style={{ 
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <button
+              onClick={() => openAuthModal('signup')}
+              className="btn btn-primary"
+              style={{
                 width: '100%',
-                padding: '0.65rem', 
+                padding: '0.7rem',
                 fontSize: '0.875rem',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -103,9 +106,45 @@ export function InstitutionalRouteGate({ allowedRoles = [], children }) {
                 gap: '0.5rem'
               }}
             >
-              <LogIn size={16} />
-              Sign in with Department Username & Password
+              <UserPlus size={16} />
+              AIML Student Cohort Sign-Up (Enroll with Roll No.)
             </button>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+              <button
+                onClick={() => openAuthModal('login')}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.65rem',
+                  fontSize: '0.825rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem'
+                }}
+              >
+                <LogIn size={15} />
+                Student Email Log In
+              </button>
+
+              <button
+                onClick={() => openAuthModal('academic_login')}
+                className="btn btn-secondary"
+                style={{
+                  padding: '0.65rem',
+                  fontSize: '0.825rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  borderColor: 'rgba(249, 115, 22, 0.35)',
+                  color: '#f97316'
+                }}
+              >
+                <GraduationCap size={15} />
+                H.O.D. / Faculty Login
+              </button>
+            </div>
           </div>
         )}
       </div>

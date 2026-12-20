@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "node scripts/build-data.mjs && vite build",
-    "test": "node --test scripts/tests/automated-suite.mjs scripts/tests/full-application-tests.mjs",
+    "test": "node --test scripts/tests/automated-suite.mjs scripts/tests/full-application-tests.mjs scripts/tests/run-all-tests.mjs scripts/tests/v2-milestone-tests.mjs",
     "preview": "vite preview",
     "build:data": "node scripts/build-data.mjs"
   },
