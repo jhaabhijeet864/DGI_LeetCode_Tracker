@@ -9,7 +9,9 @@ const STORAGE_KEY_ROLE = 'dgi_auth_role';
 const STAFF_ROLES = ['faculty', 'professor', 'hod', 'org_admin', 'superadmin'];
 
 function mapSupabaseSessionUser(sessionUser) {
-  const assignedRole = sessionUser.app_metadata?.role || sessionUser.user_metadata?.role || 'student';
+  // Never trust client-writable user_metadata.role for staff privileges; default to 'student' unless app_metadata sets a role
+  const appRole = sessionUser.app_metadata?.role;
+  const assignedRole = appRole || 'student';
   return {
     id: sessionUser.id,
     name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0] || 'Candidate',
@@ -29,10 +31,11 @@ function mapSupabaseSessionUser(sessionUser) {
   };
 }
 
-async function resolveSupabaseUserWithRole(sessionUser) {
+async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
+  const { preferMetadataFields = false } = options;
   const baseUser = mapSupabaseSessionUser(sessionUser);
   if (!isSupabaseConfigured || !supabase || !sessionUser?.id) {
-    return baseUser;
+    return { user: { ...baseUser, role: 'student' }, isProfileBacked: false };
   }
 
   try {
@@ -43,22 +46,34 @@ async function resolveSupabaseUserWithRole(sessionUser) {
       .maybeSingle();
 
     if (!error && profileRow) {
+      const meta = sessionUser.user_metadata || {};
+      const pickEditable = (metaHasKey, metaVal, profileVal) => {
+        if (preferMetadataFields && metaHasKey) {
+          return metaVal ?? '';
+        }
+        return profileVal ?? metaVal ?? '';
+      };
+
       return {
-        ...baseUser,
-        role: profileRow.role || baseUser.role,
-        name: profileRow.full_name || baseUser.name,
-        department: profileRow.department_name || baseUser.department,
-        batch: profileRow.batch_name || baseUser.batch,
-        roll_number: profileRow.roll_number || baseUser.roll_number,
-        leetcode_username: profileRow.leetcode_username ?? baseUser.leetcode_username,
-        github_username: profileRow.github_username ?? baseUser.github_username,
-        linkedin_username: profileRow.linkedin_username ?? baseUser.linkedin_username,
-        avatar: profileRow.avatar_url || baseUser.avatar
+        user: {
+          ...baseUser,
+          role: profileRow.role || 'student',
+          name: preferMetadataFields && meta.full_name ? baseUser.name : (profileRow.full_name || baseUser.name),
+          department: preferMetadataFields && meta.department ? baseUser.department : (profileRow.department_name || baseUser.department),
+          batch: preferMetadataFields && meta.batch ? baseUser.batch : (profileRow.batch_name || baseUser.batch),
+          roll_number: preferMetadataFields && meta.roll_number ? baseUser.roll_number : (profileRow.roll_number || baseUser.roll_number),
+          leetcode_username: pickEditable('leetcode_username' in meta, baseUser.leetcode_username, profileRow.leetcode_username),
+          github_username: pickEditable('github_username' in meta, baseUser.github_username, profileRow.github_username),
+          linkedin_username: pickEditable('linkedin_username' in meta, baseUser.linkedin_username, profileRow.linkedin_username),
+          avatar: preferMetadataFields && meta.avatar_url ? baseUser.avatar : (profileRow.avatar_url || baseUser.avatar)
+        },
+        isProfileBacked: true
       };
     }
   } catch (e) {}
 
-  return baseUser;
+  // Lookup failure or missing profile row: never preserve metadata faculty role
+  return { user: { ...baseUser, role: 'student' }, isProfileBacked: false };
 }
 
 export function AuthProvider({ children }) {
@@ -92,6 +107,8 @@ export function AuthProvider({ children }) {
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [toast, setToast] = useState(null);
   const isVerifyingFacultyLoginRef = useRef(false);
+  const sessionGenerationRef = useRef(0);
+  const latestAuthEventIdRef = useRef(0);
 
   const [resetState, setResetState] = useState({
     email: '',
@@ -108,12 +125,18 @@ export function AuthProvider({ children }) {
   // Synchronize Supabase Auth Session on mount
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
+    let isMounted = true;
 
     try {
+      const startGen = sessionGenerationRef.current;
+      const startEventSeq = latestAuthEventIdRef.current;
       supabase.auth.getSession().then(async ({ data: { session }, error }) => {
-        if (error) return;
+        if (error || !isMounted) return;
         if (session?.user) {
-          const mappedUser = await resolveSupabaseUserWithRole(session.user);
+          const { user: mappedUser } = await resolveSupabaseUserWithRole(session.user);
+          if (!isMounted || sessionGenerationRef.current !== startGen || latestAuthEventIdRef.current !== startEventSeq) {
+            return;
+          }
           setUser(mappedUser);
           setRole(mappedUser.role);
           if (!STAFF_ROLES.includes(mappedUser.role)) {
@@ -126,22 +149,41 @@ export function AuthProvider({ children }) {
     try {
       const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (isVerifyingFacultyLoginRef.current) return;
+        const eventSeq = ++latestAuthEventIdRef.current;
+
+        if (_event === 'SIGNED_OUT') {
+          sessionGenerationRef.current += 1;
+          if (!isMounted) return;
+          setUser(null);
+          setRole('student');
+          return;
+        }
+
         if (session?.user) {
-          const mappedUser = await resolveSupabaseUserWithRole(session.user);
+          const gen = sessionGenerationRef.current;
+          const { user: mappedUser } = await resolveSupabaseUserWithRole(session.user, {
+            preferMetadataFields: _event === 'USER_UPDATED'
+          });
+          if (!isMounted || sessionGenerationRef.current !== gen || latestAuthEventIdRef.current !== eventSeq) {
+            return;
+          }
           setUser(mappedUser);
           setRole(mappedUser.role);
           if (!STAFF_ROLES.includes(mappedUser.role)) {
             academicDataService.registerOrSyncStudent(mappedUser);
           }
-        } else if (_event === 'SIGNED_OUT') {
-          setUser(null);
         }
       });
 
       return () => {
+        isMounted = false;
         subscription?.unsubscribe();
       };
-    } catch (e) {}
+    } catch (e) {
+      return () => {
+        isMounted = false;
+      };
+    }
   }, []);
 
   // Save session state to localStorage
@@ -194,12 +236,19 @@ export function AuthProvider({ children }) {
 
     setIsAuthLoading(true);
     isVerifyingFacultyLoginRef.current = true;
+    const gen = ++sessionGenerationRef.current;
 
     try {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanEmail,
         password
       });
+
+      if (sessionGenerationRef.current !== gen) {
+        setIsAuthLoading(false);
+        isVerifyingFacultyLoginRef.current = false;
+        return false;
+      }
 
       if (error || !data?.session?.user) {
         setIsAuthLoading(false);
@@ -208,8 +257,14 @@ export function AuthProvider({ children }) {
         return false;
       }
 
-      const resolvedUser = await resolveSupabaseUserWithRole(data.session.user);
-      if (!STAFF_ROLES.includes(resolvedUser.role)) {
+      const { user: resolvedUser, isProfileBacked } = await resolveSupabaseUserWithRole(data.session.user);
+      if (sessionGenerationRef.current !== gen) {
+        setIsAuthLoading(false);
+        isVerifyingFacultyLoginRef.current = false;
+        return false;
+      }
+
+      if (!isProfileBacked || !STAFF_ROLES.includes(resolvedUser.role)) {
         try {
           await supabase.auth.signOut();
         } catch (e) {}
@@ -242,11 +297,17 @@ export function AuthProvider({ children }) {
     setIsAuthLoading(true);
 
     if (isSupabaseConfigured && supabase) {
+      const gen = ++sessionGenerationRef.current;
       try {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password
         });
+
+        if (sessionGenerationRef.current !== gen) {
+          setIsAuthLoading(false);
+          return false;
+        }
 
         if (error) {
           setIsAuthLoading(false);
@@ -255,7 +316,11 @@ export function AuthProvider({ children }) {
         }
 
         if (data.session?.user) {
-          const mappedUser = await resolveSupabaseUserWithRole(data.session.user);
+          const { user: mappedUser } = await resolveSupabaseUserWithRole(data.session.user);
+          if (sessionGenerationRef.current !== gen) {
+            setIsAuthLoading(false);
+            return false;
+          }
           setIsAuthLoading(false);
           setUser(mappedUser);
           setRole(mappedUser.role);
@@ -432,6 +497,7 @@ export function AuthProvider({ children }) {
     const cleanGh = (academicMeta.github_username || '').trim();
 
     if (isSupabaseConfigured && supabase) {
+      const gen = ++sessionGenerationRef.current;
       try {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
@@ -450,6 +516,9 @@ export function AuthProvider({ children }) {
         });
 
         setIsAuthLoading(false);
+        if (sessionGenerationRef.current !== gen) {
+          return false;
+        }
 
         if (error) {
           if (error.message?.toLowerCase().includes('rate limit') || error.message?.toLowerCase().includes('rate_limit')) {
@@ -523,6 +592,7 @@ export function AuthProvider({ children }) {
       roll_number: updates.roll_number || updates.rollNumber || user?.roll_number || ''
     };
     setUser(updatedUser);
+    academicDataService.registerOrSyncStudent(updatedUser);
 
     if (isSupabaseConfigured && supabase && user?.id && !user.isGuest) {
       try {
@@ -546,18 +616,19 @@ export function AuthProvider({ children }) {
       } catch (e) {}
     }
 
-    academicDataService.registerOrSyncStudent(updatedUser);
     showToast('Profile changes saved successfully.');
     return updatedUser;
   };
 
   const completeLogout = async () => {
+    sessionGenerationRef.current += 1;
     setIsAuthLoading(true);
     if (isSupabaseConfigured && supabase) {
       try {
         await supabase.auth.signOut();
       } catch (e) {}
     }
+    sessionGenerationRef.current += 1;
 
     // 1. Purge Auth State
     localStorage.removeItem(STORAGE_KEY_AUTH);
