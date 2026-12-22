@@ -146,24 +146,9 @@ test('ProfileSyncService: challenge code generation produces valid prefix and fo
 // ==========================================
 // 3. ACADEMIC DATA SERVICE TESTS
 // ==========================================
-test('AcademicDataService: credential authentication strictly allows only authorized faculty', () => {
-  // Test valid official credentials
-  const mukeshUser = academicDataService.authenticateAcademicUser('mukesh_bhardwaj', 'Dgign@123');
-  assert.ok(mukeshUser, 'mukesh_bhardwaj should authenticate');
-  assert.equal(mukeshUser.role, 'faculty');
-  assert.equal(mukeshUser.name, 'Mukesh Bhardwaj');
-
-  const ankitaUser = academicDataService.authenticateAcademicUser('ankita.sharma', 'Dgign@123');
-  assert.ok(ankitaUser, 'ankita.sharma should authenticate with alias');
-  assert.equal(ankitaUser.role, 'faculty');
-
-  const priyankaUser = academicDataService.authenticateAcademicUser('priyanka', 'Dgign@123');
-  assert.ok(priyankaUser, 'priyanka should authenticate with alias');
-  assert.equal(priyankaUser.role, 'hod');
-
-  // Test invalid credentials
-  assert.equal(academicDataService.authenticateAcademicUser('random_user', 'Dgign@123'), null);
-  assert.equal(academicDataService.authenticateAcademicUser('mukesh_bhardwaj', 'WrongPassword'), null);
+test('AcademicDataService: hardcoded client-side faculty credentials are disabled', () => {
+  assert.equal(academicDataService.authenticateAcademicUser('mukesh_bhardwaj', 'Dgign@123'), null);
+  assert.equal(academicDataService.authenticateAcademicUser('priyanka_asthana', 'Dgign@123'), null);
   assert.equal(academicDataService.authenticateAcademicUser('', ''), null);
 });
 

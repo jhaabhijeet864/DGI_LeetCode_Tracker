@@ -1,9 +1,9 @@
 import React from 'react';
-import { Lock, UserCheck } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function LockedFeatureGate({ title, description, children }) {
-  const { isAuthenticated, openAuthModal, guestLogin } = useAuth();
+  const { isAuthenticated, openAuthModal } = useAuth();
 
   if (isAuthenticated) {
     return <>{children}</>;
@@ -73,38 +73,21 @@ export function LockedFeatureGate({ title, description, children }) {
             {description || 'Sign in or create an account to access your personal study tracker and analytics.'}
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button
-                onClick={() => openAuthModal('login')}
-                className="btn btn-primary"
-                style={{ flex: 1, padding: '0.6rem', fontSize: '0.875rem' }}
-              >
-                Log In
-              </button>
-
-              <button
-                onClick={() => openAuthModal('signup')}
-                className="btn btn-secondary"
-                style={{ flex: 1, padding: '0.6rem', fontSize: '0.875rem' }}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', margin: '0.35rem 0', color: 'var(--text-dim)', fontSize: '0.725rem' }}>
-              <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-              <span>OR</span>
-              <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
-            </div>
+          <div style={{ display: 'flex', gap: '0.65rem' }}>
+            <button
+              onClick={() => openAuthModal('login')}
+              className="btn btn-primary"
+              style={{ flex: 1, padding: '0.65rem', fontSize: '0.875rem' }}
+            >
+              Student Login
+            </button>
 
             <button
-              onClick={guestLogin}
+              onClick={() => openAuthModal('academic_login')}
               className="btn btn-secondary"
-              style={{ width: '100%', padding: '0.55rem', fontSize: '0.825rem' }}
+              style={{ flex: 1, padding: '0.65rem', fontSize: '0.875rem' }}
             >
-              <UserCheck size={15} />
-              Quick Guest Access
+              Faculty Login
             </button>
           </div>
         </div>

@@ -617,9 +617,11 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
                 <Hash size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="text"
+                  inputMode="numeric"
+                  maxLength={15}
                   value={profileData.rollNumber}
-                  onChange={(e) => setProfileData(prev => ({ ...prev, rollNumber: e.target.value }))}
-                  placeholder="e.g. 2028-AIML-042 or AKTU Roll No"
+                  onChange={(e) => setProfileData(prev => ({ ...prev, rollNumber: e.target.value.replace(/\D/g, '') }))}
+                  placeholder="e.g. 2402301530000"
                   className="input-search"
                   style={{ paddingLeft: '2.5rem', fontFamily: 'monospace', fontWeight: 700 }}
                 />

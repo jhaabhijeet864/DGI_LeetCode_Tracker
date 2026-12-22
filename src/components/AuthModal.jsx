@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
 import {
-  X, Lock, Mail, User, Key, UserCheck, AlertCircle, CheckCircle2,
-  ArrowLeft, GraduationCap, Hash, Code2, GitBranch
+  X, Lock, Mail, User, Key, AlertCircle, CheckCircle2,
+  ArrowLeft, GraduationCap, Hash, Code2, GitBranch, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AuthModal() {
   const {
     isAuthModalOpen, closeAuthModal, authMode, setAuthMode,
-    login, signInWithGoogle, academicLogin, signup, guestLogin,
+    login, signInWithGoogle, academicLogin, signup,
     sendPasswordResetOTP, verifyPasswordResetOTP, updatePasswordAndLogin,
     authError, authSuccessMsg, isAuthLoading, resetState
   } = useAuth();
 
-  const [username, setUsername] = useState('');
+  const [facultyEmail, setFacultyEmail] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,11 +33,11 @@ export function AuthModal() {
   const handleAcademicLoginSubmit = async (e) => {
     e.preventDefault();
     setLocalError('');
-    if (!username || !password) {
-      setLocalError('Please enter your institutional Username and Password.');
+    if (!facultyEmail.trim() || !password) {
+      setLocalError('Please enter your Faculty Email Address and Password.');
       return;
     }
-    await academicLogin(username, password);
+    await academicLogin(facultyEmail, password);
   };
 
   const handleLoginSubmit = async (e) => {
@@ -57,8 +57,8 @@ export function AuthModal() {
       setLocalError('Please fill in your Full Name, Email, and Password.');
       return;
     }
-    if (!rollNumber.trim()) {
-      setLocalError('Please enter your University / Institutional Roll Number.');
+    if (!rollNumber.trim() || !/^\d{10,15}$/.test(rollNumber.trim())) {
+      setLocalError('Please enter your numeric University Roll Number (13 digits).');
       return;
     }
     if (password.length < 8) {
@@ -175,9 +175,9 @@ export function AuthModal() {
           </div>
 
           <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.01em' }}>
-            {authMode === 'academic_login' && 'Faculty & H.O.D. Portal Login'}
+            {authMode === 'academic_login' && 'Faculty Portal Login'}
             {authMode === 'login' && 'Log In to Account'}
-            {authMode === 'signup' && 'Student & Organization Sign-Up'}
+            {authMode === 'signup' && 'Create Student Account'}
             {authMode === 'forgot_email' && 'Reset Your Password'}
             {authMode === 'forgot_otp' && 'Verify 6-Digit OTP Code'}
             {authMode === 'forgot_new_password' && 'Set New Password'}
@@ -188,11 +188,11 @@ export function AuthModal() {
           </p>
         </div>
 
-        {/* Auth Mode Navigation Tabs */}
-        {(authMode === 'login' || authMode === 'signup' || authMode === 'academic_login') && (
+        {/* Auth Mode Navigation Tabs — Strictly Two Modes on Login (Hidden during Student Sign-Up) */}
+        {(authMode === 'login' || authMode === 'academic_login') && (
           <div style={{
             display: 'flex',
-            gap: '0.3rem',
+            gap: '0.35rem',
             background: 'var(--bg-secondary)',
             padding: '0.25rem',
             borderRadius: 'var(--radius-sm)',
@@ -200,27 +200,19 @@ export function AuthModal() {
           }}>
             <button
               type="button"
-              onClick={() => { setAuthMode('login'); setLocalError(''); }}
+              onClick={() => { setAuthMode('login'); setLocalError(''); setPassword(''); }}
               className={`btn ${authMode === 'login' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.45rem', fontSize: '0.775rem' }}
+              style={{ flex: 1, padding: '0.5rem', fontSize: '0.8rem' }}
             >
               Student Login
             </button>
             <button
               type="button"
-              onClick={() => { setAuthMode('signup'); setLocalError(''); }}
-              className={`btn ${authMode === 'signup' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.45rem', fontSize: '0.775rem' }}
-            >
-              Cohort Sign Up
-            </button>
-            <button
-              type="button"
-              onClick={() => { setAuthMode('academic_login'); setLocalError(''); }}
+              onClick={() => { setAuthMode('academic_login'); setLocalError(''); setPassword(''); }}
               className={`btn ${authMode === 'academic_login' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, padding: '0.45rem', fontSize: '0.775rem' }}
+              style={{ flex: 1, padding: '0.5rem', fontSize: '0.8rem' }}
             >
-              Faculty / H.O.D.
+              Faculty Login
             </button>
           </div>
         )}
@@ -262,20 +254,21 @@ export function AuthModal() {
           </div>
         )}
 
-        {/* FORM ACADEMIC PORTAL: FACULTY & HOD LOGIN */}
+        {/* FORM ACADEMIC PORTAL: STRICTLY GUARDED FACULTY EMAIL + PASSWORD LOGIN */}
         {authMode === 'academic_login' && (
           <form onSubmit={handleAcademicLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             <div>
               <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
-                Faculty / H.O.D. Username or Email
+                Faculty Email Address
               </label>
               <div style={{ position: 'relative' }}>
-                <User size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                <Mail size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
-                  type="text"
-                  placeholder="e.g. priyanka_asthana or mukesh_bhardwaj"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  type="email"
+                  autoComplete="email"
+                  placeholder=""
+                  value={facultyEmail}
+                  onChange={(e) => setFacultyEmail(e.target.value)}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -284,13 +277,14 @@ export function AuthModal() {
 
             <div>
               <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
-                Institutional Passcode
+                Password
               </label>
               <div style={{ position: 'relative' }}>
                 <Key size={15} color="var(--text-muted)" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="password"
-                  placeholder="••••••••"
+                  autoComplete="current-password"
+                  placeholder=""
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-search"
@@ -300,8 +294,21 @@ export function AuthModal() {
             </div>
 
             <button type="submit" disabled={isAuthLoading} className="btn btn-primary" style={{ padding: '0.65rem', marginTop: '0.3rem', fontSize: '0.875rem' }}>
-              {isAuthLoading ? 'Authenticating...' : 'Log In to Faculty / H.O.D. Portal'}
+              {isAuthLoading ? 'Verifying Credentials...' : 'Log In to Faculty Portal'}
             </button>
+
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.4rem',
+              fontSize: '0.725rem',
+              color: 'var(--text-dim)',
+              marginTop: '0.25rem'
+            }}>
+              <ShieldCheck size={14} color="#f97316" />
+              <span>Strictly restricted to authorized Faculty & H.O.D. accounts</span>
+            </div>
           </form>
         )}
 
@@ -393,9 +400,11 @@ export function AuthModal() {
                   <Hash size={14} color="#f97316" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
                   <input
                     type="text"
-                    placeholder="2028-AIML-042"
+                    inputMode="numeric"
+                    maxLength={15}
+                    placeholder="e.g. 2402301530000"
                     value={rollNumber}
-                    onChange={(e) => setRollNumber(e.target.value)}
+                    onChange={(e) => setRollNumber(e.target.value.replace(/\D/g, ''))}
                     className="input-search"
                     style={{ paddingLeft: '2.2rem', fontSize: '0.8rem', fontFamily: 'monospace', fontWeight: 700 }}
                   />
@@ -483,7 +492,7 @@ export function AuthModal() {
                 <Mail size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="email"
-                  placeholder="student@dronacharya.info or personal email"
+                  placeholder=""
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="input-search"
@@ -505,7 +514,7 @@ export function AuthModal() {
                 <Key size={14} color="var(--text-muted)" style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
                   type="password"
-                  placeholder="••••••••"
+                  placeholder=""
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="input-search"
@@ -515,7 +524,26 @@ export function AuthModal() {
             </div>
 
             <button type="submit" disabled={isAuthLoading} className="btn btn-primary" style={{ padding: '0.65rem', marginTop: '0.2rem', fontSize: '0.85rem' }}>
-              {isAuthLoading ? 'Enrolling in Cohort...' : 'Create Account & Join AIML Cohort'}
+              {isAuthLoading ? 'Creating Account...' : 'Create Student Account'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setAuthMode('login'); setLocalError(''); }}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: 'var(--text-muted)',
+                fontSize: '0.75rem',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.35rem',
+                marginTop: '0.25rem'
+              }}
+            >
+              <ArrowLeft size={13} /> Already have an account? Back to Student Login
             </button>
           </form>
         )}
@@ -659,32 +687,41 @@ export function AuthModal() {
               <div style={{ flex: 1, height: '1px', background: 'var(--border-color)' }} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={guestLogin}
-                className="btn btn-secondary"
-                style={{ width: '100%', padding: '0.5rem', fontSize: '0.775rem' }}
-              >
-                <UserCheck size={14} />
-                Guest Access
-              </button>
+            <button
+              type="button"
+              onClick={signInWithGoogle}
+              className="btn btn-secondary"
+              style={{ width: '100%', padding: '0.58rem', fontSize: '0.8rem' }}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22.56 12.25C22.56 11.47 22.49 10.73 22.37 10H12V14.26H17.92C17.67 15.63 16.89 16.78 15.75 17.55V20.3H19.32C21.41 18.37 22.56 15.57 22.56 12.25Z" fill="#4285F4"/>
+                <path d="M12 23C14.97 23 17.47 22.02 19.32 20.3L15.75 17.55C14.75 18.23 13.48 18.63 12 18.63C9.13 18.63 6.69 16.69 5.81 14.1H2.13V16.94C3.96 20.57 7.7 23 12 23Z" fill="#34A853"/>
+                <path d="M5.81 14.1C5.58 13.43 5.46 12.72 5.46 12C5.46 11.28 5.58 10.57 5.81 9.9V7.06H2.13C1.37 8.57 0.94 10.24 0.94 12C0.94 13.76 1.37 15.43 2.13 16.94L5.81 14.1Z" fill="#FBBC05"/>
+                <path d="M12 5.37C13.62 5.37 15.07 5.93 16.21 7.02L19.39 3.84C17.47 2.05 14.97 1 12 1C7.7 1 3.96 3.43 2.13 7.06L5.81 9.9C6.69 7.31 9.13 5.37 12 5.37Z" fill="#EA4335"/>
+              </svg>
+              Google Sign-In
+            </button>
 
-              <button
-                type="button"
-                onClick={signInWithGoogle}
-                className="btn btn-secondary"
-                style={{ width: '100%', padding: '0.5rem', fontSize: '0.775rem' }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M22.56 12.25C22.56 11.47 22.49 10.73 22.37 10H12V14.26H17.92C17.67 15.63 16.89 16.78 15.75 17.55V20.3H19.32C21.41 18.37 22.56 15.57 22.56 12.25Z" fill="#4285F4"/>
-                  <path d="M12 23C14.97 23 17.47 22.02 19.32 20.3L15.75 17.55C14.75 18.23 13.48 18.63 12 18.63C9.13 18.63 6.69 16.69 5.81 14.1H2.13V16.94C3.96 20.57 7.7 23 12 23Z" fill="#34A853"/>
-                  <path d="M5.81 14.1C5.58 13.43 5.46 12.72 5.46 12C5.46 11.28 5.58 10.57 5.81 9.9V7.06H2.13C1.37 8.57 0.94 10.24 0.94 12C0.94 13.76 1.37 15.43 2.13 16.94L5.81 14.1Z" fill="#FBBC05"/>
-                  <path d="M12 5.37C13.62 5.37 15.07 5.93 16.21 7.02L19.39 3.84C17.47 2.05 14.97 1 12 1C7.7 1 3.96 3.43 2.13 7.06L5.81 9.9C6.69 7.31 9.13 5.37 12 5.37Z" fill="#EA4335"/>
-                </svg>
-                Google Sign-In
-              </button>
-            </div>
+            {authMode === 'login' && (
+              <div style={{ textAlign: 'center', marginTop: '0.85rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                New student?{' '}
+                <button
+                  type="button"
+                  onClick={() => { setAuthMode('signup'); setLocalError(''); }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#f97316',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                    fontSize: '0.75rem'
+                  }}
+                >
+                  Create an account
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

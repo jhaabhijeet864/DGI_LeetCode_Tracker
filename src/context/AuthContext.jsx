@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 import { academicDataService } from '../services/academicDataService';
@@ -6,9 +6,10 @@ import { academicDataService } from '../services/academicDataService';
 const AuthContext = createContext(null);
 const STORAGE_KEY_AUTH = 'dgi_auth_user';
 const STORAGE_KEY_ROLE = 'dgi_auth_role';
+const STAFF_ROLES = ['faculty', 'professor', 'hod', 'org_admin', 'superadmin'];
 
 function mapSupabaseSessionUser(sessionUser) {
-  const assignedRole = sessionUser.user_metadata?.role || 'student';
+  const assignedRole = sessionUser.app_metadata?.role || sessionUser.user_metadata?.role || 'student';
   return {
     id: sessionUser.id,
     name: sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0] || 'Candidate',
@@ -28,11 +29,49 @@ function mapSupabaseSessionUser(sessionUser) {
   };
 }
 
+async function resolveSupabaseUserWithRole(sessionUser) {
+  const baseUser = mapSupabaseSessionUser(sessionUser);
+  if (!isSupabaseConfigured || !supabase || !sessionUser?.id) {
+    return baseUser;
+  }
+
+  try {
+    const { data: profileRow, error } = await supabase
+      .from('academic_profiles')
+      .select('role, full_name, department_name, batch_name, roll_number, leetcode_username, github_username, linkedin_username, avatar_url')
+      .eq('user_id', sessionUser.id)
+      .maybeSingle();
+
+    if (!error && profileRow) {
+      return {
+        ...baseUser,
+        role: profileRow.role || baseUser.role,
+        name: profileRow.full_name || baseUser.name,
+        department: profileRow.department_name || baseUser.department,
+        batch: profileRow.batch_name || baseUser.batch,
+        roll_number: profileRow.roll_number || baseUser.roll_number,
+        leetcode_username: profileRow.leetcode_username ?? baseUser.leetcode_username,
+        github_username: profileRow.github_username ?? baseUser.github_username,
+        linkedin_username: profileRow.linkedin_username ?? baseUser.linkedin_username,
+        avatar: profileRow.avatar_url || baseUser.avatar
+      };
+    }
+  } catch (e) {}
+
+  return baseUser;
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY_AUTH);
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed?.isGuest) {
+        localStorage.removeItem(STORAGE_KEY_AUTH);
+        return null;
+      }
+      return parsed;
     } catch (e) {
       return null;
     }
@@ -52,6 +91,7 @@ export function AuthProvider({ children }) {
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const isVerifyingFacultyLoginRef = useRef(false);
 
   const [resetState, setResetState] = useState({
     email: '',
@@ -70,24 +110,29 @@ export function AuthProvider({ children }) {
     if (!isSupabaseConfigured || !supabase) return;
 
     try {
-      supabase.auth.getSession().then(({ data: { session }, error }) => {
+      supabase.auth.getSession().then(async ({ data: { session }, error }) => {
         if (error) return;
         if (session?.user) {
-          const mappedUser = mapSupabaseSessionUser(session.user);
+          const mappedUser = await resolveSupabaseUserWithRole(session.user);
           setUser(mappedUser);
           setRole(mappedUser.role);
-          academicDataService.registerOrSyncStudent(mappedUser);
+          if (!STAFF_ROLES.includes(mappedUser.role)) {
+            academicDataService.registerOrSyncStudent(mappedUser);
+          }
         }
       }).catch(() => {});
     } catch (e) {}
 
     try {
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+        if (isVerifyingFacultyLoginRef.current) return;
         if (session?.user) {
-          const mappedUser = mapSupabaseSessionUser(session.user);
+          const mappedUser = await resolveSupabaseUserWithRole(session.user);
           setUser(mappedUser);
           setRole(mappedUser.role);
-          academicDataService.registerOrSyncStudent(mappedUser);
+          if (!STAFF_ROLES.includes(mappedUser.role)) {
+            academicDataService.registerOrSyncStudent(mappedUser);
+          }
         } else if (_event === 'SIGNED_OUT') {
           setUser(null);
         }
@@ -131,62 +176,63 @@ export function AuthProvider({ children }) {
     return true;
   };
 
-  // 🔒 Academic Portal Institutional Credential Authenticator
-  const academicLogin = async (username, password) => {
+  // 🔒 Strictly Guarded Faculty / H.O.D. Login (Email + Password via Supabase Auth + Staff Role Verification)
+  const academicLogin = async (email, password) => {
     setAuthError('');
     setAuthSuccessMsg('');
+
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@') || !password) {
+      setAuthError('Please enter a valid Faculty / H.O.D. email address and password.');
+      return false;
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthError('Faculty authentication requires cloud authentication (Supabase) to be configured.');
+      return false;
+    }
+
     setIsAuthLoading(true);
+    isVerifyingFacultyLoginRef.current = true;
 
-    // 1. Check authorized institutional faculty/HOD accounts
-    const authenticatedUser = academicDataService.authenticateAcademicUser(username, password);
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password
+      });
 
-    if (authenticatedUser) {
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const staffEmail = authenticatedUser.email || `${authenticatedUser.username.replace(/_/g, '.')}@dronacharya.info`;
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: staffEmail,
-            password
-          });
-          if (!error && data.session?.user) {
-            authenticatedUser.id = data.session.user.id;
-          }
-        } catch (e) {
-          // Gracefully continue with institutional staff profile if cloud account not yet provisioned
-        }
+      if (error || !data?.session?.user) {
+        setIsAuthLoading(false);
+        isVerifyingFacultyLoginRef.current = false;
+        setAuthError(error?.message || 'Access Denied. Invalid faculty email or password.');
+        return false;
       }
+
+      const resolvedUser = await resolveSupabaseUserWithRole(data.session.user);
+      if (!STAFF_ROLES.includes(resolvedUser.role)) {
+        try {
+          await supabase.auth.signOut();
+        } catch (e) {}
+        setIsAuthLoading(false);
+        isVerifyingFacultyLoginRef.current = false;
+        setAuthError('Access Denied. This account is not authorized as Faculty or H.O.D.');
+        return false;
+      }
+
       setIsAuthLoading(false);
-      setUser(authenticatedUser);
-      setRole(authenticatedUser.role);
+      isVerifyingFacultyLoginRef.current = false;
+      setUser(resolvedUser);
+      setRole(resolvedUser.role);
       setIsAuthModalOpen(false);
-      showToast(`Welcome, ${authenticatedUser.name}! Logged in as ${authenticatedUser.title || authenticatedUser.role.toUpperCase()}.`);
+      showToast(`Welcome, ${resolvedUser.name}! Logged in as ${resolvedUser.role.toUpperCase()}.`);
       academicDataService.syncFromSupabase();
       return true;
+    } catch (err) {
+      setIsAuthLoading(false);
+      isVerifyingFacultyLoginRef.current = false;
+      setAuthError(err.message || 'Unable to verify faculty credentials.');
+      return false;
     }
-
-    // 2. Also allow faculty/HOD who registered via email in Supabase Auth
-    if (username.includes('@') && isSupabaseConfigured && supabase) {
-      try {
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: username.trim(),
-          password
-        });
-        setIsAuthLoading(false);
-        if (!error && data.session?.user) {
-          const mappedUser = mapSupabaseSessionUser(data.session.user);
-          setUser(mappedUser);
-          setRole(mappedUser.role);
-          setIsAuthModalOpen(false);
-          showToast(`Welcome, ${mappedUser.name}!`);
-          academicDataService.syncFromSupabase();
-          return true;
-        }
-      } catch (e) {}
-    }
-
-    setIsAuthLoading(false);
-    setAuthError('Access Denied. Invalid institutional username or passcode.');
-    return false;
   };
 
   // Standard Email Login
@@ -202,22 +248,25 @@ export function AuthProvider({ children }) {
           password
         });
 
-        setIsAuthLoading(false);
-
         if (error) {
+          setIsAuthLoading(false);
           setAuthError(error.message || 'Failed to sign in with Supabase.');
           return false;
         }
 
         if (data.session?.user) {
-          const mappedUser = mapSupabaseSessionUser(data.session.user);
+          const mappedUser = await resolveSupabaseUserWithRole(data.session.user);
+          setIsAuthLoading(false);
           setUser(mappedUser);
           setRole(mappedUser.role);
-          academicDataService.registerOrSyncStudent(mappedUser);
+          if (!STAFF_ROLES.includes(mappedUser.role)) {
+            academicDataService.registerOrSyncStudent(mappedUser);
+          }
           setIsAuthModalOpen(false);
           showToast(`Welcome back, ${mappedUser.name}!`);
           return true;
         }
+        setIsAuthLoading(false);
       } catch (err) {
         setIsAuthLoading(false);
         setAuthError(err.message || 'An unexpected error occurred during login.');
@@ -502,21 +551,6 @@ export function AuthProvider({ children }) {
     return updatedUser;
   };
 
-  const guestLogin = () => {
-    const guestUser = {
-      id: 'usr_guest',
-      name: 'Guest Candidate',
-      email: 'guest@dgi.com',
-      role: 'student',
-      isGuest: true,
-      createdAt: new Date().toISOString()
-    };
-    setUser(guestUser);
-    setRole('student');
-    setIsAuthModalOpen(false);
-    showToast('Logged in as Guest Candidate.');
-  };
-
   const completeLogout = async () => {
     setIsAuthLoading(true);
     if (isSupabaseConfigured && supabase) {
@@ -603,7 +637,6 @@ export function AuthProvider({ children }) {
       verifyPasswordResetOTP,
       updatePasswordAndLogin,
       resetState,
-      guestLogin,
       logout,
       completeLogout,
       isAuthModalOpen,
