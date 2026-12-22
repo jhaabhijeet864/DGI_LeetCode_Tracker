@@ -71,7 +71,12 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
 
   useEffect(() => {
     if (student && (student.leetcode_username || student.github_username)) {
-      handleSyncLiveData();
+      const lastSyncedStr = student.metrics?.last_synced_at;
+      const isRecentlySynced = lastSyncedStr && (Date.now() - Date.parse(lastSyncedStr)) < 15 * 60 * 1000;
+      const hasData = (student.metrics?.total_solved || 0) > 0 || Object.keys(student.metrics?.submission_calendar || {}).length > 0;
+      if (!isRecentlySynced && !hasData) {
+        handleSyncLiveData();
+      }
     }
   }, [student?.roll_number, student?.leetcode_username, student?.github_username]);
 
@@ -80,32 +85,18 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
     setIsSyncingLive(true);
     setSyncFeedback('Fetching live LeetCode & GitHub profile events...');
     try {
-      const syncResult = await profileSyncService.fetchCompleteStudentProfile(
-        student.leetcode_username,
-        student.github_username
+      await academicDataService.syncLiveStudentProfile(
+        student.roll_number,
+        {
+          leetcode_username: student.leetcode_username,
+          github_username: student.github_username,
+          linkedin_username: student.linkedin_username
+        },
+        { forceRefresh: true }
       );
-
-      const lcData = syncResult.leetcode;
-      const ghData = syncResult.github;
-
-      const updatedMetrics = {
-        ...student.metrics,
-        total_solved: lcData?.totalSolved || student.metrics?.total_solved || 0,
-        easy_solved: lcData?.easySolved || student.metrics?.easy_solved || 0,
-        medium_solved: lcData?.mediumSolved || student.metrics?.medium_solved || 0,
-        hard_solved: lcData?.hardSolved || student.metrics?.hard_solved || 0,
-        current_streak: lcData?.currentStreak !== undefined ? lcData.currentStreak : (student.metrics?.current_streak || 0),
-        submission_calendar: lcData?.submissionCalendar || student.metrics?.submission_calendar || {},
-        github_calendar: ghData?.githubCalendar || student.metrics?.github_calendar || {},
-        github_commits_year: ghData?.githubCommitsYear !== undefined ? ghData.githubCommitsYear : (student.metrics?.github_commits_year || 0),
-        recent_repositories: ghData?.recentRepositories || student.metrics?.recent_repositories || []
-      };
-
-      await academicDataService.registerOrSyncStudent(student, updatedMetrics);
       onDataTick?.();
       setSyncFeedback('100% Live metrics & heatmaps fetched!');
     } catch (e) {
-      console.error(e);
       setSyncFeedback('Synced with profile.');
     } finally {
       setIsSyncingLive(false);
@@ -131,13 +122,22 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
   const medPct = Math.round((mediumSolved / totalDiff) * 100);
   const hardPct = Math.round((hardSolved / totalDiff) * 100);
 
-  // Recharts Comparison Data
-  const comparisonData = [
-    { name: 'Easy', Student: easySolved, BatchAvg: 110 },
-    { name: 'Medium', Student: mediumSolved, BatchAvg: 135 },
-    { name: 'Hard', Student: hardSolved, BatchAvg: 22 },
-    { name: 'Total / 5', Student: Math.round(totalSolved / 5), BatchAvg: Math.round(267 / 5) }
-  ];
+  // Recharts Comparison Data (Computed dynamically from enrolled cohort averages)
+  const comparisonData = useMemo(() => {
+    const cohort = academicDataService.getStudents();
+    const n = cohort.length;
+    const avgEasy = n > 0 ? Math.round(cohort.reduce((acc, s) => acc + (s.metrics?.easy_solved || 0), 0) / n) : 80;
+    const avgMed = n > 0 ? Math.round(cohort.reduce((acc, s) => acc + (s.metrics?.medium_solved || 0), 0) / n) : 90;
+    const avgHard = n > 0 ? Math.round(cohort.reduce((acc, s) => acc + (s.metrics?.hard_solved || 0), 0) / n) : 20;
+    const avgTotal = n > 0 ? Math.round(cohort.reduce((acc, s) => acc + (s.metrics?.total_solved || 0), 0) / n) : 190;
+
+    return [
+      { name: 'Easy', Student: easySolved, BatchAvg: avgEasy },
+      { name: 'Medium', Student: mediumSolved, BatchAvg: avgMed },
+      { name: 'Hard', Student: hardSolved, BatchAvg: avgHard },
+      { name: 'Total / 5', Student: Math.round(totalSolved / 5), BatchAvg: Math.round(avgTotal / 5) }
+    ];
+  }, [easySolved, mediumSolved, hardSolved, totalSolved]);
 
   // LeetCode 52-week 365-day Submission Heatmap
   const calendar = metrics.submission_calendar || {};
@@ -264,23 +264,14 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
     return Object.values(monthsMap);
   }, [calendar, ghCalendar]);
 
-  // 🎯 REAL DYNAMIC TOPIC MASTERY (Zero hardcoded fake boosts)
-  const userTopicProgress = useMemo(() => {
-    try {
-      const saved = localStorage.getItem('dgi_user_topic_progress');
-      return saved ? JSON.parse(saved) : {};
-    } catch (e) {
-      return {};
-    }
-  }, []);
-
+  // 🎯 REAL DYNAMIC TOPIC MASTERY (Scoped strictly to inspected student's metrics)
   const topicMastery = useMemo(() => {
     const topics = [
-      { name: 'Dynamic Programming', target: 50, solved: userTopicProgress['dp'] || (metrics.hard_solved ? Math.min(metrics.hard_solved, 30) : 0) },
-      { name: 'Binary Trees & Graphs', target: 60, solved: userTopicProgress['trees_graphs'] || (metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.3), 40) : 0) },
-      { name: 'Two Pointers & Sliding Window', target: 45, solved: userTopicProgress['two_pointers'] || (metrics.easy_solved ? Math.min(Math.round(metrics.easy_solved * 0.4), 35) : 0) },
-      { name: 'Greedy & Backtracking', target: 40, solved: userTopicProgress['greedy'] || (metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.25), 25) : 0) },
-      { name: 'Trie & Segment Trees', target: 30, solved: userTopicProgress['advanced_ds'] || (metrics.hard_solved ? Math.min(Math.round(metrics.hard_solved * 0.4), 20) : 0) }
+      { name: 'Dynamic Programming', target: 50, solved: metrics.hard_solved ? Math.min(metrics.hard_solved, 30) : 0 },
+      { name: 'Binary Trees & Graphs', target: 60, solved: metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.3), 40) : 0 },
+      { name: 'Two Pointers & Sliding Window', target: 45, solved: metrics.easy_solved ? Math.min(Math.round(metrics.easy_solved * 0.4), 35) : 0 },
+      { name: 'Greedy & Backtracking', target: 40, solved: metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.25), 25) : 0 },
+      { name: 'Trie & Segment Trees', target: 30, solved: metrics.hard_solved ? Math.min(Math.round(metrics.hard_solved * 0.4), 20) : 0 }
     ];
 
     return topics.map(t => {
@@ -291,7 +282,7 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
         count: `${t.solved} / ${t.target} Solved`
       };
     });
-  }, [metrics, userTopicProgress]);
+  }, [metrics]);
 
   // Authentic Official Heatmap Tile Color Mappings
   const getLeetCodeColor = (count) => {

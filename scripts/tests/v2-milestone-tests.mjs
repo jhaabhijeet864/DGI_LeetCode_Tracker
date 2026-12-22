@@ -250,3 +250,93 @@ test('Pillar A: Multi-student cohort registration preserves unique Roll Numbers 
   assert.equal(prog1.pct, 100, 'Student 1 solved all 4 Graph problems -> 100%');
   assert.equal(prog2.pct, 50, 'Student 2 solved 2 of 4 Graph problems -> 50%');
 });
+
+test('Tree Audit BUG-01: Manual tracker sync never wipes out a student synced 200+ LeetCode solved count', () => {
+  localStorage.clear();
+  academicDataService.students = [];
+
+  // 1. Student has 240 solved problems synced from LeetCode
+  const student = academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_bug01',
+      name: 'Aarav Sharma',
+      email: 'aarav@dronacharya.info',
+      roll_number: '2305101010012',
+      batch: 'Batch 2028',
+      leetcode_username: 'aarav_lc'
+    },
+    {
+      lc_synced: true,
+      total_solved: 240,
+      easy_solved: 100,
+      medium_solved: 110,
+      hard_solved: 30,
+      solved_problems: ['two-sum', 'clone-graph']
+    },
+    { skipCloudPersist: true }
+  );
+
+  assert.equal(student.metrics.total_solved, 240);
+
+  // 2. Student logs in on a fresh lab PC where manual useUserTracker has 0 or 1 checked problem
+  const afterTrackerMount = academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_bug01',
+      name: 'Aarav Sharma',
+      email: 'aarav@dronacharya.info',
+      roll_number: '2305101010012',
+      batch: 'Batch 2028',
+      leetcode_username: 'aarav_lc'
+    },
+    {
+      total_solved: 1,
+      easy_solved: 1,
+      medium_solved: 0,
+      hard_solved: 0,
+      solved_problems: ['lru-cache']
+    },
+    { source: 'tracker', skipCloudPersist: true }
+  );
+
+  assert.equal(afterTrackerMount.metrics.total_solved, 240, 'Synced LeetCode total_solved (240) must not be wiped to 1');
+  assert.equal(afterTrackerMount.metrics.easy_solved, 100, 'Synced LeetCode easy_solved (100) must not be wiped to 1');
+  assert.equal(afterTrackerMount.metrics.medium_solved, 110, 'Synced LeetCode medium_solved (110) must not be wiped to 0');
+  assert.equal(afterTrackerMount.metrics.hard_solved, 30, 'Synced LeetCode hard_solved (30) must not be wiped to 0');
+  assert.ok(afterTrackerMount.metrics.solved_problems.includes('two-sum'), 'Previous solved slugs must be preserved');
+  assert.ok(afterTrackerMount.metrics.solved_problems.includes('lru-cache'), 'New manual tracker slug must be unioned');
+});
+
+test('Tree Audit BUG-02, BUG-03, BUG-06, BUG-07, BUG-08, BUG-10: Portal, RLS, multi-batch assignments & assignment toggle', async () => {
+  // Verify BUG-02 & BUG-07 in FacultyCohortView.jsx
+  const facultyViewSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/portal/FacultyCohortView.jsx'), 'utf-8');
+  assert.match(facultyViewSrc, /const\s*\{\s*user,\s*showToast\s*\}\s*=\s*useAuth\(\)/, 'FacultyCohortView must destructure user from useAuth()');
+  assert.match(facultyViewSrc, /ranksElevenPlus\.map/, 'FacultyCohortView must render ranksElevenPlus when expanded');
+
+  // Verify BUG-03 in Supabase migration
+  const migSql = fs.readFileSync(path.join(ROOT_DIR, 'supabase/migrations/20261220_institutional_v2_sync.sql'), 'utf-8');
+  assert.match(migSql, /is_institutional_staff\(\)/, 'Migration must define non-recursive is_institutional_staff() helper for staff RLS writes');
+
+  // Verify BUG-06 in StudentPortalView.jsx (no fallback to getStudents()[0])
+  const studentPortalSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/portal/StudentPortalView.jsx'), 'utf-8');
+  assert.ok(!studentPortalSrc.includes('getStudents()[0]'), 'StudentPortalView must never fall back to Rank #1 student');
+
+  // Verify BUG-08: Multi-batch assignment creation & deletion
+  const created2027 = await academicDataService.createAssignment({
+    batch_id: 'batch_aiml_2027',
+    title: 'Batch 2027 Capstone System Design DSA',
+    description: 'High-frequency concurrency and design problems.',
+    problem_titles: ['LRU Cache', 'LFU Cache'],
+    created_by_name: 'Prof. Mukesh Bhardwaj'
+  });
+  assert.equal(created2027.batch_id, 'batch_aiml_2027');
+  const batch2027Asgs = academicDataService.getAssignments('batch_aiml_2027');
+  assert.ok(batch2027Asgs.some(a => a.id === created2027.id), 'Batch 2027 assignment must be returned for batch_aiml_2027');
+
+  // Verify BUG-10: Direct assignment problem toggle for student
+  await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
+  const updatedStudent = academicDataService.getStudentByRoll('2305101010012');
+  assert.ok(updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem must add slug to student solved_problems');
+
+  await academicDataService.deleteAssignment(created2027.id);
+  assert.ok(!academicDataService.getAssignments('batch_aiml_2027').some(a => a.id === created2027.id), 'Deleted assignment must be removed');
+});

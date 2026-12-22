@@ -54,10 +54,16 @@ async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
         return profileVal ?? metaVal ?? '';
       };
 
+      const dbRole = profileRow.role;
+      const appMetaRole = sessionUser.app_metadata?.role;
+      const effectiveRole = STAFF_ROLES.includes(dbRole)
+        ? dbRole
+        : (STAFF_ROLES.includes(appMetaRole) ? appMetaRole : (dbRole || 'student'));
+
       return {
         user: {
           ...baseUser,
-          role: profileRow.role || 'student',
+          role: effectiveRole,
           name: preferMetadataFields && meta.full_name ? baseUser.name : (profileRow.full_name || baseUser.name),
           department: preferMetadataFields && meta.department ? baseUser.department : (profileRow.department_name || baseUser.department),
           batch: preferMetadataFields && meta.batch ? baseUser.batch : (profileRow.batch_name || baseUser.batch),
@@ -67,6 +73,13 @@ async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
           linkedin_username: pickEditable('linkedin_username' in meta, baseUser.linkedin_username, profileRow.linkedin_username),
           avatar: preferMetadataFields && meta.avatar_url ? baseUser.avatar : (profileRow.avatar_url || baseUser.avatar)
         },
+        isProfileBacked: true
+      };
+    }
+
+    if (!error && !profileRow && STAFF_ROLES.includes(sessionUser.app_metadata?.role)) {
+      return {
+        user: { ...baseUser, role: sessionUser.app_metadata.role },
         isProfileBacked: true
       };
     }

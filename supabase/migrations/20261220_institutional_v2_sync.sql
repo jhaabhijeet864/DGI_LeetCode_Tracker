@@ -33,48 +33,62 @@ ALTER TABLE public.synced_coding_metrics
   ADD COLUMN IF NOT EXISTS github_calendar JSONB DEFAULT '{}'::jsonb,
   ADD COLUMN IF NOT EXISTS solved_problems TEXT[] DEFAULT '{}';
 
+-- 3b. Extend batch_assignments to persist batch_key and faculty author name across devices
+ALTER TABLE public.batch_assignments
+  ADD COLUMN IF NOT EXISTS batch_key TEXT DEFAULT 'batch_aiml_2028',
+  ADD COLUMN IF NOT EXISTS created_by_name TEXT DEFAULT 'AI & ML Faculty Mentor';
+
 -- 4. Update Row Level Security (RLS) Policies for Live Cohort Leaderboard & Student Self-Sync
+
+-- Trusted non-recursive helper to check whether the current authenticated user is Faculty / H.O.D. / Admin
+CREATE OR REPLACE FUNCTION public.is_institutional_staff()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.academic_profiles
+    WHERE user_id = auth.uid()
+      AND role IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin')
+  );
+$$;
 
 -- Clean up any legacy recursive policies from prior schema versions
 DROP POLICY IF EXISTS "Faculty read org profiles" ON public.academic_profiles;
 DROP POLICY IF EXISTS "Organization admins full access" ON public.academic_profiles;
 
--- Allow students to insert their own academic profile strictly with role 'student'
+-- Allow students to insert their own academic profile strictly with role 'student', and allow staff to upsert student records
 DROP POLICY IF EXISTS "Users insert own profile" ON public.academic_profiles;
 CREATE POLICY "Users insert own profile" ON public.academic_profiles
-  FOR INSERT WITH CHECK (auth.uid() = user_id AND role = 'student');
+  FOR INSERT WITH CHECK (
+    (auth.uid() = user_id AND role = 'student') OR public.is_institutional_staff()
+  );
 
 -- Allow all authenticated members of the cohort to view department leaderboard profiles
 DROP POLICY IF EXISTS "Cohort members read department profiles" ON public.academic_profiles;
 CREATE POLICY "Cohort members read department profiles" ON public.academic_profiles
   FOR SELECT TO authenticated USING (true);
 
--- Allow faculty / HOD to update student evaluation notes and status tags
+-- Allow students to update own profile and faculty / HOD to update student evaluation notes and status tags
 DROP POLICY IF EXISTS "Faculty update evaluation status" ON public.academic_profiles;
 CREATE POLICY "Faculty update evaluation status" ON public.academic_profiles
   FOR UPDATE USING (
-    auth.uid() = user_id OR
-    EXISTS (
-      SELECT 1 FROM public.academic_profiles actor
-      WHERE actor.user_id = auth.uid()
-        AND actor.role IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin')
-    )
+    auth.uid() = user_id OR public.is_institutional_staff()
   );
 
--- Allow students to insert and update their own synced coding metrics
+-- Allow students and staff (during cohort batch sync) to insert and update synced coding metrics
 DROP POLICY IF EXISTS "Students insert own metrics" ON public.synced_coding_metrics;
 CREATE POLICY "Students insert own metrics" ON public.synced_coding_metrics
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
+  FOR INSERT WITH CHECK (
+    auth.uid() = user_id OR public.is_institutional_staff()
+  );
 
 DROP POLICY IF EXISTS "Students update own metrics" ON public.synced_coding_metrics;
 CREATE POLICY "Students update own metrics" ON public.synced_coding_metrics
   FOR UPDATE USING (
-    auth.uid() = user_id OR
-    EXISTS (
-      SELECT 1 FROM public.academic_profiles actor
-      WHERE actor.user_id = auth.uid()
-        AND actor.role IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin')
-    )
+    auth.uid() = user_id OR public.is_institutional_staff()
   );
 
 DROP POLICY IF EXISTS "Cohort read synced metrics" ON public.synced_coding_metrics;
@@ -88,13 +102,8 @@ CREATE POLICY "Cohort read batch assignments" ON public.batch_assignments
 
 DROP POLICY IF EXISTS "Faculty manage batch assignments" ON public.batch_assignments;
 CREATE POLICY "Faculty manage batch assignments" ON public.batch_assignments
-  FOR ALL USING (
-    EXISTS (
-      SELECT 1 FROM public.academic_profiles faculty
-      WHERE faculty.user_id = auth.uid()
-        AND faculty.role IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin')
-    )
-  );
+  FOR ALL USING (public.is_institutional_staff())
+  WITH CHECK (public.is_institutional_staff());
 
 -- 5. Automatic Trigger to Provision academic_profiles & synced_coding_metrics on Auth Sign-Up
 CREATE OR REPLACE FUNCTION public.handle_new_institutional_user()
@@ -114,7 +123,7 @@ BEGIN
   meta_role := 'student';
 
   meta_name := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''), split_part(NEW.email, '@', 1));
-  meta_roll := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'roll_number'), ''), '2028-AIML-' || SUBSTRING(NEW.id::text FROM 1 FOR 4));
+  meta_roll := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'roll_number'), ''), '2028-AIML-' || UPPER(SUBSTRING(REPLACE(NEW.id::text, '-', '') FROM 1 FOR 6)));
 
   INSERT INTO public.academic_profiles (
     user_id,

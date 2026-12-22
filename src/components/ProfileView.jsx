@@ -134,6 +134,9 @@ function deriveUniqueRollNumber(user) {
   if (user?.roll_number && user.roll_number !== '2028-AIML-001') return user.roll_number;
   const batchMatch = (user?.batch || '').match(/\b(202[5-9]|203[0-9])\b/);
   const year = batchMatch ? batchMatch[1] : '2028';
+  if (user?.id && /^[0-9a-f]{8}-/i.test(user.id)) {
+    return `${year}-AIML-${user.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+  }
   const seed = user?.email || user?.id || String(Date.now());
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
@@ -297,7 +300,6 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
     try {
       const key = getProfileStorageKey(user);
       localStorage.setItem(key, JSON.stringify(profileData));
-      localStorage.setItem('dgi_user_profile_data', JSON.stringify(profileData));
 
       const lcHandle = getLeetCodeHandle(profileData.leetcode);
       const ghHandle = getGitHubHandle(profileData.github);
@@ -320,6 +322,10 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
       }
 
       academicDataService.updateStudentHandles(profileData.rollNumber, {
+        user_id: user?.id,
+        email: user?.email,
+        new_roll_number: profileData.rollNumber,
+        batch: profileData.batch,
         leetcode_username: lcHandle,
         github_username: ghHandle,
         linkedin_username: profileData.linkedin,
