@@ -1,5 +1,6 @@
 import React, { useState, useEffect, Component, Suspense, lazy } from 'react';
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation, matchPath } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
@@ -208,6 +209,20 @@ function PortalDefaultRedirect() {
   return <Navigate to={target} replace />;
 }
 
+function VercelAnalyticsTracker() {
+  const location = useLocation();
+  const path = location.pathname || '/';
+
+  let route = path;
+  if (matchPath('/company/:companyId', path)) {
+    route = '/company/[companyId]';
+  } else if (matchPath('/portal/inspector/:rollNumber', path)) {
+    route = '/portal/inspector/[rollNumber]';
+  }
+
+  return <Analytics route={route} path={path} />;
+}
+
 export default function App() {
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'dark';
@@ -252,6 +267,7 @@ export default function App() {
             problemsData={problemsData}
             isLoadingProblems={isLoadingProblems}
           />
+          <VercelAnalyticsTracker />
         </HashRouter>
       </AuthProvider>
     </ErrorBoundary>

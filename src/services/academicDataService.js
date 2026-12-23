@@ -11,11 +11,6 @@ const STORAGE_KEY_ACADEMIC_ASSIGNMENTS = 'dgi_academic_assignments_store';
 import { profileSyncService } from './profileSyncService.js';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
 
-const DEFAULT_PASSCODE =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_ACADEMIC_PORTAL_PASSCODE)
-    ? import.meta.env.VITE_ACADEMIC_PORTAL_PASSCODE
-    : 'Dgign@123';
-
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function slugifyProblemTitle(title) {
@@ -35,36 +30,8 @@ export function sanitizeCsvCell(val) {
   return `"${str}"`;
 }
 
-// 🔒 Official Institutional Authorized Accounts
-export const PRESET_ACADEMIC_CREDENTIALS = [
-  {
-    username: 'mukesh_bhardwaj',
-    aliases: ['mukesh bhardwaj', 'mukesh.bhardwaj', 'mukesh'],
-    password: DEFAULT_PASSCODE,
-    name: 'Mukesh Bhardwaj',
-    role: 'faculty',
-    title: 'Faculty Mentor — AI & ML Department',
-    department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)'
-  },
-  {
-    username: 'ankita_sharma',
-    aliases: ['ankita sharma', 'ankita.sharma', 'ankita'],
-    password: DEFAULT_PASSCODE,
-    name: 'Ankita Sharma',
-    role: 'faculty',
-    title: 'Faculty Mentor — AI & ML Department',
-    department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)'
-  },
-  {
-    username: 'priyanka_asthana',
-    aliases: ['priyanka asthana', 'priyanka.asthana', 'priyanka'],
-    password: DEFAULT_PASSCODE,
-    name: 'Priyanka Asthana',
-    role: 'hod',
-    title: 'Head of Department — AI & ML',
-    department: 'Department of Artificial Intelligence & Machine Learning (AI & ML)'
-  }
-];
+// 🔒 Institutional Faculty/H.O.D. accounts are strictly authenticated via Supabase Auth + academic_profiles.role
+export const PRESET_ACADEMIC_CREDENTIALS = [];
 
 export const DEFAULT_ORGANIZATION = {
   id: 'org_dgi_01',
@@ -889,32 +856,8 @@ class AcademicDataService {
     }
   }
 
-  // 🔒 Institutional Credential Authenticator (Mukesh Bhardwaj, Ankita Sharma, Priyanka Asthana)
-  authenticateAcademicUser(inputUsername, inputPassword) {
-    if (!inputUsername || !inputPassword) return null;
-
-    const trimmedInput = inputUsername.trim().toLowerCase();
-
-    const match = PRESET_ACADEMIC_CREDENTIALS.find(c => {
-      const mainMatch = c.username.toLowerCase() === trimmedInput;
-      const aliasMatch = c.aliases && c.aliases.some(a => a.toLowerCase() === trimmedInput);
-      return (mainMatch || aliasMatch) && inputPassword === c.password;
-    });
-
-    if (match) {
-      return {
-        id: 'usr_' + match.username,
-        name: match.name,
-        username: match.username,
-        email: `${match.username}@dgi.edu.in`,
-        role: match.role,
-        title: match.title,
-        designation: match.title,
-        department: match.department,
-        createdAt: new Date().toISOString()
-      };
-    }
-
+  // Client-side preset credential login is disabled; Faculty/H.O.D. authentication requires Supabase Auth email/password.
+  authenticateAcademicUser() {
     return null;
   }
 }
