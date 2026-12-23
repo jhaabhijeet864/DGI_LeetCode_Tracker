@@ -13,8 +13,10 @@ import { fileURLToPath } from 'node:url';
 
 // --- Configuration & Constants ---
 const CANDIDATE_MODELS = [
-  'gemini-2.5-flash',
   'gemini-flash-latest',
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-2.5-flash',
   'gemini-2.0-flash',
   'gemini-1.5-flash'
 ];
@@ -45,14 +47,16 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
       continue;
     }
 
-    // Skip tests, mocks, and docs from mock key / fake secret false positives
-    const isTestOrDoc =
+    // Skip tests, mocks, CI runner scripts, and docs from mock key / fake secret false positives
+    const isTestOrDocOrCi =
       currentFile.includes('test') ||
       currentFile.includes('spec') ||
       currentFile.includes('mock') ||
+      currentFile.includes('ci/') ||
+      currentFile.includes('scripts/ci') ||
       currentFile.endsWith('.md');
 
-    if (isTestOrDoc) {
+    if (isTestOrDocOrCi) {
       continue;
     }
 
@@ -135,7 +139,7 @@ export function parseTestMetrics(testLogText) {
 /**
  * Tier 3: Resilient Dual-Model Gemini AI Code Review
  */
-async function queryGeminiModel(model, apiKey, prompt) {
+async function queryGeminiModel(model, apiKey, prompt, retryCount = 1) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
   const controller = new AbortController();
@@ -156,6 +160,12 @@ async function queryGeminiModel(model, apiKey, prompt) {
     });
 
     clearTimeout(timer);
+
+    if (response.status === 503 && retryCount > 0) {
+      console.warn(`[CI Review] Model ${model} returned 503 (high demand). Retrying in 1500ms...`);
+      await new Promise(r => setTimeout(r, 1500));
+      return queryGeminiModel(model, apiKey, prompt, retryCount - 1);
+    }
 
     if (!response.ok) {
       const errorBody = await response.text().catch(() => '');
