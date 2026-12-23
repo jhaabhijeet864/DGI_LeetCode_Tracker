@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ExternalLink, CheckCircle, Circle, Star, ArrowUpDown, Search, Filter } from 'lucide-react';
 
 export function ProblemTable({ 
@@ -12,9 +12,15 @@ export function ProblemTable({
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState('ALL');
   const [selectedTopic, setSelectedTopic] = useState('ALL');
+  const [selectedStatus, setSelectedStatus] = useState('ALL'); // 'ALL', 'UNSOLVED', 'SOLVED', 'BOOKMARKED'
   const [sortField, setSortField] = useState('frequency'); // 'frequency', 'title', 'difficulty', 'acceptanceRate'
   const [sortOrder, setSortOrder] = useState('desc'); // 'asc', 'desc'
   const [displayCount, setDisplayCount] = useState(50);
+
+  // Reset pagination whenever company problems list or active filters change
+  useEffect(() => {
+    setDisplayCount(50);
+  }, [problems, searchTerm, selectedDifficulty, selectedTopic, selectedStatus]);
 
   // Filter & Sort Logic
   const filteredProblems = useMemo(() => {
@@ -29,7 +35,17 @@ export function ProblemTable({
       // Topic
       const matchesTopic = selectedTopic === 'ALL' || (p.topics && p.topics.includes(selectedTopic));
 
-      return matchesSearch && matchesDiff && matchesTopic;
+      // Status
+      let matchesStatus = true;
+      if (selectedStatus === 'SOLVED') {
+        matchesStatus = solvedSet.has(p.id);
+      } else if (selectedStatus === 'UNSOLVED') {
+        matchesStatus = !solvedSet.has(p.id);
+      } else if (selectedStatus === 'BOOKMARKED') {
+        matchesStatus = bookmarkSet.has(p.id);
+      }
+
+      return matchesSearch && matchesDiff && matchesTopic && matchesStatus;
     }).sort((a, b) => {
       let result = 0;
       if (sortField === 'frequency') {
@@ -44,7 +60,7 @@ export function ProblemTable({
       }
       return sortOrder === 'desc' ? -result : result;
     });
-  }, [problems, searchTerm, selectedDifficulty, selectedTopic, sortField, sortOrder]);
+  }, [problems, searchTerm, selectedDifficulty, selectedTopic, selectedStatus, solvedSet, bookmarkSet, sortField, sortOrder]);
 
   const handleSort = (field) => {
     if (sortField === field) {
@@ -93,6 +109,30 @@ export function ProblemTable({
 
         {/* Filters */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'center' }}>
+          {/* Status Filter */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--bg-secondary)', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Status:</span>
+            <select
+              aria-label="Filter problems by status"
+              value={selectedStatus}
+              onChange={(e) => setSelectedStatus(e.target.value)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-main)',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                outline: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <option value="ALL">All</option>
+              <option value="UNSOLVED">Unsolved</option>
+              <option value="SOLVED">Solved</option>
+              <option value="BOOKMARKED">Bookmarked</option>
+            </select>
+          </div>
+
           {/* Difficulty Filter */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--bg-secondary)', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
             <Filter size={14} color="var(--text-muted)" />

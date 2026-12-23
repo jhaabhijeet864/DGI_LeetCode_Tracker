@@ -13,7 +13,9 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
 
   const currentPath = location.pathname;
   const isStaff = ['faculty', 'professor', 'hod', 'org_admin', 'superadmin'].includes(role);
-  const homePortalRoute = isStaff ? '/portal/hod' : '/portal/student';
+  const homePortalRoute = (role === 'faculty' || role === 'professor')
+    ? '/portal/faculty'
+    : (isStaff ? '/portal/hod' : '/portal/student');
 
   const handleLogout = async () => {
     await logout();
@@ -81,7 +83,7 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
             border: '1px solid var(--border-color)',
             flexWrap: 'wrap'
           }}>
-            {isStaff && (
+            {isStaff ? (
               <>
                 <button
                   onClick={() => navigate('/portal/hod')}
@@ -101,16 +103,16 @@ export function InstitutionalPortalLayout({ theme, onToggleTheme, children }) {
                   Faculty Cohort & Assignments
                 </button>
               </>
+            ) : (
+              <button
+                onClick={() => navigate('/portal/student')}
+                className={`btn ${currentPath.includes('/student') ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
+              >
+                <GraduationCap size={14} />
+                Student Portal & Sync
+              </button>
             )}
-
-            <button
-              onClick={() => navigate('/portal/student')}
-              className={`btn ${currentPath.includes('/student') ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ padding: '0.45rem 0.9rem', fontSize: '0.8rem' }}
-            >
-              <GraduationCap size={14} />
-              Student Portal & Sync
-            </button>
           </nav>
 
           {/* Right: User Badge, Theme Switch, Return to Public Hub & Sign Out */}

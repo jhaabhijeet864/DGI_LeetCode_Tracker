@@ -6,7 +6,7 @@ import { Footer } from './components/Footer';
 import { CompanyExplorerView } from './components/CompanyExplorerView';
 import { CompanyDetailView } from './components/CompanyDetailView';
 import { LockedFeatureGate } from './components/LockedFeatureGate';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
 import { useUserTracker } from './hooks/useUserTracker';
 import { loadProblemsDataset } from './services/problemsLoaderService';
@@ -184,7 +184,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
                             </InstitutionalRouteGate>
                           } 
                         />
-                        <Route path="student" element={<StudentPortalView />} />
+                        <Route path="student" element={<StudentRouteOrRedirect />} />
                         <Route path="*" element={<PortalDefaultRedirect />} />
                       </Routes>
                     </Suspense>
@@ -203,9 +203,24 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
   );
 }
 
+function StudentRouteOrRedirect() {
+  const { role } = useAuth();
+  if (role === 'faculty' || role === 'professor') {
+    return <Navigate to="/portal/faculty" replace />;
+  }
+  if (role === 'hod' || role === 'org_admin' || role === 'superadmin') {
+    return <Navigate to="/portal/hod" replace />;
+  }
+  return <StudentPortalView />;
+}
+
 function PortalDefaultRedirect() {
   const { role } = useAuth();
-  const target = role === 'student' ? 'student' : 'hod';
+  const target = role === 'student'
+    ? 'student'
+    : (role === 'faculty' || role === 'professor')
+      ? 'faculty'
+      : 'hod';
   return <Navigate to={target} replace />;
 }
 
@@ -250,7 +265,22 @@ export default function App() {
         console.error('Failed to load problems dataset:', err?.message || 'Network error');
         if (mounted) setIsLoadingProblems(false);
       });
-    return () => { mounted = false; };
+
+    const handleDatasetReloaded = () => {
+      loadProblemsDataset()
+        .then((freshData) => {
+          if (mounted && freshData) {
+            setProblemsData({ ...freshData });
+          }
+        })
+        .catch(() => {});
+    };
+
+    window.addEventListener('dgi_problems_dataset_reloaded', handleDatasetReloaded);
+    return () => {
+      mounted = false;
+      window.removeEventListener('dgi_problems_dataset_reloaded', handleDatasetReloaded);
+    };
   }, []);
 
   const handleToggleTheme = () => {

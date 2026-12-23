@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Search, Flame, Trophy, GitBranch,
   Eye, Plus, BookOpen,
-  Download, ChevronDown, ChevronUp, Code2, X, RefreshCw
+  Download, ChevronDown, ChevronUp, Code2, X, RefreshCw, Trash2
 } from 'lucide-react';
 import { academicDataService, DEFAULT_BATCHES } from '../../services/academicDataService';
 import { useAuth } from '../../context/AuthContext';
 
 export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
   const navigate = useNavigate();
-  const { showToast } = useAuth();
+  const { user, showToast } = useAuth();
   const [selectedBatchId, setSelectedBatchId] = useState(initialBatchId);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -111,11 +111,19 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
     }
   };
 
+  const handleDeleteAssignment = async (assignmentId) => {
+    await academicDataService.deleteAssignment(assignmentId);
+    setDataTick(t => t + 1);
+    if (showToast) showToast('Assignment removed from cohort.');
+  };
+
   const handleOpenInspectorPage = (student) => {
     navigate(`/portal/inspector/${encodeURIComponent(student.roll_number)}`);
   };
 
-  const currentBatch = DEFAULT_BATCHES.find(b => b.id === selectedBatchId) || { name: 'AI & ML Department — Batch 2028' };
+  const currentBatch = selectedBatchId === 'all'
+    ? { name: 'AI & ML Department — All Batches' }
+    : (DEFAULT_BATCHES.find(b => b.id === selectedBatchId) || { name: 'AI & ML Department — Batch 2028' });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
@@ -162,6 +170,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
               cursor: 'pointer'
             }}
           >
+            <option value="all">All AIML Batches (Department-Wide)</option>
             {DEFAULT_BATCHES.map(b => (
               <option key={b.id} value={b.id}>{b.name}</option>
             ))}
@@ -209,9 +218,11 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
           {assignments.map(asg => {
-            const completedStudents = students.filter(
+            const cohort = asg.batch_id === 'all' ? students : academicDataService.getStudentsByBatch(asg.batch_id);
+            const completedStudents = cohort.filter(
               st => academicDataService.getAssignmentCompletionForStudent(asg, st).pct === 100
             ).length;
+            const cohortTotal = cohort.length || students.length || 1;
             return (
               <div
                 key={asg.id}
@@ -227,9 +238,27 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>{asg.title}</h4>
-                  <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
-                    {completedStudents}/{students.length} Completed
-                  </span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
+                      {completedStudents}/{cohortTotal} Completed
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAssignment(asg.id)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--text-dim)',
+                        cursor: 'pointer',
+                        padding: '0.2rem',
+                        display: 'inline-flex',
+                        alignItems: 'center'
+                      }}
+                      title="Delete Assignment"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
                 <p style={{ fontSize: '0.775rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4 }}>{asg.description}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
@@ -382,19 +411,62 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
           </div>
 
           {ranksElevenPlus.length > 0 && (
-            <div style={{ marginTop: '1rem', textAlign: 'center' }}>
-              <button
-                onClick={() => setIsExpandedBeyondTen(prev => !prev)}
-                className="btn btn-secondary"
-                style={{ width: '100%', padding: '0.6rem', fontSize: '0.825rem' }}
-              >
-                {isExpandedBeyondTen ? (
-                  <> <ChevronUp size={16} /> Hide Students (#11+) </>
-                ) : (
-                  <> <ChevronDown size={16} /> See More Students (#11 to #{students.length}) </>
-                )}
-              </button>
-            </div>
+            <>
+              {isExpandedBeyondTen && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', marginTop: '0.55rem' }}>
+                  {ranksElevenPlus.map((st) => (
+                    <div
+                      key={st.id}
+                      onClick={() => handleOpenInspectorPage(st)}
+                      style={{
+                        background: 'var(--bg-secondary)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: 'var(--radius-md)',
+                        padding: '0.75rem 1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                        <span style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-muted)', width: '28px' }}>
+                          #{st.dept_rank}
+                        </span>
+                        <div>
+                          <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-main)' }}>{st.full_name}</div>
+                          <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)' }}>{st.roll_number}</div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--easy-color)' }}>{st.metrics?.total_solved || 0} Solved</div>
+                          <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{st.metrics?.current_streak || 0} Day Streak</div>
+                        </div>
+                        <button className="btn btn-secondary" style={{ padding: '0.35rem 0.65rem', fontSize: '0.725rem' }}>
+                          <Eye size={12} /> View Page
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{ marginTop: '1rem', textAlign: 'center' }}>
+                <button
+                  onClick={() => setIsExpandedBeyondTen(prev => !prev)}
+                  className="btn btn-secondary"
+                  style={{ width: '100%', padding: '0.6rem', fontSize: '0.825rem' }}
+                >
+                  {isExpandedBeyondTen ? (
+                    <> <ChevronUp size={16} /> Hide Students (#11+) </>
+                  ) : (
+                    <> <ChevronDown size={16} /> See More Students (#11 to #{students.length}) </>
+                  )}
+                </button>
+              </div>
+            </>
           )}
         </div>
       )}

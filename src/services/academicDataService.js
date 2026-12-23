@@ -81,6 +81,15 @@ export const DEFAULT_BATCHES = [
     academic_year: '2nd Year',
     mentor_name: 'Prof. Mukesh Bhardwaj & Prof. Ankita Sharma',
     student_count: 0
+  },
+  {
+    id: 'batch_aiml_2030',
+    department_id: 'dept_aiml',
+    name: 'AI & ML Department — Batch 2030',
+    graduation_year: 2030,
+    academic_year: '1st Year',
+    mentor_name: 'Prof. Mukesh Bhardwaj & Prof. Ankita Sharma',
+    student_count: 0
   }
 ];
 
@@ -180,33 +189,18 @@ class AcademicDataService {
 
   _syncAvatarWithLocalStorage() {
     try {
-      const storedProfileStr = localStorage.getItem('dgi_user_profile_data');
-      if (storedProfileStr) {
+      this.students.forEach(s => {
+        const scopedKey = (s.user_id || s.id)
+          ? `dgi_user_profile_${s.user_id || s.id}`
+          : (s.email ? `dgi_user_profile_${s.email}` : null);
+        if (!scopedKey) return;
+        const storedProfileStr = localStorage.getItem(scopedKey);
+        if (!storedProfileStr) return;
         const storedProfile = JSON.parse(storedProfileStr);
         if (storedProfile && storedProfile.avatar) {
-          const matchRoll = (storedProfile.rollNumber || '').trim().toLowerCase();
-          const matchName = (storedProfile.name || '').trim().toLowerCase();
-
-          if (matchRoll || matchName) {
-            this.students.forEach(s => {
-              const isRollMatch = matchRoll && s.roll_number?.toLowerCase() === matchRoll;
-              const isNameMatch = matchName && s.full_name?.toLowerCase() === matchName;
-
-              if (isRollMatch || isNameMatch) {
-                s.avatar = storedProfile.avatar;
-                if (storedProfile.leetcodeHandle || storedProfile.leetcode) {
-                  s.leetcode_username = storedProfile.leetcodeHandle || storedProfile.leetcode;
-                  s.leetcode_verified = true;
-                }
-                if (storedProfile.githubHandle || storedProfile.github) {
-                  s.github_username = storedProfile.githubHandle || storedProfile.github;
-                  s.github_verified = true;
-                }
-              }
-            });
-          }
+          s.avatar = storedProfile.avatar;
         }
-      }
+      });
     } catch (e) {}
   }
 
@@ -261,9 +255,14 @@ class AcademicDataService {
       });
 
       const m = student.metrics || {};
+      const lcSolvedArr = Array.isArray(m.lc_solved_problems)
+        ? m.lc_solved_problems
+        : (Array.isArray(m.solved_problems) && (student.leetcode_username || m.lc_synced)
+          ? m.solved_problems
+          : []);
       await supabase.from('synced_coding_metrics').upsert({
         user_id: userId,
-        total_solved: m.total_solved || 0,
+        total_solved: m.lc_total_solved !== undefined ? m.lc_total_solved : (m.total_solved || 0),
         easy_solved: m.easy_solved || 0,
         medium_solved: m.medium_solved || 0,
         hard_solved: m.hard_solved || 0,
@@ -275,7 +274,7 @@ class AcademicDataService {
         github_commits_year: m.github_commits_year || 0,
         top_languages: m.top_languages || ['Python', 'C++'],
         recent_repositories: m.recent_repositories || [],
-        solved_problems: Array.isArray(m.solved_problems) ? m.solved_problems : [],
+        solved_problems: lcSolvedArr,
         last_synced_at: new Date().toISOString()
       });
     } catch (e) {
@@ -290,6 +289,7 @@ class AcademicDataService {
     }
 
     this._isSyncingSupabase = true;
+    const fetchStartedAt = Date.now();
     try {
       const [profilesRes, metricsRes, progressRes, assignmentsRes] = await Promise.allSettled([
         supabase.from('academic_profiles').select('*').eq('role', 'student'),
@@ -337,6 +337,10 @@ class AcademicDataService {
               mentor_notes: profile.mentor_notes || ''
             },
             {
+              lc_synced: Boolean(profile.leetcode_username || mRow.total_solved),
+              lc_total_solved: mRow.total_solved !== undefined ? mRow.total_solved : metricsSolved.length,
+              lc_solved_problems: metricsSolved,
+              manual_solved_problems: progressSolved,
               total_solved: totalSolved,
               easy_solved: mRow.easy_solved || 0,
               medium_solved: mRow.medium_solved || 0,
@@ -356,24 +360,44 @@ class AcademicDataService {
         });
       }
 
-      if (assignmentsRes.status === 'fulfilled' && Array.isArray(assignmentsRes.value?.data) && assignmentsRes.value.data.length > 0) {
-        const cloudAssignments = assignmentsRes.value.data.map(a => ({
-          id: a.id,
-          batch_id: a.batch_id || 'batch_aiml_2028',
-          title: a.title,
-          description: a.description || '',
-          problem_titles: Array.isArray(a.problem_ids) ? a.problem_ids : [],
-          problem_ids: Array.isArray(a.problem_ids) ? a.problem_ids.map(slugifyProblemTitle) : [],
-          due_date: a.due_date,
-          created_by_name: 'AI & ML Faculty Mentor',
-          created_at: a.created_at
-        }));
-        const existingIds = new Set(this.assignments.map(x => x.id));
-        cloudAssignments.forEach(ca => {
-          if (!existingIds.has(ca.id)) {
-            this.assignments.push(ca);
+      if (assignmentsRes.status === 'fulfilled' && Array.isArray(assignmentsRes.value?.data)) {
+        const cloudAssignments = assignmentsRes.value.data.map(a => {
+          let rawDesc = a.description || '';
+          let parsedBatchId = a.batch_key || a.batch_id || 'batch_aiml_2028';
+          const batchTagMatch = rawDesc.match(/^\[batch:(batch_aiml_\d{4}|all)\]\s*/i);
+          if (batchTagMatch) {
+            parsedBatchId = batchTagMatch[1];
+            rawDesc = rawDesc.slice(batchTagMatch[0].length);
+          }
+          if (!String(parsedBatchId).startsWith('batch_aiml_') && parsedBatchId !== 'all') {
+            parsedBatchId = 'batch_aiml_2028';
+          }
+          return {
+            id: a.id,
+            batch_id: parsedBatchId,
+            title: a.title,
+            description: rawDesc,
+            problem_titles: Array.isArray(a.problem_ids) ? a.problem_ids : [],
+            problem_ids: Array.isArray(a.problem_ids) ? a.problem_ids.map(slugifyProblemTitle) : [],
+            due_date: a.due_date,
+            created_by_name: a.created_by_name || 'AI & ML Faculty Mentor',
+            created_at: a.created_at
+          };
+        });
+        // Retain only non-UUID (local-only) assignments and replace UUID-backed rows with authoritative cloud list
+        // Also retain freshly published assignments whose created_at was at/after fetch start
+        const localOnlyAssignments = this.assignments.filter(x =>
+          !UUID_REGEX.test(String(x.id || '')) ||
+          (x.created_at && Date.parse(x.created_at) >= fetchStartedAt)
+        );
+        const reconciledById = new Map();
+        cloudAssignments.forEach(ca => reconciledById.set(ca.id, ca));
+        localOnlyAssignments.forEach(la => {
+          if (!reconciledById.has(la.id)) {
+            reconciledById.set(la.id, la);
           }
         });
+        this.assignments = Array.from(reconciledById.values());
         this._saveAssignments();
       }
 
@@ -413,14 +437,23 @@ class AcademicDataService {
   getStudentForUser(user) {
     this._recalculateRanks();
     if (!user || this.students.length === 0) return null;
-    return (
-      this.students.find(
-        s =>
-          (user.id && (s.id === user.id || s.user_id === user.id)) ||
-          (user.roll_number && s.roll_number?.toLowerCase() === user.roll_number.toLowerCase()) ||
-          (user.email && s.email?.toLowerCase() === user.email.toLowerCase())
-      ) || null
-    );
+    if (user.id) {
+      const byId = this.students.find(s => s.id === user.id || s.user_id === user.id);
+      if (byId) return byId;
+    }
+    if (user.email) {
+      const byEmail = this.students.find(s => s.email?.toLowerCase() === user.email.toLowerCase());
+      if (byEmail) return byEmail;
+    }
+    if (user.roll_number) {
+      const byRoll = this.students.find(s => {
+        if (s.roll_number?.toLowerCase() !== user.roll_number.toLowerCase()) return false;
+        if (user.id && UUID_REGEX.test(user.id) && s.user_id && s.user_id !== user.id) return false;
+        return true;
+      });
+      if (byRoll) return byRoll;
+    }
+    return null;
   }
 
   // ⚡ 100% Dynamic Department Analytics
@@ -450,7 +483,7 @@ class AcademicDataService {
   }
 
   getAssignments(batchId = 'batch_aiml_2028') {
-    return this.assignments.filter(a => !batchId || batchId === 'all' || a.batch_id === batchId);
+    return this.assignments.filter(a => !batchId || batchId === 'all' || a.batch_id === batchId || a.batch_id === 'all');
   }
 
   // Compute per-student and cohort-wide assignment completion
@@ -493,39 +526,49 @@ class AcademicDataService {
     }
 
     const email = (user.email || `${user.username || 'student'}@dgi.edu.in`).trim();
+    const hasLcInput = ('leetcode_username' in user) || ('leetcodeHandle' in user);
+    const hasGhInput = ('github_username' in user) || ('githubHandle' in user);
+
     let avatarPic = user.avatar || '';
     let lcHandle = user.leetcode_username || user.leetcodeHandle || '';
     let ghHandle = user.github_username || user.githubHandle || '';
 
     try {
-      const storedProfileStr = localStorage.getItem('dgi_user_profile_data');
+      const scopedKey = user.id ? `dgi_user_profile_${user.id}` : (user.email ? `dgi_user_profile_${user.email}` : null);
+      const storedProfileStr = scopedKey ? localStorage.getItem(scopedKey) : null;
       if (storedProfileStr) {
         const storedProfile = JSON.parse(storedProfileStr);
-        const matchRoll = (storedProfile?.rollNumber || '').trim().toLowerCase();
-        const matchName = (storedProfile?.name || '').trim().toLowerCase();
-
-        const userRoll = (user.roll_number || '').trim().toLowerCase();
-        const userName = (user.full_name || user.name || user.username || '').trim().toLowerCase();
-
-        if (storedProfile?.avatar && ((matchRoll && userRoll === matchRoll) || (matchName && userName === matchName))) {
-          avatarPic = storedProfile.avatar;
-          if (storedProfile.leetcodeHandle || storedProfile.leetcode) lcHandle = storedProfile.leetcodeHandle || storedProfile.leetcode;
-          if (storedProfile.githubHandle || storedProfile.github) ghHandle = storedProfile.githubHandle || storedProfile.github;
+        if (storedProfile?.avatar) avatarPic = storedProfile.avatar;
+        if (!hasLcInput && (storedProfile?.leetcodeHandle || storedProfile?.leetcode)) {
+          lcHandle = storedProfile.leetcodeHandle || storedProfile.leetcode;
+        }
+        if (!hasGhInput && (storedProfile?.githubHandle || storedProfile?.github)) {
+          ghHandle = storedProfile.githubHandle || storedProfile.github;
         }
       }
     } catch (e) {}
 
     const inputRoll = (user.roll_number || user.rollNumber || '').trim();
-    let existing = this.students.find(s =>
-      (email && s.email?.toLowerCase() === email.toLowerCase()) ||
-      (user.id && (s.id === user.id || s.user_id === user.id)) ||
-      (inputRoll && s.roll_number?.toLowerCase() === inputRoll.toLowerCase())
-    );
+    let existing = null;
+    if (user.id) {
+      existing = this.students.find(s => s.id === user.id || s.user_id === user.id) || null;
+    }
+    if (!existing && email) {
+      existing = this.students.find(s => s.email?.toLowerCase() === email.toLowerCase()) || null;
+    }
+    if (!existing && inputRoll) {
+      existing = this.students.find(s => {
+        if (s.roll_number?.toLowerCase() !== inputRoll.toLowerCase()) return false;
+        if (user.id && UUID_REGEX.test(user.id) && s.user_id && s.user_id !== user.id) return false;
+        return true;
+      }) || null;
+    }
 
     const mapBatchToId = (batchLabel) => {
       if (!batchLabel) return 'batch_aiml_2028';
       if (batchLabel.includes('2027')) return 'batch_aiml_2027';
       if (batchLabel.includes('2029')) return 'batch_aiml_2029';
+      if (batchLabel.includes('2030')) return 'batch_aiml_2030';
       return 'batch_aiml_2028';
     };
 
@@ -539,11 +582,17 @@ class AcademicDataService {
       }
       if (user.department) existing.department = user.department;
       existing.avatar = avatarPic || existing.avatar || '';
-      if (lcHandle) {
+      if (hasLcInput) {
+        existing.leetcode_username = lcHandle;
+        existing.leetcode_verified = Boolean(lcHandle);
+      } else if (lcHandle) {
         existing.leetcode_username = lcHandle;
         existing.leetcode_verified = true;
       }
-      if (ghHandle) {
+      if (hasGhInput) {
+        existing.github_username = ghHandle;
+        existing.github_verified = Boolean(ghHandle);
+      } else if (ghHandle) {
         existing.github_username = ghHandle;
         existing.github_verified = true;
       }
@@ -551,21 +600,79 @@ class AcademicDataService {
       if (user.status_tag) existing.status_tag = user.status_tag;
       if (user.mentor_notes) existing.mentor_notes = user.mentor_notes;
 
+      const isTrackerUpdate = options.source === 'tracker';
+      const prevMetrics = existing.metrics || {};
+
+      // Separate synced LeetCode slugs from manual tracker slugs so unchecking a manual problem removes it while preserving synced LeetCode slugs
+      const prevLcSlugs = Array.isArray(prevMetrics.lc_solved_problems)
+        ? prevMetrics.lc_solved_problems
+        : (Array.isArray(prevMetrics.manual_solved_problems)
+          ? (prevMetrics.solved_problems || []).filter(s => !prevMetrics.manual_solved_problems.includes(s))
+          : (prevMetrics.lc_synced ? (prevMetrics.solved_problems || []) : []));
+
+      const nextLcSlugs = isTrackerUpdate
+        ? prevLcSlugs
+        : (Array.isArray(metrics.lc_solved_problems)
+          ? metrics.lc_solved_problems
+          : (metrics.lc_synced ? (metrics.solved_problems || prevLcSlugs) : prevLcSlugs));
+
+      const nextManualSlugs = isTrackerUpdate
+        ? (Array.isArray(metrics.solved_problems) ? metrics.solved_problems : [])
+        : (Array.isArray(metrics.manual_solved_problems)
+          ? metrics.manual_solved_problems
+          : (Array.isArray(prevMetrics.manual_solved_problems) ? prevMetrics.manual_solved_problems : []));
+
+      const mergedSolvedProblems = isTrackerUpdate
+        ? Array.from(new Set([...nextLcSlugs, ...nextManualSlugs]))
+        : (metrics.solved_problems !== undefined
+          ? metrics.solved_problems
+          : Array.from(new Set([...nextLcSlugs, ...nextManualSlugs])));
+
+      const lcTotalBaseline = isTrackerUpdate
+        ? (prevMetrics.lc_total_solved ?? (prevMetrics.lc_synced ? (prevMetrics.total_solved || 0) : prevLcSlugs.length))
+        : (metrics.lc_total_solved ?? (metrics.lc_synced ? (metrics.total_solved ?? nextLcSlugs.length) : (prevMetrics.lc_total_solved ?? 0)));
+
+      // Protect synced LeetCode profile counts from being overwritten by a lower manual checkbox count in useUserTracker
+      const preserveSyncedCounts = isTrackerUpdate && (
+        Boolean(prevMetrics.lc_synced) ||
+        Boolean(prevMetrics.lc_total_solved && prevMetrics.lc_total_solved > 0) ||
+        nextLcSlugs.length > 0
+      );
+
+      const nextTotalSolved = preserveSyncedCounts
+        ? Math.max(lcTotalBaseline, metrics.total_solved || 0, mergedSolvedProblems.length)
+        : (metrics.total_solved !== undefined ? metrics.total_solved : (prevMetrics.total_solved || 0));
+
+      const nextEasySolved = preserveSyncedCounts
+        ? Math.max(prevMetrics.easy_solved || 0, metrics.easy_solved || 0)
+        : (metrics.easy_solved !== undefined ? metrics.easy_solved : (prevMetrics.easy_solved || 0));
+
+      const nextMediumSolved = preserveSyncedCounts
+        ? Math.max(prevMetrics.medium_solved || 0, metrics.medium_solved || 0)
+        : (metrics.medium_solved !== undefined ? metrics.medium_solved : (prevMetrics.medium_solved || 0));
+
+      const nextHardSolved = preserveSyncedCounts
+        ? Math.max(prevMetrics.hard_solved || 0, metrics.hard_solved || 0)
+        : (metrics.hard_solved !== undefined ? metrics.hard_solved : (prevMetrics.hard_solved || 0));
+
       existing.metrics = {
-        ...existing.metrics,
+        ...prevMetrics,
         ...metrics,
-        total_solved: metrics.total_solved !== undefined ? metrics.total_solved : (existing.metrics?.total_solved || 0),
-        easy_solved: metrics.easy_solved !== undefined ? metrics.easy_solved : (existing.metrics?.easy_solved || 0),
-        medium_solved: metrics.medium_solved !== undefined ? metrics.medium_solved : (existing.metrics?.medium_solved || 0),
-        hard_solved: metrics.hard_solved !== undefined ? metrics.hard_solved : (existing.metrics?.hard_solved || 0),
-        contest_rating: metrics.contest_rating || existing.metrics?.contest_rating || 1500,
-        current_streak: metrics.current_streak !== undefined ? metrics.current_streak : (existing.metrics?.current_streak || 0),
-        submission_calendar: metrics.submission_calendar || existing.metrics?.submission_calendar || {},
-        github_calendar: metrics.github_calendar || existing.metrics?.github_calendar || {},
-        github_commits_year: metrics.github_commits_year !== undefined ? metrics.github_commits_year : (existing.metrics?.github_commits_year || 0),
-        recent_repositories: metrics.recent_repositories || existing.metrics?.recent_repositories || [],
-        top_languages: metrics.top_languages || existing.metrics?.top_languages || ['Python', 'C++'],
-        solved_problems: metrics.solved_problems || existing.metrics?.solved_problems || []
+        lc_total_solved: lcTotalBaseline,
+        lc_solved_problems: nextLcSlugs,
+        manual_solved_problems: nextManualSlugs,
+        total_solved: nextTotalSolved,
+        easy_solved: nextEasySolved,
+        medium_solved: nextMediumSolved,
+        hard_solved: nextHardSolved,
+        contest_rating: metrics.contest_rating || prevMetrics.contest_rating || 1500,
+        current_streak: metrics.current_streak !== undefined ? metrics.current_streak : (prevMetrics.current_streak || 0),
+        submission_calendar: metrics.submission_calendar || prevMetrics.submission_calendar || {},
+        github_calendar: metrics.github_calendar || prevMetrics.github_calendar || {},
+        github_commits_year: metrics.github_commits_year !== undefined ? metrics.github_commits_year : (prevMetrics.github_commits_year || 0),
+        recent_repositories: metrics.recent_repositories || prevMetrics.recent_repositories || [],
+        top_languages: metrics.top_languages || prevMetrics.top_languages || ['Python', 'C++'],
+        solved_problems: mergedSolvedProblems
       };
       this._saveStudents();
       this._emitUpdate();
@@ -601,6 +708,10 @@ class AcademicDataService {
         status_tag: user.status_tag || 'Active',
         mentor_notes: user.mentor_notes || 'Enrolled in AI & ML Department Cohort.',
         metrics: {
+          lc_synced: Boolean(metrics.lc_synced),
+          lc_total_solved: (lcHandle || metrics.lc_synced) ? totalSolved : 0,
+          lc_solved_problems: (lcHandle || metrics.lc_synced) ? (metrics.solved_problems || []) : [],
+          manual_solved_problems: (!lcHandle && !metrics.lc_synced) ? (metrics.solved_problems || []) : [],
           total_solved: totalSolved,
           easy_solved: metrics.easy_solved !== undefined ? metrics.easy_solved : Math.round(totalSolved * 0.4),
           medium_solved: metrics.medium_solved !== undefined ? metrics.medium_solved : Math.round(totalSolved * 0.5),
@@ -626,17 +737,43 @@ class AcademicDataService {
     }
   }
 
-  updateStudentHandles(rollNumber, { leetcode_username, github_username, linkedin_username, avatar }) {
-    const idx = this.students.findIndex(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase());
+  updateStudentHandles(rollNumber, { new_roll_number, batch, leetcode_username, github_username, linkedin_username, avatar, user_id, email }) {
+    const idx = this.students.findIndex(s =>
+      (user_id && (s.user_id === user_id || s.id === user_id)) ||
+      (rollNumber && s.roll_number?.toLowerCase() === rollNumber?.toLowerCase()) ||
+      (email && s.email?.toLowerCase() === email?.toLowerCase())
+    );
     if (idx !== -1) {
+      const nextRoll = (new_roll_number && new_roll_number.trim()) ? new_roll_number.trim().toUpperCase() : this.students[idx].roll_number;
+      const conflictingStudent = this.students.find((s, i) =>
+        i !== idx && nextRoll && s.roll_number?.toLowerCase() === nextRoll.toLowerCase()
+      );
+      if (conflictingStudent) {
+        return { error: `Roll number ${nextRoll} is already assigned to another student.` };
+      }
+
+      const nextLc = leetcode_username !== undefined ? leetcode_username : this.students[idx].leetcode_username;
+      const nextGh = github_username !== undefined ? github_username : this.students[idx].github_username;
+      const nextBatch = batch || this.students[idx].batch || 'Batch 2028';
+      const nextBatchId = nextBatch.includes('2027')
+        ? 'batch_aiml_2027'
+        : nextBatch.includes('2029')
+          ? 'batch_aiml_2029'
+          : nextBatch.includes('2030')
+            ? 'batch_aiml_2030'
+            : 'batch_aiml_2028';
+
       this.students[idx] = {
         ...this.students[idx],
+        roll_number: nextRoll,
+        batch: nextBatch,
+        batch_id: nextBatchId,
         avatar: avatar || this.students[idx].avatar || '',
-        leetcode_username: leetcode_username !== undefined ? leetcode_username : this.students[idx].leetcode_username,
-        github_username: github_username !== undefined ? github_username : this.students[idx].github_username,
+        leetcode_username: nextLc,
+        github_username: nextGh,
         linkedin_username: linkedin_username !== undefined ? linkedin_username : this.students[idx].linkedin_username,
-        leetcode_verified: !!(leetcode_username || this.students[idx].leetcode_username),
-        github_verified: !!(github_username || this.students[idx].github_username)
+        leetcode_verified: !!(nextLc && nextLc.trim()),
+        github_verified: !!(nextGh && nextGh.trim())
       };
       this._saveStudents();
       this._emitUpdate();
@@ -646,21 +783,79 @@ class AcademicDataService {
     return null;
   }
 
-  updateStudentEvaluation(rollNumber, { mentor_notes, status_tag }) {
+  async updateStudentEvaluation(rollNumber, { mentor_notes, status_tag }) {
     const idx = this.students.findIndex(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase());
     if (idx !== -1) {
       if (mentor_notes !== undefined) this.students[idx].mentor_notes = mentor_notes;
       if (status_tag !== undefined) this.students[idx].status_tag = status_tag;
       this._saveStudents();
       this._emitUpdate();
-      this._persistStudentToSupabase(this.students[idx]);
+
+      const student = this.students[idx];
+      const userId = student.user_id || (UUID_REGEX.test(student.id || '') ? student.id : null);
+      if (isSupabaseConfigured && supabase && userId) {
+        try {
+          const { error } = await supabase
+            .from('academic_profiles')
+            .update({
+              mentor_notes: student.mentor_notes || '',
+              status_tag: student.status_tag || 'Active',
+              updated_at: new Date().toISOString()
+            })
+            .eq('user_id', userId);
+          if (error) {
+            await this._persistStudentToSupabase(student);
+          }
+        } catch (e) {
+          await this._persistStudentToSupabase(student);
+        }
+      }
       return this.students[idx];
     }
     return null;
   }
 
-  async syncLiveStudentProfile(rollNumber, handles = {}, options = {}) {
+  async toggleAssignmentProblemForStudent(rollNumber, problemTitle) {
     const idx = this.students.findIndex(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase());
+    if (idx === -1 || !problemTitle) return null;
+
+    const student = this.students[idx];
+    const slug = slugifyProblemTitle(problemTitle);
+    const prevMetrics = student.metrics || {};
+    const currentSolved = new Set(prevMetrics.solved_problems || []);
+    const wasSolved = currentSolved.has(slug) || currentSolved.has(problemTitle);
+
+    if (wasSolved) {
+      currentSolved.delete(slug);
+      currentSolved.delete(problemTitle);
+    } else {
+      currentSolved.add(slug);
+    }
+
+    const updatedSolvedArr = Array.from(currentSolved);
+    const hasSyncedLeetCodeBaseline = Boolean(prevMetrics.lc_synced || student.leetcode_username) && (prevMetrics.lc_total_solved || 0) > 0;
+    const lcBaseline = hasSyncedLeetCodeBaseline ? (prevMetrics.lc_total_solved || 0) : 0;
+
+    student.metrics = {
+      ...prevMetrics,
+      solved_problems: updatedSolvedArr,
+      total_solved: Math.max(lcBaseline, updatedSolvedArr.length)
+    };
+
+    this._saveStudents();
+    this._emitUpdate();
+    await this._persistStudentToSupabase(student);
+    return student;
+  }
+
+  async syncLiveStudentProfile(rollNumber, handles = {}, options = {}) {
+    const lookupUserId = options.user_id || handles.user_id;
+    const lookupEmail = options.email || handles.email;
+    const idx = this.students.findIndex(s =>
+      (lookupUserId && (s.user_id === lookupUserId || s.id === lookupUserId)) ||
+      (lookupEmail && s.email?.toLowerCase() === lookupEmail.toLowerCase()) ||
+      (rollNumber && s.roll_number?.toLowerCase() === rollNumber?.toLowerCase())
+    );
     if (idx === -1) return null;
 
     const student = this.students[idx];
@@ -678,14 +873,23 @@ class AcademicDataService {
       const syncResult = await profileSyncService.fetchCompleteStudentProfile(lcHandle, ghHandle, options);
       const lcData = syncResult.leetcode;
       const ghData = syncResult.github;
+      const nowIso = new Date().toISOString();
 
       if (lcData) {
+        const nextLcSlugs = Array.from(new Set([
+          ...(student.metrics?.lc_solved_problems || []),
+          ...(lcData.recentAcSlugs || [])
+        ]));
         const mergedSolvedSlugs = new Set([
           ...(student.metrics?.solved_problems || []),
-          ...(lcData.recentAcSlugs || [])
+          ...nextLcSlugs
         ]);
         student.metrics = {
           ...student.metrics,
+          lc_synced: true,
+          lc_total_solved: lcData.totalSolved || 0,
+          lc_solved_problems: nextLcSlugs,
+          last_synced_at: nowIso,
           total_solved: Math.max(lcData.totalSolved || 0, mergedSolvedSlugs.size),
           easy_solved: lcData.easySolved || 0,
           medium_solved: lcData.mediumSolved || 0,
@@ -702,6 +906,7 @@ class AcademicDataService {
       if (ghData) {
         student.metrics = {
           ...student.metrics,
+          last_synced_at: nowIso,
           github_calendar: ghData.githubCalendar && Object.keys(ghData.githubCalendar).length > 0
             ? ghData.githubCalendar
             : (student.metrics?.github_calendar || {}),
@@ -755,6 +960,13 @@ class AcademicDataService {
         if (r.status === 'fulfilled' && r.value) syncedCount++;
         else failedCount++;
       });
+      if (typeof options.onProgress === 'function') {
+        options.onProgress(syncedCount + failedCount, targetStudents.length);
+      }
+      // Pace batch requests slightly when syncing large cohorts (e.g. 60 students) to prevent upstream 429 burst blocks
+      if (i + chunkSize < targetStudents.length && typeof window !== 'undefined') {
+        await new Promise(resolve => setTimeout(resolve, 180));
+      }
     }
 
     this._recalculateRanks();
@@ -765,11 +977,14 @@ class AcademicDataService {
   async createAssignment(assignmentData) {
     const titles = Array.isArray(assignmentData.problem_titles) ? assignmentData.problem_titles : [];
     const localId = 'asg_' + Date.now();
+    const targetBatchId = assignmentData.batch_id || 'batch_aiml_2028';
     const newAsg = {
       id: localId,
       ...assignmentData,
+      batch_id: targetBatchId,
       problem_titles: titles,
       problem_ids: titles.map(slugifyProblemTitle),
+      created_by_name: assignmentData.created_by_name || 'AI & ML Faculty Mentor',
       created_at: new Date().toISOString()
     };
     this.assignments.unshift(newAsg);
@@ -778,22 +993,52 @@ class AcademicDataService {
 
     if (isSupabaseConfigured && supabase) {
       try {
-        const { data, error } = await supabase.from('batch_assignments').insert({
+        const dueIso = newAsg.due_date || new Date(Date.now() + 7 * 86400000).toISOString();
+        let { data, error } = await supabase.from('batch_assignments').insert({
           title: newAsg.title,
           description: newAsg.description || '',
+          batch_key: targetBatchId,
+          created_by_name: newAsg.created_by_name,
           problem_ids: titles,
-          due_date: newAsg.due_date || new Date(Date.now() + 7 * 86400000).toISOString()
+          due_date: dueIso
         }).select().single();
+
+        if (error) {
+          // Fallback if remote schema has not yet added batch_key / created_by_name columns
+          const fallbackRes = await supabase.from('batch_assignments').insert({
+            title: newAsg.title,
+            description: `[batch:${targetBatchId}] ${newAsg.description || ''}`.trim(),
+            problem_ids: titles,
+            due_date: dueIso
+          }).select().single();
+          data = fallbackRes.data;
+          error = fallbackRes.error;
+        }
 
         if (!error && data?.id) {
           const item = this.assignments.find(a => a.id === localId);
           if (item) item.id = data.id;
           this._saveAssignments();
+          this._emitUpdate();
         }
       } catch (err) {}
     }
 
     return newAsg;
+  }
+
+  async deleteAssignment(assignmentId) {
+    if (!assignmentId) return false;
+    this.assignments = this.assignments.filter(a => a.id !== assignmentId);
+    this._saveAssignments();
+    this._emitUpdate();
+
+    if (isSupabaseConfigured && supabase && UUID_REGEX.test(String(assignmentId))) {
+      try {
+        await supabase.from('batch_assignments').delete().eq('id', assignmentId);
+      } catch (e) {}
+    }
+    return true;
   }
 
   exportBatchToCSV(batchId = 'all') {

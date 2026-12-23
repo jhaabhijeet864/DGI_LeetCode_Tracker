@@ -107,7 +107,8 @@ export const profileSyncService = {
     // Engine 0: Same-origin Serverless BFF (/api/leetcode)
     if (typeof window !== 'undefined' && window.location) {
       try {
-        const bffRes = await fetch(`/api/leetcode?username=${encodeURIComponent(cleanUsername)}`);
+        const refreshParam = options.forceRefresh ? '&refresh=1' : '';
+        const bffRes = await fetch(`/api/leetcode?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
         if (bffRes.ok) {
           const bffData = await bffRes.json();
           if (bffData && bffData.status === 'success') {
@@ -262,7 +263,8 @@ export const profileSyncService = {
     // Step 0: Try Same-Origin Serverless BFF (/api/github) to avoid 60/hr IP rate limits
     if (typeof window !== 'undefined' && window.location) {
       try {
-        const bffRes = await fetch(`/api/github?username=${encodeURIComponent(cleanUsername)}`);
+        const refreshParam = options.forceRefresh ? '&refresh=1' : '';
+        const bffRes = await fetch(`/api/github?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
         if (bffRes.ok) {
           const bffData = await bffRes.json();
           if (bffData && bffData.status === 'success') {

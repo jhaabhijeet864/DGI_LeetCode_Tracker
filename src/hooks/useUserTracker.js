@@ -62,6 +62,7 @@ export function useUserTracker(problemsData = null) {
   const [solved, setSolved] = useState(() => loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
   const [bookmarks, setBookmarks] = useState(() => loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
   const [activityHistory, setActivityHistory] = useState(() => loadActivityFromStorage(activityKey, scope === 'guest'));
+  const [isCloudHydrated, setIsCloudHydrated] = useState(() => !isSupabaseConfigured || !supabase);
 
   // Build quick lookup of problem difficulty from problemsData when available
   const problemDifficultyLookup = useMemo(() => {
@@ -104,9 +105,13 @@ export function useUserTracker(problemsData = null) {
 
   // Hydrate user progress from Supabase DB on login (scoped strictly to the authenticated user)
   useEffect(() => {
-    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
+      setIsCloudHydrated(true);
+      return;
+    }
 
     let isMounted = true;
+    setIsCloudHydrated(false);
 
     async function fetchUserProgress() {
       try {
@@ -117,6 +122,7 @@ export function useUserTracker(problemsData = null) {
           .single();
 
         if (error && error.code !== 'PGRST116') {
+          if (isMounted) setIsCloudHydrated(true);
           return;
         }
 
@@ -130,7 +136,10 @@ export function useUserTracker(problemsData = null) {
             return merged;
           });
         }
-      } catch (err) {}
+      } catch (err) {
+      } finally {
+        if (isMounted) setIsCloudHydrated(true);
+      }
     }
 
     fetchUserProgress();
@@ -169,8 +178,9 @@ export function useUserTracker(problemsData = null) {
     } catch (e) {}
   }, [activityHistory, activityKey, scope]);
 
-  // Sync solving metrics & breakdown with Academic Portal Ledger
+  // Sync solving metrics & breakdown with Academic Portal Ledger (only after cloud hydration completes, scoped as 'tracker' source so synced LeetCode totals are never wiped)
   useEffect(() => {
+    if (!isCloudHydrated) return;
     if (user && (user.email || user.roll_number || user.id) && !user.isGuest) {
       let easy = 0, medium = 0, hard = 0;
       if (problemDifficultyLookup.size > 0) {
@@ -190,9 +200,9 @@ export function useUserTracker(problemsData = null) {
         metricsUpdate.medium_solved = medium;
         metricsUpdate.hard_solved = hard;
       }
-      academicDataService.registerOrSyncStudent(user, metricsUpdate);
+      academicDataService.registerOrSyncStudent(user, metricsUpdate, { source: 'tracker' });
     }
-  }, [solved, user, problemDifficultyLookup]);
+  }, [solved, user, problemDifficultyLookup, isCloudHydrated]);
 
   const recordDailyActivity = useCallback((deltaCount = 1) => {
     if (deltaCount <= 0) return;

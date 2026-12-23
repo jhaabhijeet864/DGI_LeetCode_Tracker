@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
   User, CheckCircle2, ShieldCheck, ExternalLink,
   GitBranch, Code2, AlertCircle, RefreshCw,
-  BookOpen, Copy, Check
+  BookOpen, Copy, Check, Hash, Circle
 } from 'lucide-react';
 import { academicDataService } from '../../services/academicDataService';
 import { useAuth } from '../../context/AuthContext';
@@ -31,14 +31,18 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         return academicDataService.registerOrSyncStudent(user);
       }
     }
-    return academicDataService.getStudents()[0] || null;
+    return null;
   };
 
   const [student, setStudent] = useState(resolveActiveStudent);
   const [assignments, setAssignments] = useState([]);
+  const [rollNumberInput, setRollNumberInput] = useState('');
+  const [batchInput, setBatchInput] = useState('Batch 2028');
   const [leetcodeHandle, setLeetcodeHandle] = useState('');
   const [githubHandle, setGithubHandle] = useState('');
   const [linkedinHandle, setLinkedinHandle] = useState('');
+  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [hydratedStudentKey, setHydratedStudentKey] = useState(null);
   const [verificationSuccess, setVerificationSuccess] = useState('');
   const [syncError, setSyncError] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
@@ -66,14 +70,29 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
 
   useEffect(() => {
     if (student) {
-      setLeetcodeHandle(student.leetcode_username || '');
-      setGithubHandle(student.github_username || '');
-      setLinkedinHandle(student.linkedin_username || '');
+      const studentIdentityKey = student.user_id || student.id || student.email || student.roll_number;
+      if (!isFormDirty || studentIdentityKey !== hydratedStudentKey) {
+        setRollNumberInput(student.roll_number || '');
+        setBatchInput(student.batch ? student.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028');
+        setLeetcodeHandle(student.leetcode_username || '');
+        setGithubHandle(student.github_username || '');
+        setLinkedinHandle(student.linkedin_username || '');
+        setHydratedStudentKey(studentIdentityKey);
+        if (
+        rollNumberInput.trim() === cleanRoll &&
+        batchInput === cleanBatch &&
+        leetcodeHandle.trim() === cleanLc &&
+        githubHandle.trim() === cleanGh &&
+        linkedinHandle.trim() === cleanLi
+      ) {
+        setIsFormDirty(false);
+      }
+      }
       setAssignments(academicDataService.getAssignments(student.batch_id));
     } else {
       setAssignments(academicDataService.getAssignments('batch_aiml_2028'));
     }
-  }, [student]);
+  }, [student, isFormDirty, hydratedStudentKey]);
 
   if (!student) {
     return (
@@ -98,9 +117,16 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
     setSyncError('');
     setVerificationSuccess('');
 
+    const cleanRoll = (rollNumberInput || student.roll_number || '').trim().toUpperCase();
+    const cleanBatch = batchInput || student.batch || 'Batch 2028';
     const cleanLc = leetcodeHandle.trim().replace(/^https?:\/\/(www\.)?leetcode\.com\/(u\/)?/i, '').replace(/\/$/, '');
     const cleanGh = githubHandle.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/$/, '');
     const cleanLi = linkedinHandle.trim();
+
+    if (!cleanRoll || !/^\d{10,15}$/.test(cleanRoll)) {
+      setSyncError('Please enter a valid 10 to 15-digit numeric University Roll Number.');
+      return;
+    }
 
     if (!cleanLc && !cleanGh) {
       setSyncError('Please enter at least a LeetCode or GitHub username to sync.');
@@ -110,26 +136,61 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
     setIsSyncing(true);
 
     try {
+      const handleUpdateRes = academicDataService.updateStudentHandles(student.roll_number, {
+        user_id: user?.id || student.user_id,
+        email: user?.email || student.email,
+        new_roll_number: cleanRoll,
+        batch: cleanBatch,
+        leetcode_username: cleanLc,
+        github_username: cleanGh,
+        linkedin_username: cleanLi
+      });
+
+      if (handleUpdateRes?.error) {
+        setSyncError(handleUpdateRes.error);
+        setIsSyncing(false);
+        return;
+      }
+
       const updated = await academicDataService.syncLiveStudentProfile(
-        student.roll_number,
+        cleanRoll,
         {
+          user_id: user?.id || student.user_id,
+          email: user?.email || student.email,
           leetcode_username: cleanLc,
           github_username: cleanGh,
           linkedin_username: cleanLi
         },
-        { forceRefresh: true }
+        {
+          forceRefresh: true,
+          user_id: user?.id || student.user_id,
+          email: user?.email || student.email
+        }
       );
 
       if (updateUserProfile && user && user.role === 'student') {
         await updateUserProfile({
+          roll_number: cleanRoll,
+          rollNumber: cleanRoll,
+          batch: cleanBatch,
           leetcode_username: cleanLc,
           github_username: cleanGh,
           linkedin_username: cleanLi
         });
       }
 
+      if (
+        rollNumberInput.trim() === cleanRoll &&
+        batchInput === cleanBatch &&
+        leetcodeHandle.trim() === cleanLc &&
+        githubHandle.trim() === cleanGh &&
+        linkedinHandle.trim() === cleanLi
+      ) {
+        setIsFormDirty(false);
+      }
       if (updated) {
         setStudent({ ...updated });
+        setAssignments(academicDataService.getAssignments(updated.batch_id));
         setVerificationSuccess(`Successfully fetched and synced live metrics for @${cleanLc || cleanGh}!`);
       }
     } catch (err) {
@@ -137,6 +198,14 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
     } finally {
       setIsSyncing(false);
       setTimeout(() => setVerificationSuccess(''), 4500);
+    }
+  };
+
+  const handleToggleAssignedProblem = async (problemTitle) => {
+    if (!student) return;
+    const updated = await academicDataService.toggleAssignmentProblemForStudent(student.roll_number, problemTitle);
+    if (updated) {
+      setStudent({ ...updated });
     }
   };
 
@@ -284,6 +353,44 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
           </div>
 
           <form onSubmit={handleSyncLiveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', gap: '0.65rem' }}>
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                  University Roll Number
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Hash size={15} color="#f97316" style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)' }} />
+                  <input
+                    type="text"
+                    placeholder="13-digit University Roll No."
+                    value={rollNumberInput}
+                    disabled={isSyncing}
+                    onChange={(e) => { setRollNumberInput(e.target.value); setIsFormDirty(true); }}
+                    className="input-search"
+                    style={{ paddingLeft: '2.5rem', fontFamily: 'monospace', fontWeight: 700 }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                  Batch Cohort
+                </label>
+                <select
+                  value={batchInput}
+                  disabled={isSyncing}
+                  onChange={(e) => { setBatchInput(e.target.value); setIsFormDirty(true); }}
+                  className="input-search"
+                  style={{ paddingLeft: '0.75rem', cursor: isSyncing ? 'not-allowed' : 'pointer' }}
+                >
+                  <option value="Batch 2027">Batch 2027</option>
+                  <option value="Batch 2028">Batch 2028</option>
+                  <option value="Batch 2029">Batch 2029</option>
+                  <option value="Batch 2030">Batch 2030</option>
+                </select>
+              </div>
+            </div>
+
             <div>
               <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem' }}>
                 LeetCode Profile Handle
@@ -294,7 +401,8 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav_aiml"
                   value={leetcodeHandle}
-                  onChange={(e) => setLeetcodeHandle(e.target.value)}
+                  disabled={isSyncing}
+                  onChange={(e) => { setLeetcodeHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -311,7 +419,8 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aaravsharma-ai"
                   value={githubHandle}
-                  onChange={(e) => setGithubHandle(e.target.value)}
+                  disabled={isSyncing}
+                  onChange={(e) => { setGithubHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -328,7 +437,8 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav-sharma-aiml"
                   value={linkedinHandle}
-                  onChange={(e) => setLinkedinHandle(e.target.value)}
+                  disabled={isSyncing}
+                  onChange={(e) => { setLinkedinHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -409,18 +519,37 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                         const slug = slugifyProblemTitle(p);
                         const isDone = progress.solvedMap[p];
                         return (
-                          <a
+                          <div
                             key={pIdx}
-                            href={`https://leetcode.com/problems/${slug}/`}
-                            target="_blank"
-                            rel="noopener noreferrer"
                             className={`badge ${isDone ? 'badge-easy' : 'badge-accent'}`}
-                            style={{ fontSize: '0.675rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                            style={{ fontSize: '0.675rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.55rem' }}
                           >
-                            {isDone && <CheckCircle2 size={11} />}
-                            <span>{p}</span>
-                            <ExternalLink size={10} />
-                          </a>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAssignedProblem(p)}
+                              style={{
+                                background: 'none',
+                                border: 'none',
+                                padding: 0,
+                                cursor: 'pointer',
+                                color: 'inherit',
+                                display: 'inline-flex',
+                                alignItems: 'center'
+                              }}
+                              title={isDone ? 'Mark as unsolved' : 'Mark as solved'}
+                            >
+                              {isDone ? <CheckCircle2 size={12} /> : <Circle size={12} />}
+                            </button>
+                            <a
+                              href={`https://leetcode.com/problems/${slug}/`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                            >
+                              <span>{p}</span>
+                              <ExternalLink size={10} />
+                            </a>
+                          </div>
                         );
                       })}
                     </div>
