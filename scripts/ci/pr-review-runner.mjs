@@ -1,0 +1,421 @@
+/**
+ * DGI Automated PR Verification & Review Agent Runner
+ *
+ * Tier 1: Static Diff & Secret Scanning (.env, Service Keys, Conflict Markers)
+ * Tier 2: Test Suite & Build Metrics Dynamic Parsing
+ * Tier 3: Resilient Gemini AI Code Review (gemini-2.0-flash with gemini-1.5-flash fallback)
+ * Tier 4: Impactful Gating Engine (Severity & Verdict Scoring)
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// --- Configuration & Constants ---
+const PRIMARY_MODEL = 'gemini-2.0-flash';
+const FALLBACK_MODEL = 'gemini-1.5-flash';
+const API_TIMEOUT_MS = 45000;
+
+/**
+ * Tier 1: Static Pre-AI Security & Integrity Scanner
+ */
+export function scanForLeakedSecretsAndConflicts(diffText) {
+  const issues = [];
+
+  if (!diffText || typeof diffText !== 'string') {
+    return issues;
+  }
+
+  const lines = diffText.split('\n');
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+
+    // Check for git merge conflict markers on added lines
+    if (/^\+\s*(<{7}|={7}|>{7})(?:\s+HEAD|\s+[\w.-]+)?$/.test(line)) {
+      issues.push({
+        type: 'MERGE_CONFLICT',
+        severity: 'CRITICAL',
+        message: 'Unresolved git merge conflict marker detected in diff.',
+        snippet: line.trim()
+      });
+    }
+
+    // Check for accidental committed .env files (excluding .env.example / docs)
+    if (/^\+\+\+\s+b\/(?:\.env|\.env\.local|\.env\.production)(?!\.example|\.test)/i.test(line)) {
+      issues.push({
+        type: 'ENV_FILE_COMMITTED',
+        severity: 'CRITICAL',
+        message: 'Direct commit of active .env file detected.',
+        snippet: line.trim()
+      });
+    }
+
+    // Check for private cryptographic keys
+    if (/^\+.*-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/i.test(line)) {
+      issues.push({
+        type: 'PRIVATE_KEY_LEAK',
+        severity: 'CRITICAL',
+        message: 'Plaintext private cryptographic key detected.',
+        snippet: '-----BEGIN PRIVATE KEY----- [REDACTED]'
+      });
+    }
+
+    // Check for Supabase service role secret or raw service_role JWT in added lines
+    if (
+      /^\+.*(?:SUPABASE_SERVICE_ROLE_KEY|VITE_SUPABASE_SERVICE_KEY)\s*=\s*['"]?eyJh[a-zA-Z0-9_\-.]+/i.test(line) &&
+      !line.includes('your_service_role_key') &&
+      !line.includes('placeholder')
+    ) {
+      issues.push({
+        type: 'SUPABASE_SERVICE_KEY_LEAK',
+        severity: 'CRITICAL',
+        message: 'Supabase Service Role Key (full administrative bypass) detected in source.',
+        snippet: line.slice(0, 40) + '... [REDACTED]'
+      });
+    }
+  }
+
+  return issues;
+}
+
+/**
+ * Tier 2: Dynamic Test & Build Output Parser
+ */
+export function parseTestMetrics(testLogText) {
+  if (!testLogText) {
+    return { tests: 0, pass: 0, fail: 0, duration: '' };
+  }
+
+  const testsMatch = testLogText.match(/ℹ\s+tests\s+(\d+)/i) || testLogText.match(/(\d+)\s+tests/i);
+  const passMatch = testLogText.match(/ℹ\s+pass\s+(\d+)/i) || testLogText.match(/(\d+)\s+passing/i);
+  const failMatch = testLogText.match(/ℹ\s+fail\s+(\d+)/i) || testLogText.match(/(\d+)\s+failing/i);
+  const durationMatch = testLogText.match(/ℹ\s+duration_ms\s+([\d.]+)/i);
+
+  const tests = testsMatch ? parseInt(testsMatch[1], 10) : 0;
+  const pass = passMatch ? parseInt(passMatch[1], 10) : 0;
+  const fail = failMatch ? parseInt(failMatch[1], 10) : 0;
+  const duration = durationMatch ? `${Math.round(parseFloat(durationMatch[1]))}ms` : '';
+
+  return { tests, pass, fail, duration };
+}
+
+/**
+ * Tier 3: Resilient Dual-Model Gemini AI Code Review
+ */
+async function queryGeminiModel(model, apiKey, prompt) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens: 3072
+        }
+      })
+    });
+
+    clearTimeout(timer);
+
+    if (!response.ok) {
+      const errorBody = await response.text().catch(() => '');
+      return { ok: false, status: response.status, error: errorBody };
+    }
+
+    const data = await response.json();
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    return { ok: true, text, model };
+  } catch (err) {
+    clearTimeout(timer);
+    return { ok: false, status: 0, error: err.message };
+  }
+}
+
+export async function executeGeminiReview({ apiKey, prTitle, testPassed, buildPassed, diffText }) {
+  if (!apiKey || !apiKey.trim()) {
+    return {
+      success: false,
+      skipped: true,
+      reason: 'No GEMINI_API_KEY secret configured in repository settings.'
+    };
+  }
+
+  if (!diffText || diffText.trim().length === 0) {
+    return {
+      success: false,
+      skipped: true,
+      reason: 'Pull request diff is empty or only touched excluded build artifacts.'
+    };
+  }
+
+  const prompt = [
+    'You are the Principal Engineering, Security & Architecture Reviewer for DGI LeetCode Tracker & Institutional Academic Portal (React 18 SPA + Vite 5 + Supabase PostgreSQL with RLS + Vercel Serverless).',
+    'Review the following Pull Request git diff with high rigor.',
+    '',
+    'You MUST structure your response in two parts:',
+    'PART 1: High-Signal Markdown Review formatted under standard headings:',
+    '- ### 1. Executive Summary (2-3 concise bullets)',
+    '- ### 2. Code Quality, Logic & Edge-Case Analysis (identify specific file & line context)',
+    '- ### 3. Security, Supabase RLS & Auth Guards (check row-level security, auth triggers, role validation)',
+    '- ### 4. Performance, Caching & Data Integrity',
+    '',
+    'PART 2: Machine-readable verdict JSON block enclosed in triple-backticks with ```json:',
+    '```json',
+    '{',
+    '  "verdict": "APPROVE" | "REQUEST_CHANGES" | "COMMENT",',
+    '  "risk_level": "CLEAN" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",',
+    '  "summary": ["bullet 1", "bullet 2"],',
+    '  "findings": [',
+    '    {',
+    '      "file": "path/to/file",',
+    '      "severity": "CRITICAL" | "HIGH" | "MEDIUM" | "LOW",',
+    '      "category": "SECURITY" | "BUG" | "DATA_INTEGRITY" | "PERFORMANCE",',
+    '      "description": "one sentence problem description",',
+    '      "recommendation": "one sentence actionable fix"',
+    '    }',
+    '  ]',
+    '}',
+    '```',
+    '',
+    'VERDICT GUIDELINES:',
+    '- REQUEST_CHANGES: Any CRITICAL or HIGH risk (e.g. broken RLS, state overwriting/wiping on login, infinite recursion, unauthenticated staff escalation, exposed secrets).',
+    '- COMMENT: Only MEDIUM or LOW suggestions (style, minor edge case, non-breaking optimization).',
+    '- APPROVE: Sound, secure, regression-free implementation.',
+    '',
+    `PR Title: ${prTitle}`,
+    `Automated Tests Passed: ${testPassed}`,
+    `Production Build Passed: ${buildPassed}`,
+    '',
+    'Git Diff:',
+    '```diff',
+    diffText,
+    '```'
+  ].join('\n');
+
+  // Attempt Primary Model (gemini-2.0-flash)
+  console.log(`[CI Review] Querying primary model: ${PRIMARY_MODEL}...`);
+  let result = await queryGeminiModel(PRIMARY_MODEL, apiKey, prompt);
+
+  if (!result.ok) {
+    console.warn(`[CI Review] Primary model ${PRIMARY_MODEL} returned HTTP ${result.status}: ${result.error}. Falling back to ${FALLBACK_MODEL}...`);
+    result = await queryGeminiModel(FALLBACK_MODEL, apiKey, prompt);
+  }
+
+  if (!result.ok) {
+    return {
+      success: false,
+      skipped: false,
+      error: `Gemini API call failed across both models (${PRIMARY_MODEL}, ${FALLBACK_MODEL}): HTTP ${result.status} ${result.error}`
+    };
+  }
+
+  return {
+    success: true,
+    modelUsed: result.model,
+    rawText: result.text
+  };
+}
+
+/**
+ * Tier 4: Parser & Decision Engine
+ */
+export function extractVerdictAndFindings(rawText) {
+  let verdict = 'COMMENT';
+  let riskLevel = 'LOW';
+  let findings = [];
+  let cleanMarkdown = rawText;
+
+  // Extract JSON block if present
+  const jsonMatch = rawText.match(/```json\s*([\s\S]*?)\s*```/i);
+  if (jsonMatch) {
+    try {
+      const parsed = JSON.parse(jsonMatch[1]);
+      if (parsed.verdict) verdict = parsed.verdict.toUpperCase();
+      if (parsed.risk_level) riskLevel = parsed.risk_level.toUpperCase();
+      if (Array.isArray(parsed.findings)) findings = parsed.findings;
+
+      // Strip JSON block from markdown view for cleaner reading
+      cleanMarkdown = rawText.replace(/```json[\s\S]*?```/i, '').trim();
+    } catch {
+      // Fallback if model generated slightly malformed JSON
+    }
+  } else {
+    // Regex keyword heuristics fallback
+    if (/REQUEST_CHANGES/i.test(rawText) || /\bCRITICAL\b/i.test(rawText)) {
+      verdict = 'REQUEST_CHANGES';
+      riskLevel = 'HIGH';
+    } else if (/APPROVE/i.test(rawText)) {
+      verdict = 'APPROVE';
+      riskLevel = 'CLEAN';
+    }
+  }
+
+  return { verdict, riskLevel, findings, cleanMarkdown };
+}
+
+/**
+ * Main Orchestrator for CLI / GitHub Actions
+ */
+export async function runPrReviewPipeline({
+  prTitle,
+  baseRef,
+  headSha,
+  diffFilePath = 'pr_diff.patch',
+  testLogPath = 'test_output.txt',
+  buildLogPath = 'build_output.txt',
+  testExitCode = '0',
+  buildExitCode = '0',
+  changedFiles = '0',
+  additions = '0',
+  deletions = '0',
+  geminiApiKey = process.env.GEMINI_API_KEY
+}) {
+  const testPassed = testExitCode === '0';
+  const buildPassed = buildExitCode === '0';
+
+  const diffText = fs.existsSync(diffFilePath) ? fs.readFileSync(diffFilePath, 'utf8') : '';
+  const testLog = fs.existsSync(testLogPath) ? fs.readFileSync(testLogPath, 'utf8') : '';
+  const buildLog = fs.existsSync(buildLogPath) ? fs.readFileSync(buildLogPath, 'utf8') : '';
+
+  // Tier 1: Static Pre-AI Security Scan
+  const staticIssues = scanForLeakedSecretsAndConflicts(diffText);
+  const hasCriticalStaticIssue = staticIssues.some(i => i.severity === 'CRITICAL');
+
+  // Tier 2: Dynamic Test Metrics
+  const testMetrics = parseTestMetrics(testLog);
+  const testCountLabel = testMetrics.tests > 0
+    ? `${testMetrics.pass}/${testMetrics.tests} Unit, Data Pipeline & Cohort Integration Tests (${testMetrics.duration})`
+    : 'Automated Test Suite';
+
+  // Tier 3: Gemini Code Review
+  const aiResult = await executeGeminiReview({
+    apiKey: geminiApiKey,
+    prTitle,
+    testPassed,
+    buildPassed,
+    diffText
+  });
+
+  // Tier 4: Decision Evaluation
+  let aiVerdict = 'COMMENT';
+  let aiRiskLevel = 'LOW';
+  let aiFindings = [];
+  let aiReviewMarkdown = '';
+
+  if (aiResult.success) {
+    const extracted = extractVerdictAndFindings(aiResult.rawText);
+    aiVerdict = extracted.verdict;
+    aiRiskLevel = extracted.riskLevel;
+    aiFindings = extracted.findings;
+    aiReviewMarkdown = extracted.cleanMarkdown;
+  }
+
+  // Determine overall PR Status & Gating
+  const shouldFailPr =
+    !testPassed ||
+    !buildPassed ||
+    hasCriticalStaticIssue ||
+    aiRiskLevel === 'CRITICAL' ||
+    aiVerdict === 'REQUEST_CHANGES';
+
+  // Format Badges & Summary Table
+  const marker = '<!-- dgi-pr-review-agent -->';
+  const shortSha = (headSha || 'HEAD').slice(0, 7);
+
+  let staticAuditSection = '';
+  if (staticIssues.length > 0) {
+    staticAuditSection = [
+      '',
+      '### 🚨 Pre-AI Static Security & Integrity Violations',
+      '| Type | Severity | Message | Snippet |',
+      '| :--- | :--- | :--- | :--- |',
+      ...staticIssues.map(i => `| **${i.type}** | 🔴 \`${i.severity}\` | ${i.message} | \`${i.snippet}\` |`)
+    ].join('\n');
+  }
+
+  let aiSection = '';
+  if (aiResult.success) {
+    const verdictBadge =
+      aiVerdict === 'APPROVE' ? '🟢 **APPROVED**' :
+      aiVerdict === 'REQUEST_CHANGES' ? '🔴 **CHANGES REQUESTED**' : '🟡 **ADVISORY COMMENTS**';
+
+    aiSection = [
+      '',
+      `### 🧠 Google Gemini AI Code Review (${aiResult.modelUsed})`,
+      `**Review Verdict**: ${verdictBadge} (Risk Level: \`${aiRiskLevel}\`)`,
+      '',
+      aiReviewMarkdown
+    ].join('\n');
+  } else if (aiResult.skipped) {
+    aiSection = [
+      '',
+      '### 🧠 Google Gemini AI Code Review',
+      `> 💡 **Notice**: ${aiResult.reason}`
+    ].join('\n');
+  } else {
+    aiSection = [
+      '',
+      '### 🧠 Google Gemini AI Code Review',
+      `> ⚠️ **Gemini Review Error**: ${aiResult.error}`
+    ].join('\n');
+  }
+
+  const commentBody = [
+    marker,
+    '## 🤖 DGI Automated PR Verification & Review Agent',
+    '',
+    '| Check | Status | Details |',
+    '| :--- | :--- | :--- |',
+    `| **Commit** | \`${shortSha}\` | Reviewed against \`${baseRef || 'main'}\` |`,
+    `| **Security & Secrets Gate** | ${hasCriticalStaticIssue ? '❌ **FAILED**' : '✅ **PASSED**'} | ${staticIssues.length > 0 ? `${staticIssues.length} issues flagged` : 'Zero leaked secrets or conflict markers'} |`,
+    `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | ${testCountLabel} |`,
+    `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Code-Split Bundle Verification |`,
+    `| **Diff Footprint** | 📊 **${changedFiles} files** | \`+${additions}\` / \`-${deletions}\` lines |`,
+    staticAuditSection,
+    aiSection,
+    !testPassed && testLog ? `\n<details><summary>🔍 View Failing Test Output</summary>\n\n\`\`\`text\n${testLog.slice(-2000)}\n\`\`\`\n</details>` : '',
+    !buildPassed && buildLog ? `\n<details><summary>🔍 View Failing Build Output</summary>\n\n\`\`\`text\n${buildLog.slice(-1500)}\n\`\`\`\n</details>` : ''
+  ].filter(Boolean).join('\n');
+
+  return {
+    shouldFailPr,
+    aiVerdict,
+    aiRiskLevel,
+    staticIssues,
+    testPassed,
+    buildPassed,
+    commentBody
+  };
+}
+
+// Standalone execution support
+const currentFilePath = fileURLToPath(import.meta.url);
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(currentFilePath)) {
+  const result = await runPrReviewPipeline({
+    prTitle: process.env.PR_TITLE || 'Local Test PR',
+    baseRef: process.env.BASE_REF || 'main',
+    headSha: process.env.HEAD_SHA || 'HEAD',
+    testExitCode: process.env.TEST_EXIT_CODE || '0',
+    buildExitCode: process.env.BUILD_EXIT_CODE || '0',
+    changedFiles: process.env.CHANGED_FILES || '0',
+    additions: process.env.ADDITIONS || '0',
+    deletions: process.env.DELETIONS || '0'
+  });
+
+  console.log('[CI Review Runner Result]:', JSON.stringify({
+    shouldFailPr: result.shouldFailPr,
+    aiVerdict: result.aiVerdict,
+    aiRiskLevel: result.aiRiskLevel,
+    staticIssuesCount: result.staticIssues.length
+  }, null, 2));
+
+  fs.writeFileSync('pr_review_result.json', JSON.stringify(result, null, 2));
+}

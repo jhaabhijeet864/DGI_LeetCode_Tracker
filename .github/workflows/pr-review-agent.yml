@@ -61,106 +61,29 @@ jobs:
             ':!src/data/problems.json' \
             ':!src/data/companies.json' \
             ':!package-lock.json' \
-            | head -c 38000 > pr_diff.patch
+            | head -c 250000 > pr_diff.patch
 
-      - name: Generate Gemini AI Review & Post PR Comment
-        uses: actions/github-script@v7
+      - name: Run DGI Multi-Tier PR Review & Security Analysis
+        id: review_runner
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TEST_EXIT_CODE: ${{ steps.tests.outputs.exit_code }}
           BUILD_EXIT_CODE: ${{ steps.build.outputs.exit_code }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+          ADDITIONS: ${{ github.event.pull_request.additions }}
+          DELETIONS: ${{ github.event.pull_request.deletions }}
+        run: node scripts/ci/pr-review-runner.mjs
+
+      - name: Post PR Review Comment & Enforce Quality Gates
+        uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
-            const testPassed = process.env.TEST_EXIT_CODE === '0';
-            const buildPassed = process.env.BUILD_EXIT_CODE === '0';
-            const diffText = fs.existsSync('pr_diff.patch') ? fs.readFileSync('pr_diff.patch', 'utf8') : '';
-            const testLog = fs.existsSync('test_output.txt') ? fs.readFileSync('test_output.txt', 'utf8').slice(-2000) : '';
-            const buildLog = fs.existsSync('build_output.txt') ? fs.readFileSync('build_output.txt', 'utf8').slice(-1500) : '';
-
-            const { data: prData } = await github.rest.pulls.get({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              pull_number: context.issue.number,
-            });
-
-            let aiReviewSection = '';
-            const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
-
-            if (geminiKey && diffText.trim().length > 0) {
-              try {
-                const prompt = [
-                  'You are the Principal Engineering & Security Reviewer for DGI LeetCode Tracker & Institutional Academic Portal (React 18 + Vite 5 + Supabase + Vercel Serverless).',
-                  'Review the following Pull Request git diff and provide a concise, high-signal markdown review structured into:',
-                  '1. **Summary of Changes** (2-3 bullet points)',
-                  '2. **Bugs, Edge Cases & Logic Risks** (highlight file & line context if any)',
-                  '3. **Security & Supabase RLS / Auth Checks**',
-                  '4. **Performance & Bundle Impact**',
-                  '5. **Verdict**: Approve or Request Changes.',
-                  '',
-                  `PR Title: ${prData.title}`,
-                  `Automated Tests Passed: ${testPassed}`,
-                  `Production Build Passed: ${buildPassed}`,
-                  '',
-                  'Git Diff:',
-                  '```diff',
-                  diffText,
-                  '```'
-                ].join('\n');
-
-                const response = await fetch(
-                  `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
-                  {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                      contents: [{ parts: [{ text: prompt }] }],
-                      generationConfig: {
-                        temperature: 0.2,
-                        maxOutputTokens: 2048
-                      }
-                    })
-                  }
-                );
-
-                if (response.ok) {
-                  const result = await response.json();
-                  const candidateText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                  if (candidateText) {
-                    aiReviewSection = `\n### 🧠 Google Gemini AI Code Review\n\n${candidateText}\n`;
-                  }
-                } else {
-                  const errText = await response.text();
-                  aiReviewSection = `\n> ⚠️ **Gemini API Notice**: Received HTTP ${response.status} from Gemini API. Check \`GEMINI_API_KEY\` repository secret.\n`;
-                  console.warn('Gemini API error:', errText);
-                }
-              } catch (err) {
-                aiReviewSection = `\n> ⚠️ **Gemini Review Skipped**: ${err.message}\n`;
-              }
-            } else if (!geminiKey) {
-              aiReviewSection = [
-                '',
-                '### 🧠 Google Gemini AI Code Review',
-                '> 💡 **Tip**: Add `GEMINI_API_KEY` under **Settings → Secrets and variables → Actions** in GitHub to enable automated line-by-line Gemini 2.5 Flash PR code reviews on every commit.'
-              ].join('\n');
-            }
-
-            const headSha = context.payload.pull_request?.head?.sha?.slice(0, 7) || 'HEAD';
+            const reviewResult = JSON.parse(fs.readFileSync('pr_review_result.json', 'utf8'));
             const marker = '<!-- dgi-pr-review-agent -->';
-            const body = [
-              marker,
-              '## 🤖 DGI Automated PR Verification & Review Agent',
-              '',
-              '| Check | Status | Details |',
-              '| :--- | :--- | :--- |',
-              `| **Commit** | \`${headSha}\` | Reviewed against \`${prData.base.ref}\` |`,
-              `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | 37 Unit, Data Pipeline & Cohort Integration Tests |`,
-              `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Code-Split Bundle Verification |`,
-              `| **Diff Footprint** | 📊 **${prData.changed_files} files** | \`+${prData.additions}\` / \`-${prData.deletions}\` lines |`,
-              aiReviewSection,
-              !testPassed ? `\n<details><summary>🔍 View Failing Test Output</summary>\n\n\`\`\`text\n${testLog}\n\`\`\`\n</details>` : '',
-              !buildPassed ? `\n<details><summary>🔍 View Failing Build Output</summary>\n\n\`\`\`text\n${buildLog}\n\`\`\`\n</details>` : ''
-            ].filter(Boolean).join('\n');
 
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
@@ -175,17 +98,24 @@ jobs:
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 comment_id: existing.id,
-                body
+                body: reviewResult.commentBody
               });
             } else {
               await github.rest.issues.createComment({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 issue_number: context.issue.number,
-                body
+                body: reviewResult.commentBody
               });
             }
 
-            if (!testPassed || !buildPassed) {
-              core.setFailed('PR verification failed: npm test or npm run build returned non-zero exit code.');
+            if (reviewResult.shouldFailPr) {
+              const reasons = [];
+              if (!reviewResult.testPassed) reasons.push('npm test failed');
+              if (!reviewResult.buildPassed) reasons.push('npm run build failed');
+              if (reviewResult.staticIssues?.length > 0) reasons.push(`${reviewResult.staticIssues.length} critical security/secret leaks detected`);
+              if (reviewResult.aiVerdict === 'REQUEST_CHANGES' || reviewResult.aiRiskLevel === 'CRITICAL') {
+                reasons.push(`Gemini AI requested changes (Risk Level: ${reviewResult.aiRiskLevel})`);
+              }
+              core.setFailed(`PR verification failed: ${reasons.join(', ')}`);
             }

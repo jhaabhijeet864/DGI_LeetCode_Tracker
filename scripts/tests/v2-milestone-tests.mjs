@@ -55,8 +55,51 @@ test('Pillar E: PR Labeler config (.github/labeler.yml) and Gemini PR Review Age
 
   const prAgentContent = fs.readFileSync(path.join(ROOT_DIR, '.github/workflows/pr-review-agent.yml'), 'utf-8');
   assert.match(prAgentContent, /GEMINI_API_KEY/, 'pr-review-agent.yml must support GEMINI_API_KEY secret');
-  assert.match(prAgentContent, /gemini-2\.5-flash/, 'pr-review-agent.yml must invoke Gemini 2.5 Flash model');
+  assert.match(prAgentContent, /pr-review-runner\.mjs/, 'pr-review-agent.yml must invoke pr-review-runner.mjs');
   assert.match(prAgentContent, /pull-requests:\s*write/, 'pr-review-agent.yml must declare pull-requests: write permission');
+
+  const runnerContent = fs.readFileSync(path.join(ROOT_DIR, 'scripts/ci/pr-review-runner.mjs'), 'utf-8');
+  assert.match(runnerContent, /gemini-2\.0-flash/, 'pr-review-runner.mjs must use gemini-2.0-flash as primary model');
+  assert.match(runnerContent, /gemini-1\.5-flash/, 'pr-review-runner.mjs must use gemini-1.5-flash as fallback model');
+});
+
+test('Pillar E: Multi-tier PR review runner scans secrets, parses test metrics & evaluates verdict', async () => {
+  const {
+    scanForLeakedSecretsAndConflicts,
+    parseTestMetrics,
+    extractVerdictAndFindings
+  } = await import('../ci/pr-review-runner.mjs');
+
+  // 1. Conflict marker detection
+  const conflictDiff = '+++ b/src/App.jsx\n+<<<<<<< HEAD\n+const x = 1;\n+=======\n';
+  const conflictIssues = scanForLeakedSecretsAndConflicts(conflictDiff);
+  assert.ok(conflictIssues.length >= 1, 'Must detect merge conflict markers in diff');
+  assert.equal(conflictIssues[0].type, 'MERGE_CONFLICT');
+
+  // 2. Secret leak detection (private key)
+  const keyDiff = '+++ b/src/secrets.js\n+-----BEGIN RSA PRIVATE KEY-----\n+MIIEowIBAAKCAQEA0\n';
+  const keyIssues = scanForLeakedSecretsAndConflicts(keyDiff);
+  assert.ok(keyIssues.length >= 1, 'Must detect private key in diff');
+  assert.equal(keyIssues[0].type, 'PRIVATE_KEY_LEAK');
+
+  // 3. Clean diff should have 0 issues
+  const cleanDiff = '+++ b/src/components/Header.jsx\n+import React from "react";\n+export function Header() { return null; }\n';
+  const cleanIssues = scanForLeakedSecretsAndConflicts(cleanDiff);
+  assert.equal(cleanIssues.length, 0, 'Clean diff must have 0 static issues');
+
+  // 4. Test metrics parser
+  const sampleLog = '✔ Test 1 (1ms)\n✔ Test 2 (2ms)\nℹ tests 40\nℹ pass 40\nℹ fail 0\nℹ duration_ms 1500';
+  const metrics = parseTestMetrics(sampleLog);
+  assert.equal(metrics.tests, 40);
+  assert.equal(metrics.pass, 40);
+  assert.equal(metrics.fail, 0);
+
+  // 5. Verdict & findings extractor
+  const aiOutput = 'Review summary\n```json\n{\n  "verdict": "REQUEST_CHANGES",\n  "risk_level": "HIGH",\n  "summary": ["Issue found"],\n  "findings": [{"file": "api/test.js", "severity": "HIGH", "category": "SECURITY"}]\n}\n```';
+  const verdictResult = extractVerdictAndFindings(aiOutput);
+  assert.equal(verdictResult.verdict, 'REQUEST_CHANGES');
+  assert.equal(verdictResult.riskLevel, 'HIGH');
+  assert.equal(verdictResult.findings.length, 1);
 });
 
 // ============================================================================
