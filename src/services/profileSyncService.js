@@ -126,7 +126,8 @@ export const profileSyncService = {
               currentStreak: typeof bffData.streak === 'number' ? bffData.streak : currentStreak,
               activeDays: typeof bffData.totalActiveDays === 'number' ? bffData.totalActiveDays : activeDays,
               submissionCalendar: parsedCalendar,
-              recentAcSlugs: Array.isArray(bffData.recentAcSlugs) ? bffData.recentAcSlugs : []
+              recentAcSlugs: Array.isArray(bffData.recentAcSlugs) ? bffData.recentAcSlugs : [],
+              recentSubmissions: Array.isArray(bffData.recentSubmissions) ? bffData.recentSubmissions : []
             };
             writeSyncCache(cacheKey, normalized);
             return normalized;

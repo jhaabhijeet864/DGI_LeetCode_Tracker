@@ -193,6 +193,18 @@ function formatBatchWithYear(batchStr) {
   return clean;
 }
 
+function formatRelativeUnixTime(unixSeconds) {
+  const ts = Number(unixSeconds);
+  if (!ts || Number.isNaN(ts)) return 'Recent';
+  const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (diffSec < 3600) return `${Math.max(1, Math.floor(diffSec / 60))}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  const days = Math.floor(diffSec / 86400);
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days}d ago`;
+  return new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
 function buildYearHeatmapGrid(calendarMap, year) {
   const jan1 = new Date(Date.UTC(year, 0, 1));
   const startDate = new Date(jan1);
@@ -581,27 +593,39 @@ export function ProfileView({
   }, [problemsMap]);
 
   const recentActivityItems = useMemo(() => {
-    const items = [];
+    const liveSubs = Array.isArray(liveLcStats?.recentSubmissions) && liveLcStats.recentSubmissions.length > 0
+      ? liveLcStats.recentSubmissions
+      : null;
+
+    if (liveSubs) {
+      return liveSubs.slice(0, 4).map((sub) => ({
+        id: `solved_${sub.titleSlug}_${sub.timestamp}`,
+        type: 'solved',
+        title: sub.title || sub.titleSlug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+        slug: sub.titleSlug,
+        source: 'LeetCode',
+        timeLabel: formatRelativeUnixTime(sub.timestamp)
+      }));
+    }
+
     const liveRecentSlugs = Array.isArray(liveLcStats?.recentAcSlugs) && liveLcStats.recentAcSlugs.length > 0
       ? liveLcStats.recentAcSlugs
       : [];
     const fallbackSlugs = Array.from(solvedSet || []).slice(-4).reverse();
     const sourceSlugs = (liveRecentSlugs.length > 0 ? liveRecentSlugs : fallbackSlugs).slice(0, 4);
 
-    sourceSlugs.forEach((slug, idx) => {
+    return sourceSlugs.map((slug, idx) => {
       const meta = problemLookup.get(slug);
       const title = meta?.title || slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-      items.push({
+      return {
         id: `solved_${slug}`,
         type: 'solved',
         title,
         slug,
         source: 'LeetCode',
         timeLabel: idx === 0 ? 'Latest' : 'Recent'
-      });
+      };
     });
-
-    return items;
   }, [liveLcStats, solvedSet, problemLookup]);
 
   const syncTargetNamesString = (ids) => {
@@ -1543,6 +1567,43 @@ export function ProfileView({
               Target Companies
             </div>
           </div>
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1914,6 +1975,43 @@ export function ProfileView({
               <ArrowUpRight size={14} color="#f97316" style={{ flexShrink: 0 }} />
             </Link>
           )}
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -2003,17 +2101,30 @@ export function ProfileView({
 
           <div className="profile-platform-stats-row">
             <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
-              <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Platform</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
-                LeetCode
-              </div>
-            </div>
-
-            <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
               <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Problems Solved</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.2rem' }}>
                 {totalSolvedDisplay}
               </div>
+              {liveLcStats && (
+                <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.3rem', fontSize: '0.675rem', fontWeight: 700 }}>
+                  <span style={{ color: '#4ade80' }}>E {liveLcStats.easySolved || 0}</span>
+                  <span style={{ color: '#fbbf24' }}>M {liveLcStats.mediumSolved || 0}</span>
+                  <span style={{ color: '#f87171' }}>H {liveLcStats.hardSolved || 0}</span>
+                </div>
+              )}
+            </div>
+
+            <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
+              <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Official Streak</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f97316', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <Flame size={16} color="#f97316" />
+                {streakDisplay}
+              </div>
+              {liveLcStats?.contestRating > 0 && (
+                <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  Rating: <strong style={{ color: 'var(--text-main)' }}>{liveLcStats.contestRating}</strong>
+                </div>
+              )}
             </div>
 
             <div>
@@ -2040,6 +2151,44 @@ export function ProfileView({
               </div>
             </div>
           </div>
+
+          {recentActivityItems.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Recently Solved Questions
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {recentActivityItems.slice(0, 4).map((item) => (
+                  <a
+                    key={item.id}
+                    href={`https://leetcode.com/problems/${item.slug}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      ✓ {item.title}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      {item.timeLabel} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* GITHUB PROFILE CARD */}
@@ -2163,6 +2312,43 @@ export function ProfileView({
               </div>
             </div>
           </div>
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>
