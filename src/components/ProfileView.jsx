@@ -193,6 +193,52 @@ function formatBatchWithYear(batchStr) {
   return clean;
 }
 
+function buildYearHeatmapGrid(calendarMap, year) {
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const startDate = new Date(jan1);
+  startDate.setUTCDate(jan1.getUTCDate() - jan1.getUTCDay());
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthHeaders = [];
+  let lastMonth = -1;
+  const daysList = [];
+  const dateIter = new Date(startDate);
+  let totalYearCount = 0;
+
+  for (let i = 0; i < 53 * 7; i++) {
+    const dateStr = dateIter.toISOString().slice(0, 10);
+    const inSelectedYear = dateIter.getUTCFullYear() === year;
+    const monthIdx = dateIter.getUTCMonth();
+    const weekIdx = Math.floor(i / 7);
+
+    if (inSelectedYear && monthIdx !== lastMonth && dateIter.getUTCDate() <= 7) {
+      if (!monthHeaders.some(m => m.name === monthNames[monthIdx])) {
+        monthHeaders.push({ name: monthNames[monthIdx], weekIdx });
+      }
+      lastMonth = monthIdx;
+    }
+
+    const count = inSelectedYear ? (Number(calendarMap?.[dateStr]) || 0) : 0;
+    if (inSelectedYear) totalYearCount += count;
+
+    daysList.push({
+      date: dateStr,
+      count,
+      inSelectedYear,
+      formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    });
+
+    dateIter.setUTCDate(dateIter.getUTCDate() + 1);
+  }
+
+  const weeks = [];
+  for (let i = 0; i < daysList.length; i += 7) {
+    weeks.push(daysList.slice(i, i + 7));
+  }
+
+  return { weeks, monthHeaders, totalYearCount };
+}
+
 export function ProfileView({
   companies = [],
   solvedSet = new Set(),
@@ -209,7 +255,8 @@ export function ProfileView({
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [confirmLogoutMode, setConfirmLogoutMode] = useState(false);
   const [isSyncingHandles, setIsSyncingHandles] = useState(false);
-  const [weeksRange, setWeeksRange] = useState(12);
+  const currentYearUtc = new Date().getUTCFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYearUtc);
   const [showAddCompanySelect, setShowAddCompanySelect] = useState(false);
   const [dataTick, setDataTick] = useState(0);
   const [liveLcStats, setLiveLcStats] = useState(null);
@@ -415,18 +462,18 @@ export function ProfileView({
     return academicDataService.getStudentForUser(user);
   }, [user, dataTick]);
 
-  // Compute activity calendar & streak over selected weeksRange (12, 26, or 52 weeks)
-  const { weeks, monthHeaders, currentStreak, hasAnyActivityData } = useMemo(() => {
+  // Compute dual 12-month year-wise heatmaps (LeetCode + GitHub) & streak
+  const { leetcodeHeatmap, githubHeatmap, currentStreak, hasAnyActivityData } = useMemo(() => {
     const now = new Date();
     const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const todayStr = todayUtc.toISOString().slice(0, 10);
-    const combinedHistory = {};
+    const lcCombined = {};
 
     try {
       if (activityHistory && typeof activityHistory === 'object') {
         Object.entries(activityHistory).forEach(([k, v]) => {
           const num = Number(v) || 0;
-          if (num > 0) combinedHistory[k] = num;
+          if (num > 0) lcCombined[k] = num;
         });
       } else {
         const scope = user?.id || (user?.email ? user.email.trim().toLowerCase() : 'guest');
@@ -436,7 +483,7 @@ export function ProfileView({
           if (parsed && typeof parsed === 'object') {
             Object.entries(parsed).forEach(([k, v]) => {
               const num = Number(v) || 0;
-              if (num > 0) combinedHistory[k] = num;
+              if (num > 0) lcCombined[k] = num;
             });
           }
         }
@@ -448,54 +495,21 @@ export function ProfileView({
       Object.entries(lcCal).forEach(([dateKey, count]) => {
         const num = Number(count) || 0;
         if (num > 0) {
-          combinedHistory[dateKey] = Math.max(Number(combinedHistory[dateKey]) || 0, num);
+          lcCombined[dateKey] = Math.max(Number(lcCombined[dateKey]) || 0, num);
         }
       });
     }
 
-    const currentWeekSunday = new Date(todayUtc);
-    currentWeekSunday.setUTCDate(currentWeekSunday.getUTCDate() - currentWeekSunday.getUTCDay());
-
-    const startDate = new Date(currentWeekSunday);
-    startDate.setUTCDate(currentWeekSunday.getUTCDate() - (weeksRange - 1) * 7);
-
-    const daysList = [];
-    const dateIter = new Date(startDate);
-    const months = [];
-    let lastMonth = -1;
-    const totalGridDays = weeksRange * 7;
-
-    for (let i = 0; i < totalGridDays; i++) {
-      const dateStr = dateIter.toISOString().slice(0, 10);
-      const monthIdx = dateIter.getUTCMonth();
-      const weekIdx = Math.floor(i / 7);
-
-      if (monthIdx !== lastMonth && dateIter.getUTCDate() <= 14) {
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        if (!months.some(m => m.name === monthNames[monthIdx])) {
-          months.push({ name: monthNames[monthIdx], weekIdx });
-        }
-        lastMonth = monthIdx;
-      }
-
-      const count = Number(combinedHistory[dateStr]) || 0;
-      daysList.push({
-        date: dateStr,
-        count,
-        formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-      });
-
-      dateIter.setUTCDate(dateIter.getUTCDate() + 1);
-    }
+    const ghCal = liveGhStats?.githubCalendar || studentRecord?.metrics?.github_calendar || {};
 
     let streak = 0;
     let streakIter = new Date(todayUtc);
-    if (!combinedHistory[todayStr] || Number(combinedHistory[todayStr]) === 0) {
+    if (!lcCombined[todayStr] || Number(lcCombined[todayStr]) === 0) {
       streakIter.setUTCDate(streakIter.getUTCDate() - 1);
     }
     while (true) {
       const dStr = streakIter.toISOString().slice(0, 10);
-      if (Number(combinedHistory[dStr]) > 0) {
+      if (Number(lcCombined[dStr]) > 0) {
         streak++;
         streakIter.setUTCDate(streakIter.getUTCDate() - 1);
       } else {
@@ -503,18 +517,13 @@ export function ProfileView({
       }
     }
 
-    const weekChunks = [];
-    for (let i = 0; i < daysList.length; i += 7) {
-      weekChunks.push(daysList.slice(i, i + 7));
-    }
-
     return {
-      weeks: weekChunks,
-      monthHeaders: months,
+      leetcodeHeatmap: buildYearHeatmapGrid(lcCombined, selectedYear),
+      githubHeatmap: buildYearHeatmapGrid(ghCal, selectedYear),
       currentStreak: streak,
-      hasAnyActivityData: Object.keys(combinedHistory).length > 0
+      hasAnyActivityData: Object.keys(lcCombined).length > 0
     };
-  }, [weeksRange, activityHistory, user, liveLcStats, studentRecord]);
+  }, [selectedYear, activityHistory, user, liveLcStats, liveGhStats, studentRecord]);
 
   // Target Company Readiness Stats
   const targetStats = useMemo(() => {
@@ -573,10 +582,13 @@ export function ProfileView({
 
   const recentActivityItems = useMemo(() => {
     const items = [];
-    const solvedArray = Array.from(solvedSet || []);
-    const recentSlugs = solvedArray.slice(-2).reverse();
+    const liveRecentSlugs = Array.isArray(liveLcStats?.recentAcSlugs) && liveLcStats.recentAcSlugs.length > 0
+      ? liveLcStats.recentAcSlugs
+      : [];
+    const fallbackSlugs = Array.from(solvedSet || []).slice(-4).reverse();
+    const sourceSlugs = (liveRecentSlugs.length > 0 ? liveRecentSlugs : fallbackSlugs).slice(0, 4);
 
-    recentSlugs.forEach((slug, idx) => {
+    sourceSlugs.forEach((slug, idx) => {
       const meta = problemLookup.get(slug);
       const title = meta?.title || slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
       items.push({
@@ -585,22 +597,12 @@ export function ProfileView({
         title,
         slug,
         source: 'LeetCode',
-        timeLabel: idx === 0 ? 'Recent' : 'Tracked'
+        timeLabel: idx === 0 ? 'Latest' : 'Recent'
       });
     });
 
-    if (targetStats.length > 0) {
-      items.push({
-        id: 'targets_active',
-        type: 'targets',
-        title: `Tracking ${targetStats.length} target interview ${targetStats.length === 1 ? 'company' : 'companies'}`,
-        source: 'Tracker',
-        timeLabel: 'Active'
-      });
-    }
-
     return items;
-  }, [solvedSet, problemLookup, targetStats.length]);
+  }, [liveLcStats, solvedSet, problemLookup]);
 
   const syncTargetNamesString = (ids) => {
     const names = ids.map(id => companies.find(c => c.id === id)?.name || id).join(', ');
@@ -1544,21 +1546,21 @@ export function ProfileView({
         <div className="glass-card" style={{ padding: '1.5rem 1.65rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.35rem' }}>
           <div>
             {/* Card Header */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
                   <BarChart3 size={18} color="#f97316" />
-                  Activity
+                  Activity ({selectedYear})
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                  Your problem solving activity over the last {weeksRange} weeks.
+                  Locked 12-month LeetCode & GitHub logs for {selectedYear}.
                 </p>
               </div>
 
               <select
-                value={weeksRange}
-                onChange={(e) => setWeeksRange(Number(e.target.value))}
-                aria-label="Select activity time range"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                aria-label="Select activity year"
                 style={{
                   background: 'var(--bg-secondary)',
                   border: '1px solid var(--border-color)',
@@ -1570,99 +1572,84 @@ export function ProfileView({
                   cursor: 'pointer'
                 }}
               >
-                <option value={12}>Last 12 Weeks</option>
-                <option value={26}>Last 26 Weeks</option>
-                <option value={52}>Last 52 Weeks</option>
+                {[currentYearUtc, currentYearUtc - 1, currentYearUtc - 2].map((yr) => (
+                  <option key={yr} value={yr}>{yr} (Jan – Dec)</option>
+                ))}
               </select>
             </div>
 
-            {/* Heatmap Grid + Right Legend */}
+            {/* Dual Locked 12-Month Year-Wise Heatmaps */}
             <div className="profile-activity-body">
-              <div style={{ flex: 1, overflowX: 'auto', maxWidth: '100%' }}>
-                {/* Month Headers */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: `34px repeat(${weeks.length}, minmax(14px, 1fr))`,
-                  gap: '5px',
-                  marginBottom: '0.45rem',
-                  fontSize: '0.725rem',
-                  color: 'var(--text-muted)',
-                  fontWeight: 600
-                }}>
-                  <div />
-                  {weeks.map((_, wIdx) => {
-                    const m = monthHeaders.find(h => h.weekIdx === wIdx);
-                    return (
-                      <div key={wIdx} style={{ whiteSpace: 'nowrap' }}>
-                        {m ? m.name : ''}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Day Rows */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: `34px repeat(${weeks.length}, minmax(14px, 1fr))`,
-                  gap: '5px',
-                  alignItems: 'center'
-                }}>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateRows: 'repeat(7, 15px)',
-                    gap: '5px',
-                    fontSize: '0.7rem',
-                    color: 'var(--text-muted)',
-                    fontWeight: 600
-                  }}>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Mon</span>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Wed</span>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Fri</span>
-                    <span></span>
+              {[
+                { key: 'lc', label: 'LeetCode Submissions', countLabel: `${leetcodeHeatmap.totalYearCount} solved`, icon: <LeetCodeIcon size={14} />, data: leetcodeHeatmap, unit: 'problem' },
+                { key: 'gh', label: 'GitHub Contributions', countLabel: `${githubHeatmap.totalYearCount} commits`, icon: <Github size={14} />, data: githubHeatmap, unit: 'contribution' }
+              ].map((hm) => (
+                <div key={hm.key} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '0.75rem 0.85rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', fontSize: '0.75rem' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                      {hm.icon}
+                      {hm.label}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{hm.countLabel}</span>
                   </div>
 
-                  {weeks.map((week, wIdx) => (
-                    <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 15px)', gap: '5px' }}>
-                      {week.map((day, dIdx) => (
-                        <div
-                          key={dIdx}
-                          title={`${day.formattedDate}: ${day.count} problem${day.count === 1 ? '' : 's'} solved`}
-                          style={{
-                            width: '100%',
-                            height: '15px',
-                            borderRadius: '3px',
-                            background: getActivityCellColor(day.count),
-                            border: '1px solid rgba(255, 255, 255, 0.04)'
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                  {/* Month Headers */}
+                  <div className="profile-year-heatmap-grid" style={{ marginBottom: '0.25rem', fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                    <div />
+                    {hm.data.weeks.map((_, wIdx) => {
+                      const m = hm.data.monthHeaders.find(h => h.weekIdx === wIdx);
+                      return (
+                        <div key={wIdx} style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                          {m ? m.name : ''}
+                        </div>
+                      );
+                    })}
+                  </div>
 
-              {/* Problem Activity Legend */}
-              <div style={{ minWidth: '130px', flexShrink: 0 }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
-                  Problem Activity
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.725rem', color: 'var(--text-muted)' }}>
-                  {[
-                    { color: 'rgba(255, 255, 255, 0.05)', label: '0 problems' },
-                    { color: '#0e4429', label: '1 – 2 problems' },
-                    { color: '#006d32', label: '3 – 5 problems' },
-                    { color: '#26a641', label: '6 – 10 problems' },
-                    { color: '#39d353', label: '> 10 problems' }
-                  ].map((item, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: item.color, display: 'inline-block', border: '1px solid rgba(255,255,255,0.06)' }} />
-                      <span>{item.label}</span>
+                  {/* Day Rows */}
+                  <div className="profile-year-heatmap-grid">
+                    <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: '2px', fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      <span></span>
+                      <span>Mon</span>
+                      <span></span>
+                      <span>Wed</span>
+                      <span></span>
+                      <span>Fri</span>
+                      <span></span>
                     </div>
-                  ))}
+
+                    {hm.data.weeks.map((week, wIdx) => (
+                      <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: '2px' }}>
+                        {week.map((day, dIdx) => (
+                          <div
+                            key={dIdx}
+                            title={day.inSelectedYear ? `${day.formattedDate}: ${day.count} ${hm.unit}${day.count === 1 ? '' : 's'}` : ''}
+                            className="profile-year-heatmap-cell"
+                            style={{
+                              background: day.inSelectedYear ? getActivityCellColor(day.count) : 'transparent',
+                              borderColor: day.inSelectedYear ? 'rgba(255, 255, 255, 0.04)' : 'transparent'
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              ))}
+
+              {/* Compact Inline Legend */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem', fontSize: '0.675rem', color: 'var(--text-muted)' }}>
+                <span>Less</span>
+                {[
+                  'rgba(255, 255, 255, 0.05)',
+                  '#0e4429',
+                  '#006d32',
+                  '#26a641',
+                  '#39d353'
+                ].map((color, idx) => (
+                  <span key={idx} style={{ width: '10px', height: '10px', borderRadius: '2px', background: color, display: 'inline-block', border: '1px solid rgba(255,255,255,0.06)' }} />
+                ))}
+                <span>More</span>
               </div>
             </div>
           </div>

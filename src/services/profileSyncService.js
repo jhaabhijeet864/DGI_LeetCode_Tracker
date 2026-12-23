@@ -123,8 +123,8 @@ export const profileSyncService = {
               acceptanceRate: bffData.acceptanceRate || 64.0,
               ranking: bffData.ranking || 150000,
               contestRating: bffData.contestRating || 0,
-              currentStreak,
-              activeDays,
+              currentStreak: typeof bffData.streak === 'number' ? bffData.streak : currentStreak,
+              activeDays: typeof bffData.totalActiveDays === 'number' ? bffData.totalActiveDays : activeDays,
               submissionCalendar: parsedCalendar,
               recentAcSlugs: Array.isArray(bffData.recentAcSlugs) ? bffData.recentAcSlugs : []
             };
