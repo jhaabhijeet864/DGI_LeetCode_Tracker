@@ -810,8 +810,14 @@ export function ProfileView({
     return parsedLanguages;
   }, [liveGhStats, parsedLanguages]);
 
-  const getActivityCellColor = (count) => {
+  const getActivityCellColor = (count, theme = 'green') => {
     if (!count || count <= 0) return 'rgba(255, 255, 255, 0.05)';
+    if (theme === 'orange') {
+      if (count <= 2) return 'rgba(249, 115, 22, 0.28)';
+      if (count <= 5) return 'rgba(249, 115, 22, 0.5)';
+      if (count <= 10) return 'rgba(249, 115, 22, 0.75)';
+      return '#f97316';
+    }
     if (count <= 2) return '#0e4429';
     if (count <= 5) return '#006d32';
     if (count <= 10) return '#26a641';
@@ -1581,8 +1587,8 @@ export function ProfileView({
             {/* Dual Locked 12-Month Year-Wise Heatmaps */}
             <div className="profile-activity-body">
               {[
-                { key: 'lc', label: 'LeetCode Submissions', countLabel: `${leetcodeHeatmap.totalYearCount} solved`, icon: <LeetCodeIcon size={14} />, data: leetcodeHeatmap, unit: 'problem' },
-                { key: 'gh', label: 'GitHub Contributions', countLabel: `${githubHeatmap.totalYearCount} commits`, icon: <Github size={14} />, data: githubHeatmap, unit: 'contribution' }
+                { key: 'lc', theme: 'orange', label: 'LeetCode Submissions', countLabel: `${leetcodeHeatmap.totalYearCount} solved`, icon: <LeetCodeIcon size={14} />, data: leetcodeHeatmap, unit: 'problem' },
+                { key: 'gh', theme: 'green', label: 'GitHub Contributions', countLabel: `${githubHeatmap.totalYearCount} commits`, icon: <Github size={14} />, data: githubHeatmap, unit: 'contribution' }
               ].map((hm) => (
                 <div key={hm.key} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '0.75rem 0.85rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', fontSize: '0.75rem' }}>
@@ -1626,7 +1632,7 @@ export function ProfileView({
                             title={day.inSelectedYear ? `${day.formattedDate}: ${day.count} ${hm.unit}${day.count === 1 ? '' : 's'}` : ''}
                             className="profile-year-heatmap-cell"
                             style={{
-                              background: day.inSelectedYear ? getActivityCellColor(day.count) : 'transparent',
+                              background: day.inSelectedYear ? getActivityCellColor(day.count, hm.theme) : 'transparent',
                               borderColor: day.inSelectedYear ? 'rgba(255, 255, 255, 0.04)' : 'transparent'
                             }}
                           />
