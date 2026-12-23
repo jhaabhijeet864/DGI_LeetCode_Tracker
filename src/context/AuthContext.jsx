@@ -677,6 +677,7 @@ export function AuthProvider({ children }) {
     try {
       if (user?.id) {
         localStorage.removeItem(`dgi_user_profile_${user.id}`);
+        localStorage.removeItem(`dgi_target_companies_${user.id}`);
         localStorage.removeItem(`dgi_solved_${user.id}`);
         localStorage.removeItem(`dgi_bookmarks_${user.id}`);
         localStorage.removeItem(`dgi_activity_${user.id}`);
@@ -684,6 +685,8 @@ export function AuthProvider({ children }) {
       if (user?.email) {
         const cleanEmail = user.email.trim().toLowerCase();
         localStorage.removeItem(`dgi_user_profile_${user.email}`);
+        localStorage.removeItem(`dgi_target_companies_${user.email}`);
+        localStorage.removeItem(`dgi_target_companies_${cleanEmail}`);
         localStorage.removeItem(`dgi_solved_${cleanEmail}`);
         localStorage.removeItem(`dgi_bookmarks_${cleanEmail}`);
         localStorage.removeItem(`dgi_activity_${cleanEmail}`);

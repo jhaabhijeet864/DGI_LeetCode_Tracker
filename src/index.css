@@ -254,3 +254,176 @@ select option {
 .animate-fade-in {
   animation: fadeIn 0.2s ease-out forwards;
 }
+
+/* ==========================================================================
+   Student Profile Dashboard & Responsive Multi-Panel System (/profile)
+   ========================================================================== */
+.profile-dashboard-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 3rem;
+}
+
+.profile-identity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 1.35rem 1.75rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+}
+
+.profile-identity-main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.35rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-nav-link:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+.profile-identity-subrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  margin-top: 0.55rem;
+}
+
+.profile-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.profile-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.profile-platforms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.profile-activity-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.profile-company-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.15s ease, background-color 0.18s ease;
+}
+
+.profile-company-row:hover,
+.profile-company-row:focus-visible {
+  border-color: rgba(249, 115, 22, 0.55);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.profile-platform-stats-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.9fr) minmax(110px, 1fr) minmax(140px, 1.4fr);
+  gap: 1.25rem;
+  padding-top: 1.15rem;
+  margin-top: 1.15rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.profile-edit-shell {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-bottom: 4rem;
+}
+
+.profile-edit-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.profile-edit-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+@media (max-width: 1199px) {
+  .profile-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-main-grid {
+    grid-template-columns: 1fr;
+  }
+  .profile-platforms-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .profile-identity-header {
+    padding: 1.1rem 1.2rem;
+  }
+  .profile-identity-main {
+    gap: 1rem;
+  }
+  .profile-activity-body {
+    flex-direction: column;
+  }
+  .profile-platform-stats-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .profile-edit-grid-2,
+  .profile-edit-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .profile-sticky-save-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-color);
+    padding: 0.85rem 1rem;
+  }
+}
+
+@media (max-width: 479px) {
+  .profile-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+  .profile-platform-stats-row {
+    grid-template-columns: 1fr;
+  }
+}
