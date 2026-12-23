@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   Camera, User, Linkedin, Github, Code2, CheckCircle2, Save,
   ExternalLink, GitBranch, ShieldCheck, Edit3, Hash, Building2,
@@ -44,7 +44,7 @@ function compressImageToDataUrl(file, maxSize = 160, quality = 0.82) {
           }
           ctx.drawImage(img, 0, 0, width, height);
           const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
-          if (!compressedDataUrl || compressedDataUrl.length > 35 * 1024) {
+          if (!compressedDataUrl || compressedDataUrl.length >= 35000) {
             reject(new Error('Compressed image exceeds 35 KB limit'));
             return;
           }
@@ -151,8 +151,10 @@ export function extractCleanHandle(rawInput, domainKeyword) {
   const trimmed = rawInput.trim();
   if (!trimmed) return '';
   try {
-    if (/^https?:\/\//i.test(trimmed) || (domainKeyword && trimmed.toLowerCase().includes(domainKeyword))) {
-      const urlObj = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    const isSchemeUrl = /^https?:\/\//i.test(trimmed);
+    const isHostUrl = /^(?:www\.)?(?:leetcode\.com|github\.com|linkedin\.com)\//i.test(trimmed);
+    if (isSchemeUrl || isHostUrl) {
+      const urlObj = new URL(isSchemeUrl ? trimmed : `https://${trimmed}`);
       const segments = urlObj.pathname.split('/').filter(Boolean);
       if (domainKeyword === 'leetcode' && segments[0]?.toLowerCase() === 'u') {
         return (segments[1] || '').replace(/^@/, '').trim();
@@ -216,6 +218,7 @@ export function ProfileView({
   const syncLeetCodeDataRef = React.useRef(syncLeetCodeData);
   syncLeetCodeDataRef.current = syncLeetCodeData;
   const loadedUserIdRef = React.useRef(user?.id || user?.email || null);
+  const platformReqIdRef = React.useRef(0);
 
   const [profileData, setProfileData] = useState(() => {
     const defaultRoll = deriveUniqueRollNumber(user);
@@ -244,8 +247,8 @@ export function ProfileView({
           rollNumber: user?.roll_number || (parsed.rollNumber && parsed.rollNumber !== '2028-AIML-001' ? parsed.rollNumber : defaultData.rollNumber),
           department: user?.department || parsed.department || defaultData.department,
           batch: user?.batch ? user.batch.replace(/\s*\([^)]*\)/g, '').trim() : (parsed.batch ? parsed.batch.replace(/\s*\([^)]*\)/g, '').trim() : defaultData.batch),
-          languages: user?.languages || parsed.languages || defaultData.languages,
-          targetCompanies: user?.targetCompanies || parsed.targetCompanies || defaultData.targetCompanies,
+          languages: user?.languages ?? parsed.languages ?? defaultData.languages,
+          targetCompanies: user?.targetCompanies ?? parsed.targetCompanies ?? defaultData.targetCompanies,
           linkedin: user?.linkedin_username ?? parsed.linkedin ?? defaultData.linkedin,
           github: user?.github_username ?? parsed.github ?? defaultData.github,
           leetcode: user?.leetcode_username ?? parsed.leetcode ?? defaultData.leetcode,
@@ -258,14 +261,28 @@ export function ProfileView({
     }
   });
 
+  const resolveTargetIdsFromNames = (namesStr) => {
+    if (!namesStr || !namesStr.trim()) return [];
+    const tokens = namesStr.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
+    const matched = [];
+    tokens.forEach(token => {
+      const found = companies.find(c => c.id.toLowerCase() === token || c.name.toLowerCase() === token);
+      if (found && !matched.includes(found.id)) matched.push(found.id);
+    });
+    return matched;
+  };
+
   // Target Company IDs persisted per user
   const [targetCompanyIds, setTargetCompanyIds] = useState(() => {
     try {
       const key = getTargetCompaniesStorageKey(user);
       const saved = localStorage.getItem(key);
-      if (saved) {
+      if (saved !== null) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
+      }
+      if (user?.targetCompanies !== undefined) {
+        return resolveTargetIdsFromNames(user.targetCompanies);
       }
     } catch (e) {}
     return DEFAULT_TARGET_IDS;
@@ -320,18 +337,20 @@ export function ProfileView({
         rollNumber: user.roll_number || (parsedSaved.rollNumber && parsedSaved.rollNumber !== '2028-AIML-001' ? parsedSaved.rollNumber : defaultRoll),
         department: user.department || parsedSaved.department || 'Department of Artificial Intelligence & Machine Learning (AI & ML)',
         batch: user.batch ? user.batch.replace(/\s*\([^)]*\)/g, '').trim() : (parsedSaved.batch ? parsedSaved.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028'),
-        languages: user.languages || parsedSaved.languages || 'Python, C++, Java, C',
-        targetCompanies: user.targetCompanies || parsedSaved.targetCompanies || 'Google, Meta, Amazon, Citadel',
+        languages: user.languages ?? parsedSaved.languages ?? 'Python, C++, Java, C',
+        targetCompanies: user.targetCompanies ?? parsedSaved.targetCompanies ?? 'Google, Meta, Amazon, Citadel',
         summary: user.summary ?? parsedSaved.summary ?? 'DSA Enthusiast & AI/ML Engineering candidate grinding top company interview questions at DGI.'
       });
 
       const targetKey = getTargetCompaniesStorageKey(user);
       const savedTargets = localStorage.getItem(targetKey);
-      if (savedTargets) {
+      if (savedTargets !== null) {
         const parsedTargets = JSON.parse(savedTargets);
         if (Array.isArray(parsedTargets)) {
           setTargetCompanyIds(parsedTargets);
         }
+      } else if (user.targetCompanies !== undefined) {
+        setTargetCompanyIds(resolveTargetIdsFromNames(user.targetCompanies));
       } else {
         setTargetCompanyIds(DEFAULT_TARGET_IDS);
       }
@@ -344,14 +363,22 @@ export function ProfileView({
 
   // Fetch live or cached LeetCode & GitHub stats when handles exist
   const refreshPlatformStats = React.useCallback(async (forceRefresh = false) => {
+    const reqId = ++platformReqIdRef.current;
     if (forceRefresh) setIsRefreshingPlatforms(true);
     try {
       if (lcHandle) {
         const stats = await profileSyncService.fetchLeetCodeStats(lcHandle, { forceRefresh });
+        if (platformReqIdRef.current !== reqId) return;
         if (stats) {
           setLiveLcStats(stats);
           if (Array.isArray(stats.recentAcSlugs) && stats.recentAcSlugs.length > 0 && syncLeetCodeDataRef.current) {
             syncLeetCodeDataRef.current(stats.recentAcSlugs);
+          } else if (profileSyncService.fetchRecentSubmissions) {
+            const fallbackSlugs = await profileSyncService.fetchRecentSubmissions(lcHandle);
+            if (platformReqIdRef.current !== reqId) return;
+            if (Array.isArray(fallbackSlugs) && fallbackSlugs.length > 0 && syncLeetCodeDataRef.current) {
+              syncLeetCodeDataRef.current(fallbackSlugs);
+            }
           }
         }
       } else {
@@ -360,6 +387,7 @@ export function ProfileView({
 
       if (ghHandle) {
         const stats = await profileSyncService.fetchGitHubStats(ghHandle, { forceRefresh });
+        if (platformReqIdRef.current !== reqId) return;
         if (stats) {
           setLiveGhStats(stats);
         }
@@ -368,18 +396,16 @@ export function ProfileView({
       }
     } catch (e) {
     } finally {
-      if (forceRefresh) setIsRefreshingPlatforms(false);
+      if (forceRefresh && platformReqIdRef.current === reqId) {
+        setIsRefreshingPlatforms(false);
+      }
     }
   }, [lcHandle, ghHandle]);
 
   useEffect(() => {
-    let mounted = true;
-    (async () => {
-      if (!mounted) return;
-      await refreshPlatformStats(false);
-    })();
+    refreshPlatformStats(false);
     return () => {
-      mounted = false;
+      platformReqIdRef.current += 1;
     };
   }, [refreshPlatformStats]);
 
@@ -391,8 +417,9 @@ export function ProfileView({
 
   // Compute activity calendar & streak over selected weeksRange (12, 26, or 52 weeks)
   const { weeks, monthHeaders, currentStreak, hasAnyActivityData } = useMemo(() => {
-    const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
+    const now = new Date();
+    const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const todayStr = todayUtc.toISOString().slice(0, 10);
     const combinedHistory = {};
 
     try {
@@ -426,12 +453,11 @@ export function ProfileView({
       });
     }
 
-    const currentWeekSunday = new Date(today);
-    currentWeekSunday.setHours(0, 0, 0, 0);
-    currentWeekSunday.setDate(currentWeekSunday.getDate() - currentWeekSunday.getDay());
+    const currentWeekSunday = new Date(todayUtc);
+    currentWeekSunday.setUTCDate(currentWeekSunday.getUTCDate() - currentWeekSunday.getUTCDay());
 
     const startDate = new Date(currentWeekSunday);
-    startDate.setDate(currentWeekSunday.getDate() - (weeksRange - 1) * 7);
+    startDate.setUTCDate(currentWeekSunday.getUTCDate() - (weeksRange - 1) * 7);
 
     const daysList = [];
     const dateIter = new Date(startDate);
@@ -441,10 +467,10 @@ export function ProfileView({
 
     for (let i = 0; i < totalGridDays; i++) {
       const dateStr = dateIter.toISOString().slice(0, 10);
-      const monthIdx = dateIter.getMonth();
+      const monthIdx = dateIter.getUTCMonth();
       const weekIdx = Math.floor(i / 7);
 
-      if (monthIdx !== lastMonth && dateIter.getDate() <= 14) {
+      if (monthIdx !== lastMonth && dateIter.getUTCDate() <= 14) {
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         if (!months.some(m => m.name === monthNames[monthIdx])) {
           months.push({ name: monthNames[monthIdx], weekIdx });
@@ -456,22 +482,22 @@ export function ProfileView({
       daysList.push({
         date: dateStr,
         count,
-        formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+        formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
       });
 
-      dateIter.setDate(dateIter.getDate() + 1);
+      dateIter.setUTCDate(dateIter.getUTCDate() + 1);
     }
 
     let streak = 0;
-    let streakIter = new Date(today);
+    let streakIter = new Date(todayUtc);
     if (!combinedHistory[todayStr] || Number(combinedHistory[todayStr]) === 0) {
-      streakIter.setDate(streakIter.getDate() - 1);
+      streakIter.setUTCDate(streakIter.getUTCDate() - 1);
     }
     while (true) {
       const dStr = streakIter.toISOString().slice(0, 10);
       if (Number(combinedHistory[dStr]) > 0) {
         streak++;
-        streakIter.setDate(streakIter.getDate() - 1);
+        streakIter.setUTCDate(streakIter.getUTCDate() - 1);
       } else {
         break;
       }
@@ -674,27 +700,18 @@ export function ProfileView({
       };
       setProfileData(normalizedProfileData);
 
-      // Reconcile targetCompanies text input with targetCompanyIds list
-      const rawTargetTokens = (profileData.targetCompanies || '')
-        .split(',')
-        .map(t => t.trim().toLowerCase())
-        .filter(Boolean);
-      if (rawTargetTokens.length > 0 && Array.isArray(companies) && companies.length > 0) {
-        const matchedIds = [];
-        rawTargetTokens.forEach(token => {
-          const found = companies.find(
-            c => c.id.toLowerCase() === token || c.name.toLowerCase() === token
-          );
-          if (found && !matchedIds.includes(found.id)) {
-            matchedIds.push(found.id);
-          }
-        });
-        if (matchedIds.length > 0) {
-          setTargetCompanyIds(matchedIds);
-          try {
-            localStorage.setItem(getTargetCompaniesStorageKey(user), JSON.stringify(matchedIds));
-          } catch (err) {}
-        }
+      // Reconcile targetCompanies text input with targetCompanyIds list (including explicit empty)
+      const matchedIds = resolveTargetIdsFromNames(profileData.targetCompanies || '');
+      if (!profileData.targetCompanies?.trim()) {
+        setTargetCompanyIds([]);
+        try {
+          localStorage.setItem(getTargetCompaniesStorageKey(user), JSON.stringify([]));
+        } catch (err) {}
+      } else if (matchedIds.length > 0) {
+        setTargetCompanyIds(matchedIds);
+        try {
+          localStorage.setItem(getTargetCompaniesStorageKey(user), JSON.stringify(matchedIds));
+        } catch (err) {}
       }
 
       const key = getProfileStorageKey(user);
@@ -769,7 +786,8 @@ export function ProfileView({
     ? `${effectiveStreak} ${effectiveStreak === 1 ? 'day' : 'days'}`
     : '—';
 
-  const ghTotalContribs = liveGhStats?.totalCommitsAllTime || liveGhStats?.totalCommitsYear || (studentRecord?.metrics?.gh_synced ? studentRecord?.metrics?.github_commits_year : null);
+  const storedGhSynced = Object.keys(studentRecord?.metrics?.github_calendar || {}).length > 0;
+  const ghTotalContribs = liveGhStats?.githubCommitsAllTime ?? liveGhStats?.githubCommitsYear ?? (storedGhSynced ? (studentRecord?.metrics?.github_commits_all_time ?? studentRecord?.metrics?.github_commits_year) : null);
   const ghContribsDisplay = (ghTotalContribs !== null && ghTotalContribs !== undefined && (ghTotalContribs > 0 || liveGhStats))
     ? Number(ghTotalContribs).toLocaleString()
     : '—';
@@ -1679,18 +1697,20 @@ export function ProfileView({
                   No recent activity recorded yet. Solve or mark company problems to see your history here.
                 </div>
               ) : recentActivityItems.map((item, idx) => (
-                <div
+                <Link
                   key={item.id}
-                  onClick={() => navigate('/tracker')}
+                  to="/tracker"
+                  className="profile-nav-link"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '0.75rem',
-                    padding: '0.6rem 0',
+                    padding: '0.6rem 0.25rem',
                     borderBottom: idx < recentActivityItems.length - 1 ? '1px solid var(--border-color)' : 'none',
-                    cursor: 'pointer',
-                    fontSize: '0.8rem'
+                    textDecoration: 'none',
+                    fontSize: '0.8rem',
+                    borderRadius: '4px'
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
@@ -1724,7 +1744,7 @@ export function ProfileView({
                       {item.timeLabel}
                     </span>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -1762,7 +1782,7 @@ export function ProfileView({
                   }}
                 >
                   <option value="">Select company...</option>
-                  {companies.filter(c => !targetCompanyIds.includes(c.id)).slice(0, 60).map(c => (
+                  {companies.filter(c => !targetCompanyIds.includes(c.id)).map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
@@ -1799,6 +1819,7 @@ export function ProfileView({
                   tabIndex={0}
                   onClick={() => navigate(`/company/${company.id}`)}
                   onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
                       navigate(`/company/${company.id}`);
@@ -1855,6 +1876,7 @@ export function ProfileView({
                     <button
                       type="button"
                       onClick={(e) => handleRemoveTargetCompany(e, company.id)}
+                      onKeyDown={(e) => e.stopPropagation()}
                       title={`Remove ${company.name}`}
                       style={{
                         background: 'none',
@@ -1876,8 +1898,9 @@ export function ProfileView({
 
           {/* Actionable Next Problem Recommendation */}
           {firstRecommendedTarget && (
-            <div
-              onClick={() => navigate(`/company/${firstRecommendedTarget.company.id}`)}
+            <Link
+              to={`/company/${firstRecommendedTarget.company.id}`}
+              className="profile-nav-link"
               style={{
                 padding: '0.7rem 0.95rem',
                 borderRadius: 'var(--radius-sm)',
@@ -1887,7 +1910,7 @@ export function ProfileView({
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '0.5rem',
-                cursor: 'pointer',
+                textDecoration: 'none',
                 fontSize: '0.775rem'
               }}
             >
@@ -1896,7 +1919,7 @@ export function ProfileView({
                 <strong style={{ color: '#f97316' }}>{firstRecommendedTarget.nextUnsolvedProblem.title}</strong>
               </span>
               <ArrowUpRight size={14} color="#f97316" style={{ flexShrink: 0 }} />
-            </div>
+            </Link>
           )}
         </div>
       </section>

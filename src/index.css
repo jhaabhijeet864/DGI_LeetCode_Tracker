@@ -283,9 +283,15 @@ select option {
 .profile-identity-main {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 1.35rem;
   flex: 1;
-  min-width: 280px;
+  min-width: 0;
+}
+
+.profile-nav-link:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
 }
 
 .profile-identity-subrow {
@@ -388,6 +394,9 @@ select option {
 @media (max-width: 767px) {
   .profile-identity-header {
     padding: 1.1rem 1.2rem;
+  }
+  .profile-identity-main {
+    gap: 1rem;
   }
   .profile-activity-body {
     flex-direction: column;
