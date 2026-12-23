@@ -272,8 +272,9 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.35rem 1.75rem;
+  gap: 1.75rem;
+  padding: 2rem 2.25rem;
+  min-height: 152px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);

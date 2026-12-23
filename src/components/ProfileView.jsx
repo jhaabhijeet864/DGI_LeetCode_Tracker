@@ -1228,8 +1228,8 @@ export function ProfileView({
           {/* Avatar with Subtle Camera Upload Trigger */}
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <div style={{
-              width: '72px',
-              height: '72px',
+              width: '92px',
+              height: '92px',
               borderRadius: '50%',
               background: 'var(--bg-secondary)',
               border: '2px solid rgba(249, 115, 22, 0.45)',
@@ -1276,7 +1276,7 @@ export function ProfileView({
           {/* Identity Metadata */}
           <div style={{ flex: 1, minWidth: '240px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
                 {profileData.name || user?.name || 'Candidate Profile'}
               </h1>
 
