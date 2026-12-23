@@ -43,24 +43,25 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
       const fileMatch = line.match(/^\+\+\+\s+b\/(.*)$/);
       if (fileMatch) {
         currentFile = fileMatch[1].trim();
+
+        // Check for accidental committed active .env files before continuing (excluding .env.example / docs / .test)
+        if (
+          /(?:^|\/)\.env(?:\.local|\.production)?$/i.test(currentFile) &&
+          !/\.example|\.test/i.test(currentFile)
+        ) {
+          issues.push({
+            type: 'ENV_FILE_COMMITTED',
+            severity: 'CRITICAL',
+            file: currentFile,
+            message: 'Direct commit of active .env file detected.',
+            snippet: line.trim()
+          });
+        }
       }
       continue;
     }
 
-    // Skip tests, mocks, CI runner scripts, and docs from mock key / fake secret false positives
-    const isTestOrDocOrCi =
-      currentFile.includes('test') ||
-      currentFile.includes('spec') ||
-      currentFile.includes('mock') ||
-      currentFile.includes('ci/') ||
-      currentFile.includes('scripts/ci') ||
-      currentFile.endsWith('.md');
-
-    if (isTestOrDocOrCi) {
-      continue;
-    }
-
-    // Check for git merge conflict markers on added lines
+    // Check for git merge conflict markers on added lines across ALL files (never excluded)
     if (/^\+\s*(<{7}|={7}|>{7})(?:\s+HEAD|\s+[\w.-]+)?$/.test(line)) {
       issues.push({
         type: 'MERGE_CONFLICT',
@@ -69,6 +70,18 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
         message: 'Unresolved git merge conflict marker detected in diff.',
         snippet: line.trim()
       });
+      continue;
+    }
+
+    // Skip explicit test/mock directory boundaries, test suffixes, and documentation from mock key false positives
+    // (Prevents excluding production files such as StudentInspectorPageView.jsx)
+    const isTestOrDocOrMock =
+      /(?:^|\/)(?:tests?|__tests__|mocks?|__mocks__|ci)\/|\.(?:test|spec)\.[a-zA-Z0-9]+$|\.md$/i.test(currentFile) ||
+      currentFile.startsWith('scripts/ci/') ||
+      currentFile.startsWith('scripts/tests/');
+
+    if (isTestOrDocOrMock) {
+      continue;
     }
 
     // Check for accidental committed .env files (excluding .env.example / docs)
@@ -272,37 +285,72 @@ export async function executeGeminiReview({ apiKey, prTitle, testPassed, buildPa
  * Tier 4: Parser & Decision Engine
  */
 export function extractVerdictAndFindings(rawText) {
-  let verdict = 'COMMENT';
-  let riskLevel = 'LOW';
+  let verdict = null;
+  let riskLevel = null;
   let findings = [];
-  let cleanMarkdown = rawText;
+  let cleanMarkdown = rawText || '';
+  let parseError = null;
 
-  // Extract JSON block if present
+  if (!rawText || typeof rawText !== 'string') {
+    return {
+      verdict: 'COMMENT',
+      riskLevel: 'LOW',
+      findings: [],
+      cleanMarkdown: '',
+      parseError: 'Empty AI review output received.'
+    };
+  }
+
+  // Attempt to extract and validate JSON block if present
   const jsonMatch = rawText.match(/```json\s*([\s\S]*?)\s*```/i);
   if (jsonMatch) {
     try {
       const parsed = JSON.parse(jsonMatch[1]);
-      if (parsed.verdict) verdict = parsed.verdict.toUpperCase();
-      if (parsed.risk_level) riskLevel = parsed.risk_level.toUpperCase();
-      if (Array.isArray(parsed.findings)) findings = parsed.findings;
+      if (typeof parsed !== 'object' || parsed === null) {
+        throw new Error('Parsed verdict is not a JSON object');
+      }
 
-      // Strip JSON block from markdown view for cleaner reading
+      if (parsed.verdict && ['APPROVE', 'REQUEST_CHANGES', 'COMMENT'].includes(parsed.verdict.toUpperCase())) {
+        verdict = parsed.verdict.toUpperCase();
+      }
+      if (parsed.risk_level && ['CLEAN', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'].includes(parsed.risk_level.toUpperCase())) {
+        riskLevel = parsed.risk_level.toUpperCase();
+      }
+      if (Array.isArray(parsed.findings)) {
+        findings = parsed.findings;
+      }
+
+      if (!verdict) {
+        parseError = 'Structured verdict JSON missing valid "verdict" field.';
+      }
+
       cleanMarkdown = rawText.replace(/```json[\s\S]*?```/i, '').trim();
-    } catch {
-      // Fallback if model generated slightly malformed JSON
-    }
-  } else {
-    // Regex keyword heuristics fallback
-    if (/REQUEST_CHANGES/i.test(rawText) || /\bCRITICAL\b/i.test(rawText)) {
-      verdict = 'REQUEST_CHANGES';
-      riskLevel = 'HIGH';
-    } else if (/APPROVE/i.test(rawText)) {
-      verdict = 'APPROVE';
-      riskLevel = 'CLEAN';
+    } catch (err) {
+      parseError = `Malformed structured verdict JSON: ${err.message}`;
     }
   }
 
-  return { verdict, riskLevel, findings, cleanMarkdown };
+  // If no valid JSON verdict was parsed, look for a narrowly defined explicit verdict line
+  if (!verdict) {
+    const explicitVerdictMatch = rawText.match(/(?:(?:Review\s+)?Verdict|Decision)\s*:\s*(APPROVE|REQUEST_CHANGES|COMMENT)\b/i);
+    const explicitRiskMatch = rawText.match(/(?:Risk\s+Level|Severity)\s*:\s*(CLEAN|LOW|MEDIUM|HIGH|CRITICAL)\b/i);
+
+    if (explicitVerdictMatch) {
+      verdict = explicitVerdictMatch[1].toUpperCase();
+      riskLevel = explicitRiskMatch ? explicitRiskMatch[1].toUpperCase() : (verdict === 'APPROVE' ? 'CLEAN' : 'MEDIUM');
+      parseError = null;
+    } else if (!parseError) {
+      parseError = 'Could not parse explicit verdict or structured JSON block from AI review.';
+    }
+  }
+
+  // If still unparsed, do not retain default COMMENT/LOW silently; set fallback with explicit error
+  if (!verdict) {
+    verdict = 'COMMENT';
+    riskLevel = 'LOW';
+  }
+
+  return { verdict, riskLevel, findings, cleanMarkdown, parseError };
 }
 
 /**
@@ -313,6 +361,7 @@ export async function runPrReviewPipeline({
   baseRef,
   headSha,
   diffFilePath = 'pr_diff.patch',
+  fullDiffFilePath = 'pr_full_diff.patch',
   testLogPath = 'test_output.txt',
   buildLogPath = 'build_output.txt',
   testExitCode = '0',
@@ -325,12 +374,15 @@ export async function runPrReviewPipeline({
   const testPassed = testExitCode === '0';
   const buildPassed = buildExitCode === '0';
 
+  const fullDiffText = fs.existsSync(fullDiffFilePath)
+    ? fs.readFileSync(fullDiffFilePath, 'utf8')
+    : (fs.existsSync(diffFilePath) ? fs.readFileSync(diffFilePath, 'utf8') : '');
   const diffText = fs.existsSync(diffFilePath) ? fs.readFileSync(diffFilePath, 'utf8') : '';
   const testLog = fs.existsSync(testLogPath) ? fs.readFileSync(testLogPath, 'utf8') : '';
   const buildLog = fs.existsSync(buildLogPath) ? fs.readFileSync(buildLogPath, 'utf8') : '';
 
-  // Tier 1: Static Pre-AI Security Scan
-  const staticIssues = scanForLeakedSecretsAndConflicts(diffText);
+  // Tier 1: Static Pre-AI Security Scan across complete diff
+  const staticIssues = scanForLeakedSecretsAndConflicts(fullDiffText);
   const hasCriticalStaticIssue = staticIssues.some(i => i.severity === 'CRITICAL');
 
   // Tier 2: Dynamic Test Metrics
@@ -422,7 +474,7 @@ export async function runPrReviewPipeline({
     `| **Security & Secrets Gate** | ${hasCriticalStaticIssue ? '❌ **FAILED**' : '✅ **PASSED**'} | ${staticIssues.length > 0 ? `${staticIssues.length} issues flagged` : 'Zero leaked secrets or conflict markers'} |`,
     `| **Automated Test Suite** (\`npm test\`) | ${testPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | ${testCountLabel} |`,
     `| **Production Vite Build** (\`npm run build\`) | ${buildPassed ? '✅ **PASSED**' : '❌ **FAILED**'} | CSV-to-JSON Compilation & Code-Split Bundle Verification |`,
-    `| **Diff Footprint** | 📊 **${changedFiles} files** | \`+${additions}\` / \`-${deletions}\` lines |`,
+    `| **Diff Footprint** | 📊 **${changedFiles} files** | \`+${additions}\` / \`-${deletions}\` lines (AI input capped at 250KB) |`,
     staticAuditSection,
     aiSection,
     !testPassed && testLog ? `\n<details><summary>🔍 View Failing Test Output</summary>\n\n\`\`\`text\n${testLog.slice(-2000)}\n\`\`\`\n</details>` : '',

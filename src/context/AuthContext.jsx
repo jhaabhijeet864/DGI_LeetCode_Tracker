@@ -60,8 +60,8 @@ async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
         ? dbRole
         : (STAFF_ROLES.includes(appMetaRole) ? appMetaRole : (dbRole || 'student'));
 
-      // If server-only app_metadata grants staff role but academic_profiles still has 'student', synchronize academic_profiles
-      if (STAFF_ROLES.includes(appMetaRole) && dbRole !== appMetaRole) {
+      // If server-only app_metadata grants staff role but academic_profiles still has non-staff role ('student'), synchronize academic_profiles
+      if (STAFF_ROLES.includes(appMetaRole) && !STAFF_ROLES.includes(dbRole)) {
         try {
           await supabase
             .from('academic_profiles')

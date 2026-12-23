@@ -78,7 +78,15 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         setGithubHandle(student.github_username || '');
         setLinkedinHandle(student.linkedin_username || '');
         setHydratedStudentKey(studentIdentityKey);
+        if (
+        rollNumberInput.trim() === cleanRoll &&
+        batchInput === cleanBatch &&
+        leetcodeHandle.trim() === cleanLc &&
+        githubHandle.trim() === cleanGh &&
+        linkedinHandle.trim() === cleanLi
+      ) {
         setIsFormDirty(false);
+      }
       }
       setAssignments(academicDataService.getAssignments(student.batch_id));
     } else {
@@ -171,7 +179,15 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         });
       }
 
-      setIsFormDirty(false);
+      if (
+        rollNumberInput.trim() === cleanRoll &&
+        batchInput === cleanBatch &&
+        leetcodeHandle.trim() === cleanLc &&
+        githubHandle.trim() === cleanGh &&
+        linkedinHandle.trim() === cleanLi
+      ) {
+        setIsFormDirty(false);
+      }
       if (updated) {
         setStudent({ ...updated });
         setAssignments(academicDataService.getAssignments(updated.batch_id));
@@ -348,6 +364,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                     type="text"
                     placeholder="13-digit University Roll No."
                     value={rollNumberInput}
+                    disabled={isSyncing}
                     onChange={(e) => { setRollNumberInput(e.target.value); setIsFormDirty(true); }}
                     className="input-search"
                     style={{ paddingLeft: '2.5rem', fontFamily: 'monospace', fontWeight: 700 }}
@@ -361,9 +378,10 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                 </label>
                 <select
                   value={batchInput}
+                  disabled={isSyncing}
                   onChange={(e) => { setBatchInput(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
-                  style={{ paddingLeft: '0.75rem', cursor: 'pointer' }}
+                  style={{ paddingLeft: '0.75rem', cursor: isSyncing ? 'not-allowed' : 'pointer' }}
                 >
                   <option value="Batch 2027">Batch 2027</option>
                   <option value="Batch 2028">Batch 2028</option>
@@ -383,6 +401,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav_aiml"
                   value={leetcodeHandle}
+                  disabled={isSyncing}
                   onChange={(e) => { setLeetcodeHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
@@ -400,6 +419,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aaravsharma-ai"
                   value={githubHandle}
+                  disabled={isSyncing}
                   onChange={(e) => { setGithubHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
@@ -417,6 +437,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav-sharma-aiml"
                   value={linkedinHandle}
+                  disabled={isSyncing}
                   onChange={(e) => { setLinkedinHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}

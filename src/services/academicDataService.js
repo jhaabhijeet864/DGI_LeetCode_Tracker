@@ -255,9 +255,14 @@ class AcademicDataService {
       });
 
       const m = student.metrics || {};
+      const lcSolvedArr = Array.isArray(m.lc_solved_problems)
+        ? m.lc_solved_problems
+        : (Array.isArray(m.solved_problems) && (student.leetcode_username || m.lc_synced)
+          ? m.solved_problems
+          : []);
       await supabase.from('synced_coding_metrics').upsert({
         user_id: userId,
-        total_solved: m.total_solved || 0,
+        total_solved: m.lc_total_solved !== undefined ? m.lc_total_solved : (m.total_solved || 0),
         easy_solved: m.easy_solved || 0,
         medium_solved: m.medium_solved || 0,
         hard_solved: m.hard_solved || 0,
@@ -269,7 +274,7 @@ class AcademicDataService {
         github_commits_year: m.github_commits_year || 0,
         top_languages: m.top_languages || ['Python', 'C++'],
         recent_repositories: m.recent_repositories || [],
-        solved_problems: Array.isArray(m.solved_problems) ? m.solved_problems : [],
+        solved_problems: lcSolvedArr,
         last_synced_at: new Date().toISOString()
       });
     } catch (e) {
@@ -331,6 +336,10 @@ class AcademicDataService {
               mentor_notes: profile.mentor_notes || ''
             },
             {
+              lc_synced: Boolean(profile.leetcode_username || mRow.total_solved),
+              lc_total_solved: mRow.total_solved !== undefined ? mRow.total_solved : metricsSolved.length,
+              lc_solved_problems: metricsSolved,
+              manual_solved_problems: progressSolved,
               total_solved: totalSolved,
               easy_solved: mRow.easy_solved || 0,
               medium_solved: mRow.medium_solved || 0,
@@ -512,6 +521,9 @@ class AcademicDataService {
     }
 
     const email = (user.email || `${user.username || 'student'}@dgi.edu.in`).trim();
+    const hasLcInput = ('leetcode_username' in user) || ('leetcodeHandle' in user);
+    const hasGhInput = ('github_username' in user) || ('githubHandle' in user);
+
     let avatarPic = user.avatar || '';
     let lcHandle = user.leetcode_username || user.leetcodeHandle || '';
     let ghHandle = user.github_username || user.githubHandle || '';
@@ -522,10 +534,10 @@ class AcademicDataService {
       if (storedProfileStr) {
         const storedProfile = JSON.parse(storedProfileStr);
         if (storedProfile?.avatar) avatarPic = storedProfile.avatar;
-        if (!lcHandle && (storedProfile?.leetcodeHandle || storedProfile?.leetcode)) {
+        if (!hasLcInput && (storedProfile?.leetcodeHandle || storedProfile?.leetcode)) {
           lcHandle = storedProfile.leetcodeHandle || storedProfile.leetcode;
         }
-        if (!ghHandle && (storedProfile?.githubHandle || storedProfile?.github)) {
+        if (!hasGhInput && (storedProfile?.githubHandle || storedProfile?.github)) {
           ghHandle = storedProfile.githubHandle || storedProfile.github;
         }
       }
@@ -565,11 +577,17 @@ class AcademicDataService {
       }
       if (user.department) existing.department = user.department;
       existing.avatar = avatarPic || existing.avatar || '';
-      if (lcHandle) {
+      if (hasLcInput) {
+        existing.leetcode_username = lcHandle;
+        existing.leetcode_verified = Boolean(lcHandle);
+      } else if (lcHandle) {
         existing.leetcode_username = lcHandle;
         existing.leetcode_verified = true;
       }
-      if (ghHandle) {
+      if (hasGhInput) {
+        existing.github_username = ghHandle;
+        existing.github_verified = Boolean(ghHandle);
+      } else if (ghHandle) {
         existing.github_username = ghHandle;
         existing.github_verified = true;
       }
@@ -583,31 +601,37 @@ class AcademicDataService {
       // Separate synced LeetCode slugs from manual tracker slugs so unchecking a manual problem removes it while preserving synced LeetCode slugs
       const prevLcSlugs = Array.isArray(prevMetrics.lc_solved_problems)
         ? prevMetrics.lc_solved_problems
-        : ((existing.leetcode_username || prevMetrics.lc_synced) && !Array.isArray(prevMetrics.manual_solved_problems)
-          ? (prevMetrics.solved_problems || [])
-          : []);
+        : (Array.isArray(prevMetrics.manual_solved_problems)
+          ? (prevMetrics.solved_problems || []).filter(s => !prevMetrics.manual_solved_problems.includes(s))
+          : (prevMetrics.lc_synced ? (prevMetrics.solved_problems || []) : []));
+
       const nextLcSlugs = isTrackerUpdate
         ? prevLcSlugs
         : (Array.isArray(metrics.lc_solved_problems)
           ? metrics.lc_solved_problems
-          : ((existing.leetcode_username || metrics.lc_synced) ? (metrics.solved_problems || prevLcSlugs) : prevLcSlugs));
+          : (metrics.lc_synced ? (metrics.solved_problems || prevLcSlugs) : prevLcSlugs));
+
       const nextManualSlugs = isTrackerUpdate
         ? (Array.isArray(metrics.solved_problems) ? metrics.solved_problems : [])
-        : (Array.isArray(prevMetrics.manual_solved_problems) ? prevMetrics.manual_solved_problems : []);
+        : (Array.isArray(metrics.manual_solved_problems)
+          ? metrics.manual_solved_problems
+          : (Array.isArray(prevMetrics.manual_solved_problems) ? prevMetrics.manual_solved_problems : []));
 
       const mergedSolvedProblems = isTrackerUpdate
         ? Array.from(new Set([...nextLcSlugs, ...nextManualSlugs]))
-        : (metrics.solved_problems !== undefined ? metrics.solved_problems : (prevMetrics.solved_problems || []));
+        : (metrics.solved_problems !== undefined
+          ? metrics.solved_problems
+          : Array.from(new Set([...nextLcSlugs, ...nextManualSlugs])));
 
       const lcTotalBaseline = isTrackerUpdate
-        ? (prevMetrics.lc_total_solved ?? ((existing.leetcode_username || prevMetrics.lc_synced) ? (prevMetrics.total_solved || 0) : 0))
-        : ((existing.leetcode_username || metrics.lc_synced) ? (metrics.lc_total_solved ?? metrics.total_solved ?? prevMetrics.lc_total_solved ?? 0) : (prevMetrics.lc_total_solved || 0));
+        ? (prevMetrics.lc_total_solved ?? (prevMetrics.lc_synced ? (prevMetrics.total_solved || 0) : prevLcSlugs.length))
+        : (metrics.lc_total_solved ?? (metrics.lc_synced ? (metrics.total_solved ?? nextLcSlugs.length) : (prevMetrics.lc_total_solved ?? 0)));
 
       // Protect synced LeetCode profile counts from being overwritten by a lower manual checkbox count in useUserTracker
       const preserveSyncedCounts = isTrackerUpdate && (
-        Boolean(existing.leetcode_username) ||
         Boolean(prevMetrics.lc_synced) ||
-        lcTotalBaseline > 0
+        Boolean(prevMetrics.lc_total_solved && prevMetrics.lc_total_solved > 0) ||
+        nextLcSlugs.length > 0
       );
 
       const nextTotalSolved = preserveSyncedCounts

@@ -35,6 +35,7 @@ if (!global.CustomEvent) {
 
 import { expandCompactProblems } from '../../src/services/problemsLoaderService.js';
 import { academicDataService, sanitizeCsvCell } from '../../src/services/academicDataService.js';
+import { supabase } from '../../src/lib/supabaseClient.js';
 import leetcodeHandler, { isValidLeetCodeUsername } from '../../api/leetcode.js';
 import githubHandler, { isValidGitHubUsername } from '../../api/github.js';
 
@@ -429,29 +430,45 @@ test('Tree Audit BUG-02, BUG-03, BUG-06, BUG-07, BUG-08, BUG-10: Portal, RLS, mu
   const studentPortalSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/portal/StudentPortalView.jsx'), 'utf-8');
   assert.ok(!studentPortalSrc.includes('getStudents()[0]'), 'StudentPortalView must never fall back to Rank #1 student');
 
-  // Verify BUG-08: Multi-batch assignment creation & deletion
-  const created2027 = await academicDataService.createAssignment({
-    batch_id: 'batch_aiml_2027',
-    title: 'Batch 2027 Capstone System Design DSA',
-    description: 'High-frequency concurrency and design problems.',
-    problem_titles: ['LRU Cache', 'LFU Cache'],
-    created_by_name: 'Prof. Mukesh Bhardwaj'
-  });
-  assert.equal(created2027.batch_id, 'batch_aiml_2027');
-  const batch2027Asgs = academicDataService.getAssignments('batch_aiml_2027');
-  assert.ok(batch2027Asgs.some(a => a.id === created2027.id), 'Batch 2027 assignment must be returned for batch_aiml_2027');
+  // Mock Supabase cloud transport so assignment network requests are isolated
+  const origFrom = supabase?.from;
+  if (supabase) {
+    supabase.from = () => ({
+      insert: () => Promise.resolve({ data: [{ id: 'mock_cloud_asg' }], error: null }),
+      delete: () => ({ eq: () => Promise.resolve({ error: null }) }),
+      select: () => ({ eq: () => Promise.resolve({ data: [], error: null }), order: () => Promise.resolve({ data: [], error: null }) })
+    });
+  }
 
-  // Verify BUG-10: Direct assignment problem toggle on and off for student
-  await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
-  let updatedStudent = academicDataService.getStudentByRoll('2305101010012');
-  assert.ok(updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem must add slug to student solved_problems');
-  assert.equal(updatedStudent.metrics.total_solved, 1);
+  try {
+    // Verify BUG-08: Multi-batch assignment creation & deletion
+    const created2027 = await academicDataService.createAssignment({
+      batch_id: 'batch_aiml_2027',
+      title: 'Batch 2027 Capstone System Design DSA',
+      description: 'High-frequency concurrency and design problems.',
+      problem_titles: ['LRU Cache', 'LFU Cache'],
+      created_by_name: 'Prof. Mukesh Bhardwaj'
+    });
+    assert.equal(created2027.batch_id, 'batch_aiml_2027');
+    const batch2027Asgs = academicDataService.getAssignments('batch_aiml_2027');
+    assert.ok(batch2027Asgs.some(a => a.id === created2027.id), 'Batch 2027 assignment must be returned for batch_aiml_2027');
 
-  await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
-  updatedStudent = academicDataService.getStudentByRoll('2305101010012');
-  assert.ok(!updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem off must remove slug');
-  assert.equal(updatedStudent.metrics.total_solved, 0, 'Removing last manual solve without LeetCode baseline must reduce total_solved to 0');
+    // Verify BUG-10: Direct assignment problem toggle on and off for student
+    await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
+    let updatedStudent = academicDataService.getStudentByRoll('2305101010012');
+    assert.ok(updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem must add slug to student solved_problems');
+    assert.equal(updatedStudent.metrics.total_solved, 1);
 
-  await academicDataService.deleteAssignment(created2027.id);
-  assert.ok(!academicDataService.getAssignments('batch_aiml_2027').some(a => a.id === created2027.id), 'Deleted assignment must be removed');
+    await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
+    updatedStudent = academicDataService.getStudentByRoll('2305101010012');
+    assert.ok(!updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem off must remove slug');
+    assert.equal(updatedStudent.metrics.total_solved, 0, 'Removing last manual solve without LeetCode baseline must reduce total_solved to 0');
+
+    await academicDataService.deleteAssignment(created2027.id);
+    assert.ok(!academicDataService.getAssignments('batch_aiml_2027').some(a => a.id === created2027.id), 'Deleted assignment must be removed');
+  } finally {
+    if (supabase && origFrom) {
+      supabase.from = origFrom;
+    }
+  }
 });

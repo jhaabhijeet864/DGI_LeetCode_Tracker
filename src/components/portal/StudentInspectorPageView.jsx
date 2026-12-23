@@ -71,9 +71,19 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
 
   useEffect(() => {
     if (student && (student.leetcode_username || student.github_username)) {
-      const lastSyncedStr = student.metrics?.last_synced_at;
-      const isRecentlySynced = Boolean(lastSyncedStr && (Date.now() - Date.parse(lastSyncedStr)) < 15 * 60 * 1000);
-      if (!isRecentlySynced) {
+      const lcHandle = (student.leetcode_username || '').trim().toLowerCase();
+      const ghHandle = (student.github_username || '').trim().toLowerCase();
+
+      const lastLcSynced = student.metrics?.last_synced_at;
+      const lastGhSynced = student.github_metrics?.last_synced_at || student.metrics?.last_synced_at;
+
+      const lcSyncedHandle = (student.metrics?.synced_leetcode_handle || (student.metrics?.total_solved !== undefined ? lcHandle : '')).trim().toLowerCase();
+      const ghSyncedHandle = (student.github_metrics?.username || student.metrics?.synced_github_handle || '').trim().toLowerCase();
+
+      const isLcFresh = !lcHandle || (lcHandle === lcSyncedHandle && Boolean(lastLcSynced && (Date.now() - Date.parse(lastLcSynced)) < 15 * 60 * 1000));
+      const isGhFresh = !ghHandle || (ghHandle === ghSyncedHandle && Boolean(lastGhSynced && (Date.now() - Date.parse(lastGhSynced)) < 15 * 60 * 1000));
+
+      if (!isLcFresh || !isGhFresh) {
         handleSyncLiveData({ forceRefresh: false });
       }
     }

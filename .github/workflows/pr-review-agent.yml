@@ -50,7 +50,7 @@ jobs:
             echo "exit_code=1" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Extract PR Diff for AI Analysis
+      - name: Extract PR Diff for AI Analysis & Static Scan
         id: diff
         run: |
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
@@ -60,8 +60,8 @@ jobs:
             ':!public/data/problems-compact.json' \
             ':!src/data/problems.json' \
             ':!src/data/companies.json' \
-            ':!package-lock.json' \
-            | head -c 250000 > pr_diff.patch
+            ':!package-lock.json' > pr_full_diff.patch
+          head -c 250000 pr_full_diff.patch > pr_diff.patch
 
       - name: Run DGI Multi-Tier PR Review & Security Analysis
         id: review_runner
