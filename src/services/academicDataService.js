@@ -350,7 +350,7 @@ class AcademicDataService {
         });
       }
 
-      if (assignmentsRes.status === 'fulfilled' && Array.isArray(assignmentsRes.value?.data) && assignmentsRes.value.data.length > 0) {
+      if (assignmentsRes.status === 'fulfilled' && Array.isArray(assignmentsRes.value?.data)) {
         const cloudAssignments = assignmentsRes.value.data.map(a => {
           let rawDesc = a.description || '';
           let parsedBatchId = a.batch_key || a.batch_id || 'batch_aiml_2028';
@@ -374,11 +374,16 @@ class AcademicDataService {
             created_at: a.created_at
           };
         });
-        const existingById = new Map(this.assignments.map(x => [x.id, x]));
-        cloudAssignments.forEach(ca => {
-          existingById.set(ca.id, ca);
+        // Retain only non-UUID (local-only) assignments and replace UUID-backed rows with authoritative cloud list
+        const localOnlyAssignments = this.assignments.filter(x => !UUID_REGEX.test(String(x.id || '')));
+        const reconciledById = new Map();
+        cloudAssignments.forEach(ca => reconciledById.set(ca.id, ca));
+        localOnlyAssignments.forEach(la => {
+          if (!reconciledById.has(la.id)) {
+            reconciledById.set(la.id, la);
+          }
         });
-        this.assignments = Array.from(existingById.values());
+        this.assignments = Array.from(reconciledById.values());
         this._saveAssignments();
       }
 
@@ -574,19 +579,39 @@ class AcademicDataService {
 
       const isTrackerUpdate = options.source === 'tracker';
       const prevMetrics = existing.metrics || {};
+
+      // Separate synced LeetCode slugs from manual tracker slugs so unchecking a manual problem removes it while preserving synced LeetCode slugs
+      const prevLcSlugs = Array.isArray(prevMetrics.lc_solved_problems)
+        ? prevMetrics.lc_solved_problems
+        : ((existing.leetcode_username || prevMetrics.lc_synced) && !Array.isArray(prevMetrics.manual_solved_problems)
+          ? (prevMetrics.solved_problems || [])
+          : []);
+      const nextLcSlugs = isTrackerUpdate
+        ? prevLcSlugs
+        : (Array.isArray(metrics.lc_solved_problems)
+          ? metrics.lc_solved_problems
+          : ((existing.leetcode_username || metrics.lc_synced) ? (metrics.solved_problems || prevLcSlugs) : prevLcSlugs));
+      const nextManualSlugs = isTrackerUpdate
+        ? (Array.isArray(metrics.solved_problems) ? metrics.solved_problems : [])
+        : (Array.isArray(prevMetrics.manual_solved_problems) ? prevMetrics.manual_solved_problems : []);
+
       const mergedSolvedProblems = isTrackerUpdate
-        ? Array.from(new Set([...(prevMetrics.solved_problems || []), ...(metrics.solved_problems || [])]))
+        ? Array.from(new Set([...nextLcSlugs, ...nextManualSlugs]))
         : (metrics.solved_problems !== undefined ? metrics.solved_problems : (prevMetrics.solved_problems || []));
+
+      const lcTotalBaseline = isTrackerUpdate
+        ? (prevMetrics.lc_total_solved ?? ((existing.leetcode_username || prevMetrics.lc_synced) ? (prevMetrics.total_solved || 0) : 0))
+        : ((existing.leetcode_username || metrics.lc_synced) ? (metrics.lc_total_solved ?? metrics.total_solved ?? prevMetrics.lc_total_solved ?? 0) : (prevMetrics.lc_total_solved || 0));
 
       // Protect synced LeetCode profile counts from being overwritten by a lower manual checkbox count in useUserTracker
       const preserveSyncedCounts = isTrackerUpdate && (
         Boolean(existing.leetcode_username) ||
         Boolean(prevMetrics.lc_synced) ||
-        ((prevMetrics.total_solved || 0) > (metrics.total_solved || 0) && (metrics.total_solved || 0) === 0)
+        lcTotalBaseline > 0
       );
 
       const nextTotalSolved = preserveSyncedCounts
-        ? Math.max(prevMetrics.total_solved || 0, metrics.total_solved || 0, mergedSolvedProblems.length)
+        ? Math.max(lcTotalBaseline, metrics.total_solved || 0, mergedSolvedProblems.length)
         : (metrics.total_solved !== undefined ? metrics.total_solved : (prevMetrics.total_solved || 0));
 
       const nextEasySolved = preserveSyncedCounts
@@ -604,6 +629,9 @@ class AcademicDataService {
       existing.metrics = {
         ...prevMetrics,
         ...metrics,
+        lc_total_solved: lcTotalBaseline,
+        lc_solved_problems: nextLcSlugs,
+        manual_solved_problems: nextManualSlugs,
         total_solved: nextTotalSolved,
         easy_solved: nextEasySolved,
         medium_solved: nextMediumSolved,
@@ -651,6 +679,10 @@ class AcademicDataService {
         status_tag: user.status_tag || 'Active',
         mentor_notes: user.mentor_notes || 'Enrolled in AI & ML Department Cohort.',
         metrics: {
+          lc_synced: Boolean(metrics.lc_synced),
+          lc_total_solved: (lcHandle || metrics.lc_synced) ? totalSolved : 0,
+          lc_solved_problems: (lcHandle || metrics.lc_synced) ? (metrics.solved_problems || []) : [],
+          manual_solved_problems: (!lcHandle && !metrics.lc_synced) ? (metrics.solved_problems || []) : [],
           total_solved: totalSolved,
           easy_solved: metrics.easy_solved !== undefined ? metrics.easy_solved : Math.round(totalSolved * 0.4),
           medium_solved: metrics.medium_solved !== undefined ? metrics.medium_solved : Math.round(totalSolved * 0.5),
@@ -683,9 +715,16 @@ class AcademicDataService {
       (email && s.email?.toLowerCase() === email?.toLowerCase())
     );
     if (idx !== -1) {
+      const nextRoll = (new_roll_number && new_roll_number.trim()) ? new_roll_number.trim().toUpperCase() : this.students[idx].roll_number;
+      const conflictingStudent = this.students.find((s, i) =>
+        i !== idx && nextRoll && s.roll_number?.toLowerCase() === nextRoll.toLowerCase()
+      );
+      if (conflictingStudent) {
+        return { error: `Roll number ${nextRoll} is already assigned to another student.` };
+      }
+
       const nextLc = leetcode_username !== undefined ? leetcode_username : this.students[idx].leetcode_username;
       const nextGh = github_username !== undefined ? github_username : this.students[idx].github_username;
-      const nextRoll = (new_roll_number && new_roll_number.trim()) ? new_roll_number.trim().toUpperCase() : this.students[idx].roll_number;
       const nextBatch = batch || this.students[idx].batch || 'Batch 2028';
       const nextBatchId = nextBatch.includes('2027')
         ? 'batch_aiml_2027'
@@ -753,7 +792,8 @@ class AcademicDataService {
 
     const student = this.students[idx];
     const slug = slugifyProblemTitle(problemTitle);
-    const currentSolved = new Set(student.metrics?.solved_problems || []);
+    const prevMetrics = student.metrics || {};
+    const currentSolved = new Set(prevMetrics.solved_problems || []);
     const wasSolved = currentSolved.has(slug) || currentSolved.has(problemTitle);
 
     if (wasSolved) {
@@ -764,10 +804,13 @@ class AcademicDataService {
     }
 
     const updatedSolvedArr = Array.from(currentSolved);
+    const hasSyncedLeetCodeBaseline = Boolean(prevMetrics.lc_synced || student.leetcode_username) && (prevMetrics.lc_total_solved || 0) > 0;
+    const lcBaseline = hasSyncedLeetCodeBaseline ? (prevMetrics.lc_total_solved || 0) : 0;
+
     student.metrics = {
-      ...student.metrics,
+      ...prevMetrics,
       solved_problems: updatedSolvedArr,
-      total_solved: Math.max(student.metrics?.total_solved || 0, updatedSolvedArr.length)
+      total_solved: Math.max(lcBaseline, updatedSolvedArr.length)
     };
 
     this._saveStudents();
@@ -777,7 +820,13 @@ class AcademicDataService {
   }
 
   async syncLiveStudentProfile(rollNumber, handles = {}, options = {}) {
-    const idx = this.students.findIndex(s => s.roll_number?.toLowerCase() === rollNumber?.toLowerCase());
+    const lookupUserId = options.user_id || handles.user_id;
+    const lookupEmail = options.email || handles.email;
+    const idx = this.students.findIndex(s =>
+      (lookupUserId && (s.user_id === lookupUserId || s.id === lookupUserId)) ||
+      (lookupEmail && s.email?.toLowerCase() === lookupEmail.toLowerCase()) ||
+      (rollNumber && s.roll_number?.toLowerCase() === rollNumber?.toLowerCase())
+    );
     if (idx === -1) return null;
 
     const student = this.students[idx];
@@ -795,16 +844,23 @@ class AcademicDataService {
       const syncResult = await profileSyncService.fetchCompleteStudentProfile(lcHandle, ghHandle, options);
       const lcData = syncResult.leetcode;
       const ghData = syncResult.github;
+      const nowIso = new Date().toISOString();
 
       if (lcData) {
+        const nextLcSlugs = Array.from(new Set([
+          ...(student.metrics?.lc_solved_problems || []),
+          ...(lcData.recentAcSlugs || [])
+        ]));
         const mergedSolvedSlugs = new Set([
           ...(student.metrics?.solved_problems || []),
-          ...(lcData.recentAcSlugs || [])
+          ...nextLcSlugs
         ]);
         student.metrics = {
           ...student.metrics,
           lc_synced: true,
-          last_synced_at: new Date().toISOString(),
+          lc_total_solved: lcData.totalSolved || 0,
+          lc_solved_problems: nextLcSlugs,
+          last_synced_at: nowIso,
           total_solved: Math.max(lcData.totalSolved || 0, mergedSolvedSlugs.size),
           easy_solved: lcData.easySolved || 0,
           medium_solved: lcData.mediumSolved || 0,
@@ -821,6 +877,7 @@ class AcademicDataService {
       if (ghData) {
         student.metrics = {
           ...student.metrics,
+          last_synced_at: nowIso,
           github_calendar: ghData.githubCalendar && Object.keys(ghData.githubCalendar).length > 0
             ? ghData.githubCalendar
             : (student.metrics?.github_calendar || {}),

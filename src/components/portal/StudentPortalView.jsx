@@ -41,6 +41,8 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
   const [leetcodeHandle, setLeetcodeHandle] = useState('');
   const [githubHandle, setGithubHandle] = useState('');
   const [linkedinHandle, setLinkedinHandle] = useState('');
+  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [hydratedStudentKey, setHydratedStudentKey] = useState(null);
   const [verificationSuccess, setVerificationSuccess] = useState('');
   const [syncError, setSyncError] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
@@ -68,16 +70,21 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
 
   useEffect(() => {
     if (student) {
-      setRollNumberInput(student.roll_number || '');
-      setBatchInput(student.batch ? student.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028');
-      setLeetcodeHandle(student.leetcode_username || '');
-      setGithubHandle(student.github_username || '');
-      setLinkedinHandle(student.linkedin_username || '');
+      const studentIdentityKey = student.user_id || student.id || student.email || student.roll_number;
+      if (!isFormDirty || studentIdentityKey !== hydratedStudentKey) {
+        setRollNumberInput(student.roll_number || '');
+        setBatchInput(student.batch ? student.batch.replace(/\s*\([^)]*\)/g, '').trim() : 'Batch 2028');
+        setLeetcodeHandle(student.leetcode_username || '');
+        setGithubHandle(student.github_username || '');
+        setLinkedinHandle(student.linkedin_username || '');
+        setHydratedStudentKey(studentIdentityKey);
+        setIsFormDirty(false);
+      }
       setAssignments(academicDataService.getAssignments(student.batch_id));
     } else {
       setAssignments(academicDataService.getAssignments('batch_aiml_2028'));
     }
-  }, [student]);
+  }, [student, isFormDirty, hydratedStudentKey]);
 
   if (!student) {
     return (
@@ -108,8 +115,8 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
     const cleanGh = githubHandle.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/$/, '');
     const cleanLi = linkedinHandle.trim();
 
-    if (!cleanRoll) {
-      setSyncError('Please enter your University Roll Number.');
+    if (!cleanRoll || !/^\d{10,15}$/.test(cleanRoll)) {
+      setSyncError('Please enter a valid 10 to 15-digit numeric University Roll Number.');
       return;
     }
 
@@ -121,7 +128,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
     setIsSyncing(true);
 
     try {
-      academicDataService.updateStudentHandles(student.roll_number, {
+      const handleUpdateRes = academicDataService.updateStudentHandles(student.roll_number, {
         user_id: user?.id || student.user_id,
         email: user?.email || student.email,
         new_roll_number: cleanRoll,
@@ -131,14 +138,26 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         linkedin_username: cleanLi
       });
 
+      if (handleUpdateRes?.error) {
+        setSyncError(handleUpdateRes.error);
+        setIsSyncing(false);
+        return;
+      }
+
       const updated = await academicDataService.syncLiveStudentProfile(
         cleanRoll,
         {
+          user_id: user?.id || student.user_id,
+          email: user?.email || student.email,
           leetcode_username: cleanLc,
           github_username: cleanGh,
           linkedin_username: cleanLi
         },
-        { forceRefresh: true }
+        {
+          forceRefresh: true,
+          user_id: user?.id || student.user_id,
+          email: user?.email || student.email
+        }
       );
 
       if (updateUserProfile && user && user.role === 'student') {
@@ -152,6 +171,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         });
       }
 
+      setIsFormDirty(false);
       if (updated) {
         setStudent({ ...updated });
         setAssignments(academicDataService.getAssignments(updated.batch_id));
@@ -328,7 +348,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                     type="text"
                     placeholder="13-digit University Roll No."
                     value={rollNumberInput}
-                    onChange={(e) => setRollNumberInput(e.target.value)}
+                    onChange={(e) => { setRollNumberInput(e.target.value); setIsFormDirty(true); }}
                     className="input-search"
                     style={{ paddingLeft: '2.5rem', fontFamily: 'monospace', fontWeight: 700 }}
                   />
@@ -341,7 +361,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                 </label>
                 <select
                   value={batchInput}
-                  onChange={(e) => setBatchInput(e.target.value)}
+                  onChange={(e) => { setBatchInput(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '0.75rem', cursor: 'pointer' }}
                 >
@@ -363,7 +383,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav_aiml"
                   value={leetcodeHandle}
-                  onChange={(e) => setLeetcodeHandle(e.target.value)}
+                  onChange={(e) => { setLeetcodeHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -380,7 +400,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aaravsharma-ai"
                   value={githubHandle}
-                  onChange={(e) => setGithubHandle(e.target.value)}
+                  onChange={(e) => { setGithubHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />
@@ -397,7 +417,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
                   type="text"
                   placeholder="e.g. aarav-sharma-aiml"
                   value={linkedinHandle}
-                  onChange={(e) => setLinkedinHandle(e.target.value)}
+                  onChange={(e) => { setLinkedinHandle(e.target.value); setIsFormDirty(true); }}
                   className="input-search"
                   style={{ paddingLeft: '2.5rem' }}
                 />

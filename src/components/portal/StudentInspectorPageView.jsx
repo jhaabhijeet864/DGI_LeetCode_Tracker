@@ -72,15 +72,14 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
   useEffect(() => {
     if (student && (student.leetcode_username || student.github_username)) {
       const lastSyncedStr = student.metrics?.last_synced_at;
-      const isRecentlySynced = lastSyncedStr && (Date.now() - Date.parse(lastSyncedStr)) < 15 * 60 * 1000;
-      const hasData = (student.metrics?.total_solved || 0) > 0 || Object.keys(student.metrics?.submission_calendar || {}).length > 0;
-      if (!isRecentlySynced && !hasData) {
-        handleSyncLiveData();
+      const isRecentlySynced = Boolean(lastSyncedStr && (Date.now() - Date.parse(lastSyncedStr)) < 15 * 60 * 1000);
+      if (!isRecentlySynced) {
+        handleSyncLiveData({ forceRefresh: false });
       }
     }
   }, [student?.roll_number, student?.leetcode_username, student?.github_username]);
 
-  const handleSyncLiveData = async () => {
+  const handleSyncLiveData = async (syncOpts = { forceRefresh: false }) => {
     if (!student) return;
     setIsSyncingLive(true);
     setSyncFeedback('Fetching live LeetCode & GitHub profile events...');
@@ -88,11 +87,17 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
       await academicDataService.syncLiveStudentProfile(
         student.roll_number,
         {
+          user_id: student.user_id || student.id,
+          email: student.email,
           leetcode_username: student.leetcode_username,
           github_username: student.github_username,
           linkedin_username: student.linkedin_username
         },
-        { forceRefresh: true }
+        {
+          forceRefresh: Boolean(syncOpts?.forceRefresh),
+          user_id: student.user_id || student.id,
+          email: student.email
+        }
       );
       onDataTick?.();
       setSyncFeedback('100% Live metrics & heatmaps fetched!');

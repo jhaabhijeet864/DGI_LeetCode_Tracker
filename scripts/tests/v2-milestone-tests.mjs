@@ -304,9 +304,73 @@ test('Tree Audit BUG-01: Manual tracker sync never wipes out a student synced 20
   assert.equal(afterTrackerMount.metrics.hard_solved, 30, 'Synced LeetCode hard_solved (30) must not be wiped to 0');
   assert.ok(afterTrackerMount.metrics.solved_problems.includes('two-sum'), 'Previous solved slugs must be preserved');
   assert.ok(afterTrackerMount.metrics.solved_problems.includes('lru-cache'), 'New manual tracker slug must be unioned');
+
+  // 3. Unchecking the manual tracker problem ('lru-cache') removes it while keeping synced LeetCode slugs and totals
+  const afterTrackerUncheck = academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_bug01',
+      name: 'Aarav Sharma',
+      email: 'aarav@dronacharya.info',
+      roll_number: '2305101010012',
+      batch: 'Batch 2028',
+      leetcode_username: 'aarav_lc'
+    },
+    {
+      total_solved: 0,
+      easy_solved: 0,
+      medium_solved: 0,
+      hard_solved: 0,
+      solved_problems: []
+    },
+    { source: 'tracker', skipCloudPersist: true }
+  );
+  assert.equal(afterTrackerUncheck.metrics.total_solved, 240, 'Synced LeetCode total_solved (240) must remain intact after manual uncheck');
+  assert.ok(!afterTrackerUncheck.metrics.solved_problems.includes('lru-cache'), 'Unchecked manual slug must be removed');
+  assert.ok(afterTrackerUncheck.metrics.solved_problems.includes('two-sum'), 'Synced LeetCode slug must remain');
 });
 
 test('Tree Audit BUG-02, BUG-03, BUG-06, BUG-07, BUG-08, BUG-10: Portal, RLS, multi-batch assignments & assignment toggle', async () => {
+  localStorage.clear();
+  academicDataService.students = [];
+
+  // Register test student explicitly so this test is 100% independent of execution order
+  academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_bug02_self_contained',
+      name: 'Aarav Sharma',
+      email: 'aarav@dronacharya.info',
+      roll_number: '2305101010012',
+      batch: 'Batch 2028'
+    },
+    {
+      total_solved: 0,
+      solved_problems: []
+    },
+    { skipCloudPersist: true }
+  );
+
+  academicDataService.registerOrSyncStudent(
+    {
+      id: 'stu_bug02_second',
+      name: 'Priya Singh',
+      email: 'priya@dronacharya.info',
+      roll_number: '2305101010099',
+      batch: 'Batch 2028'
+    },
+    {
+      total_solved: 0,
+      solved_problems: []
+    },
+    { skipCloudPersist: true }
+  );
+
+  // Verify roll collision guard in updateStudentHandles
+  const collisionRes = academicDataService.updateStudentHandles('2305101010012', {
+    user_id: 'stu_bug02_self_contained',
+    new_roll_number: '2305101010099'
+  });
+  assert.ok(collisionRes?.error, 'Attempting to change roll number to another student roll must return an error');
+
   // Verify BUG-02 & BUG-07 in FacultyCohortView.jsx
   const facultyViewSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/portal/FacultyCohortView.jsx'), 'utf-8');
   assert.match(facultyViewSrc, /const\s*\{\s*user,\s*showToast\s*\}\s*=\s*useAuth\(\)/, 'FacultyCohortView must destructure user from useAuth()');
@@ -332,10 +396,16 @@ test('Tree Audit BUG-02, BUG-03, BUG-06, BUG-07, BUG-08, BUG-10: Portal, RLS, mu
   const batch2027Asgs = academicDataService.getAssignments('batch_aiml_2027');
   assert.ok(batch2027Asgs.some(a => a.id === created2027.id), 'Batch 2027 assignment must be returned for batch_aiml_2027');
 
-  // Verify BUG-10: Direct assignment problem toggle for student
+  // Verify BUG-10: Direct assignment problem toggle on and off for student
   await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
-  const updatedStudent = academicDataService.getStudentByRoll('2305101010012');
+  let updatedStudent = academicDataService.getStudentByRoll('2305101010012');
   assert.ok(updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem must add slug to student solved_problems');
+  assert.equal(updatedStudent.metrics.total_solved, 1);
+
+  await academicDataService.toggleAssignmentProblemForStudent('2305101010012', 'LFU Cache');
+  updatedStudent = academicDataService.getStudentByRoll('2305101010012');
+  assert.ok(!updatedStudent.metrics.solved_problems.includes('lfu-cache'), 'Toggling assigned problem off must remove slug');
+  assert.equal(updatedStudent.metrics.total_solved, 0, 'Removing last manual solve without LeetCode baseline must reduce total_solved to 0');
 
   await academicDataService.deleteAssignment(created2027.id);
   assert.ok(!academicDataService.getAssignments('batch_aiml_2027').some(a => a.id === created2027.id), 'Deleted assignment must be removed');

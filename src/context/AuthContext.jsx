@@ -60,6 +60,16 @@ async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
         ? dbRole
         : (STAFF_ROLES.includes(appMetaRole) ? appMetaRole : (dbRole || 'student'));
 
+      // If server-only app_metadata grants staff role but academic_profiles still has 'student', synchronize academic_profiles
+      if (STAFF_ROLES.includes(appMetaRole) && dbRole !== appMetaRole) {
+        try {
+          await supabase
+            .from('academic_profiles')
+            .update({ role: appMetaRole, updated_at: new Date().toISOString() })
+            .eq('user_id', sessionUser.id);
+        } catch (e) {}
+      }
+
       return {
         user: {
           ...baseUser,
@@ -78,8 +88,24 @@ async function resolveSupabaseUserWithRole(sessionUser, options = {}) {
     }
 
     if (!error && !profileRow && STAFF_ROLES.includes(sessionUser.app_metadata?.role)) {
+      const staffRole = sessionUser.app_metadata.role;
+      try {
+        const { error: upsertErr } = await supabase.from('academic_profiles').upsert({
+          user_id: sessionUser.id,
+          role: staffRole,
+          full_name: baseUser.name,
+          email: baseUser.email || '',
+          updated_at: new Date().toISOString()
+        });
+        if (!upsertErr) {
+          return {
+            user: { ...baseUser, role: staffRole },
+            isProfileBacked: true
+          };
+        }
+      } catch (e) {}
       return {
-        user: { ...baseUser, role: sessionUser.app_metadata.role },
+        user: { ...baseUser, role: staffRole },
         isProfileBacked: true
       };
     }

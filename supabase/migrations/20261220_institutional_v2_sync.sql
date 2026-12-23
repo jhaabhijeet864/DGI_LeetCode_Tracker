@@ -52,7 +52,7 @@ AS $$
     SELECT 1 FROM public.academic_profiles
     WHERE user_id = auth.uid()
       AND role IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin')
-  );
+  ) OR COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '') IN ('hod', 'faculty', 'professor', 'org_admin', 'superadmin');
 $$;
 
 -- Clean up any legacy recursive policies from prior schema versions

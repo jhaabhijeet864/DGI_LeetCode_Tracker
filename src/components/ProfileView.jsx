@@ -298,11 +298,28 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
     e.preventDefault();
     setIsSyncingHandles(true);
     try {
-      const key = getProfileStorageKey(user);
-      localStorage.setItem(key, JSON.stringify(profileData));
-
       const lcHandle = getLeetCodeHandle(profileData.leetcode);
       const ghHandle = getGitHubHandle(profileData.github);
+
+      const handleUpdateRes = academicDataService.updateStudentHandles(profileData.rollNumber, {
+        user_id: user?.id,
+        email: user?.email,
+        new_roll_number: profileData.rollNumber,
+        batch: profileData.batch,
+        leetcode_username: lcHandle,
+        github_username: ghHandle,
+        linkedin_username: profileData.linkedin,
+        avatar: profileData.avatar
+      });
+
+      if (handleUpdateRes?.error) {
+        if (showToast) showToast(handleUpdateRes.error, 'error');
+        setIsSyncingHandles(false);
+        return;
+      }
+
+      const key = getProfileStorageKey(user);
+      localStorage.setItem(key, JSON.stringify(profileData));
 
       if (updateUserProfile) {
         await updateUserProfile({
@@ -321,23 +338,18 @@ export function ProfileView({ companies, solvedSet, problemsMap, syncLeetCodeDat
         });
       }
 
-      academicDataService.updateStudentHandles(profileData.rollNumber, {
-        user_id: user?.id,
-        email: user?.email,
-        new_roll_number: profileData.rollNumber,
-        batch: profileData.batch,
-        leetcode_username: lcHandle,
-        github_username: ghHandle,
-        linkedin_username: profileData.linkedin,
-        avatar: profileData.avatar
-      });
-
       if (lcHandle || ghHandle) {
-        await academicDataService.syncLiveStudentProfile(profileData.rollNumber, {
-          leetcode_username: lcHandle,
-          github_username: ghHandle,
-          linkedin_username: profileData.linkedin
-        });
+        await academicDataService.syncLiveStudentProfile(
+          profileData.rollNumber,
+          {
+            user_id: user?.id,
+            email: user?.email,
+            leetcode_username: lcHandle,
+            github_username: ghHandle,
+            linkedin_username: profileData.linkedin
+          },
+          { user_id: user?.id, email: user?.email }
+        );
       }
 
       setSavedSuccess(true);
