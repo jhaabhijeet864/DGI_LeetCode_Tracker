@@ -472,3 +472,22 @@ test('Tree Audit BUG-02, BUG-03, BUG-06, BUG-07, BUG-08, BUG-10: Portal, RLS, mu
     }
   }
 });
+
+test('Profile Dashboard Redesign: full-width /profile dashboard, separated /profile/edit route, and responsive multi-panel grid', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/App.jsx'), 'utf-8');
+  assert.match(appSrc, /path="\/profile"/, 'App.jsx must define /profile route');
+  assert.match(appSrc, /path="\/profile\/edit"/, 'App.jsx must define separated /profile/edit route');
+
+  const profileSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/ProfileView.jsx'), 'utf-8');
+  assert.match(profileSrc, /profile-dashboard-shell/, 'ProfileView must use full-width profile-dashboard-shell');
+  assert.match(profileSrc, /profile-kpi-grid/, 'ProfileView must render 4-card KPI grid');
+  assert.match(profileSrc, /profile-main-grid/, 'ProfileView must render 2-column Activity & Company Readiness grid');
+  assert.match(profileSrc, /profile-platforms-grid/, 'ProfileView must render dedicated LeetCode & GitHub platform cards');
+  assert.match(profileSrc, /profile-edit-shell/, 'ProfileView must render dedicated /profile/edit view');
+  assert.match(profileSrc, /Account & Device Session Security/, 'Device logout must be isolated in Account & Device Session Security');
+
+  const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf-8');
+  assert.match(cssSrc, /\.profile-dashboard-shell/, 'index.css must define .profile-dashboard-shell');
+  assert.match(cssSrc, /@media\s*\(max-width:\s*1199px\)/, 'index.css must define 1199px responsive breakpoint');
+  assert.match(cssSrc, /@media\s*\(max-width:\s*767px\)/, 'index.css must define 767px responsive breakpoint');
+});

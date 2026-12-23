@@ -145,10 +145,32 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
                   description="Sign in or create a free account to view and customize your candidate profile, avatar, and social links."
                 >
                   <ProfileView
+                    key="profile-overview"
                     companies={companiesData}
                     solvedSet={tracker.solved}
                     problemsMap={problemsData || {}}
                     syncLeetCodeData={tracker.syncLeetCodeData}
+                    activityHistory={tracker.activityHistory}
+                    mode="overview"
+                  />
+                </LockedFeatureGate>
+              } 
+            />
+            <Route 
+              path="/profile/edit" 
+              element={
+                <LockedFeatureGate
+                  title="Unlock User Profile"
+                  description="Sign in or create a free account to view and customize your candidate profile, avatar, and social links."
+                >
+                  <ProfileView
+                    key="profile-edit"
+                    companies={companiesData}
+                    solvedSet={tracker.solved}
+                    problemsMap={problemsData || {}}
+                    syncLeetCodeData={tracker.syncLeetCodeData}
+                    activityHistory={tracker.activityHistory}
+                    mode="edit"
                   />
                 </LockedFeatureGate>
               } 
