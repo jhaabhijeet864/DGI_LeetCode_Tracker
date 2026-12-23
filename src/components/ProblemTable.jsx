@@ -113,6 +113,7 @@ export function ProblemTable({
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: 'var(--bg-secondary)', padding: '0.25rem 0.5rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Status:</span>
             <select
+              aria-label="Filter problems by status"
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
               style={{

@@ -46,12 +46,13 @@ export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
     <LoadedStudentInspector 
       student={student} 
       rollNumber={rollNumber} 
+      dataTick={dataTick}
       onDataTick={() => setDataTick(t => t + 1)} 
     />
   );
 }
 
-function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
+function LoadedStudentInspector({ student, rollNumber, dataTick, onDataTick }) {
   const navigate = useNavigate();
   const [notes, setNotes] = useState(student?.mentor_notes || '');
   const [statusTag, setStatusTag] = useState(student?.status_tag || 'Exceptional');
@@ -152,7 +153,7 @@ function LoadedStudentInspector({ student, rollNumber, onDataTick }) {
       { name: 'Hard', Student: hardSolved, BatchAvg: avgHard },
       { name: 'Total / 5', Student: Math.round(totalSolved / 5), BatchAvg: Math.round(avgTotal / 5) }
     ];
-  }, [easySolved, mediumSolved, hardSolved, totalSolved]);
+  }, [easySolved, mediumSolved, hardSolved, totalSolved, dataTick]);
 
   // LeetCode 52-week 365-day Submission Heatmap
   const calendar = metrics.submission_calendar || {};

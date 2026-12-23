@@ -218,9 +218,11 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
           {assignments.map(asg => {
-            const completedStudents = students.filter(
+            const cohort = asg.batch_id === 'all' ? students : academicDataService.getStudentsByBatch(asg.batch_id);
+            const completedStudents = cohort.filter(
               st => academicDataService.getAssignmentCompletionForStudent(asg, st).pct === 100
             ).length;
+            const cohortTotal = cohort.length || students.length || 1;
             return (
               <div
                 key={asg.id}
@@ -238,7 +240,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
                   <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>{asg.title}</h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                     <span className="badge badge-neutral" style={{ fontSize: '0.7rem' }}>
-                      {completedStudents}/{students.length} Completed
+                      {completedStudents}/{cohortTotal} Completed
                     </span>
                     <button
                       type="button"

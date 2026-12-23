@@ -289,6 +289,7 @@ class AcademicDataService {
     }
 
     this._isSyncingSupabase = true;
+    const fetchStartedAt = Date.now();
     try {
       const [profilesRes, metricsRes, progressRes, assignmentsRes] = await Promise.allSettled([
         supabase.from('academic_profiles').select('*').eq('role', 'student'),
@@ -384,7 +385,11 @@ class AcademicDataService {
           };
         });
         // Retain only non-UUID (local-only) assignments and replace UUID-backed rows with authoritative cloud list
-        const localOnlyAssignments = this.assignments.filter(x => !UUID_REGEX.test(String(x.id || '')));
+        // Also retain freshly published assignments whose created_at was at/after fetch start
+        const localOnlyAssignments = this.assignments.filter(x =>
+          !UUID_REGEX.test(String(x.id || '')) ||
+          (x.created_at && Date.parse(x.created_at) >= fetchStartedAt)
+        );
         const reconciledById = new Map();
         cloudAssignments.forEach(ca => reconciledById.set(ca.id, ca));
         localOnlyAssignments.forEach(la => {
@@ -478,7 +483,7 @@ class AcademicDataService {
   }
 
   getAssignments(batchId = 'batch_aiml_2028') {
-    return this.assignments.filter(a => !batchId || batchId === 'all' || a.batch_id === batchId);
+    return this.assignments.filter(a => !batchId || batchId === 'all' || a.batch_id === batchId || a.batch_id === 'all');
   }
 
   // Compute per-student and cohort-wide assignment completion
