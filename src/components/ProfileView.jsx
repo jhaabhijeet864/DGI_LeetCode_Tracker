@@ -193,6 +193,64 @@ function formatBatchWithYear(batchStr) {
   return clean;
 }
 
+function formatRelativeUnixTime(unixSeconds) {
+  const ts = Number(unixSeconds);
+  if (!ts || Number.isNaN(ts)) return 'Recent';
+  const diffSec = Math.max(0, Math.floor(Date.now() / 1000) - ts);
+  if (diffSec < 3600) return `${Math.max(1, Math.floor(diffSec / 60))}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  const days = Math.floor(diffSec / 86400);
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days}d ago`;
+  return new Date(ts * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+function buildYearHeatmapGrid(calendarMap, year) {
+  const jan1 = new Date(Date.UTC(year, 0, 1));
+  const startDate = new Date(jan1);
+  startDate.setUTCDate(jan1.getUTCDate() - jan1.getUTCDay());
+
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthHeaders = [];
+  let lastMonth = -1;
+  const daysList = [];
+  const dateIter = new Date(startDate);
+  let totalYearCount = 0;
+
+  for (let i = 0; i < 53 * 7; i++) {
+    const dateStr = dateIter.toISOString().slice(0, 10);
+    const inSelectedYear = dateIter.getUTCFullYear() === year;
+    const monthIdx = dateIter.getUTCMonth();
+    const weekIdx = Math.floor(i / 7);
+
+    if (inSelectedYear && monthIdx !== lastMonth && dateIter.getUTCDate() <= 7) {
+      if (!monthHeaders.some(m => m.name === monthNames[monthIdx])) {
+        monthHeaders.push({ name: monthNames[monthIdx], weekIdx });
+      }
+      lastMonth = monthIdx;
+    }
+
+    const count = inSelectedYear ? (Number(calendarMap?.[dateStr]) || 0) : 0;
+    if (inSelectedYear) totalYearCount += count;
+
+    daysList.push({
+      date: dateStr,
+      count,
+      inSelectedYear,
+      formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+    });
+
+    dateIter.setUTCDate(dateIter.getUTCDate() + 1);
+  }
+
+  const weeks = [];
+  for (let i = 0; i < daysList.length; i += 7) {
+    weeks.push(daysList.slice(i, i + 7));
+  }
+
+  return { weeks, monthHeaders, totalYearCount };
+}
+
 export function ProfileView({
   companies = [],
   solvedSet = new Set(),
@@ -209,7 +267,8 @@ export function ProfileView({
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
   const [confirmLogoutMode, setConfirmLogoutMode] = useState(false);
   const [isSyncingHandles, setIsSyncingHandles] = useState(false);
-  const [weeksRange, setWeeksRange] = useState(12);
+  const currentYearUtc = new Date().getUTCFullYear();
+  const [selectedYear, setSelectedYear] = useState(currentYearUtc);
   const [showAddCompanySelect, setShowAddCompanySelect] = useState(false);
   const [dataTick, setDataTick] = useState(0);
   const [liveLcStats, setLiveLcStats] = useState(null);
@@ -415,18 +474,18 @@ export function ProfileView({
     return academicDataService.getStudentForUser(user);
   }, [user, dataTick]);
 
-  // Compute activity calendar & streak over selected weeksRange (12, 26, or 52 weeks)
-  const { weeks, monthHeaders, currentStreak, hasAnyActivityData } = useMemo(() => {
+  // Compute dual 12-month year-wise heatmaps (LeetCode + GitHub) & streak
+  const { leetcodeHeatmap, githubHeatmap, currentStreak, hasAnyActivityData } = useMemo(() => {
     const now = new Date();
     const todayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const todayStr = todayUtc.toISOString().slice(0, 10);
-    const combinedHistory = {};
+    const lcCombined = {};
 
     try {
       if (activityHistory && typeof activityHistory === 'object') {
         Object.entries(activityHistory).forEach(([k, v]) => {
           const num = Number(v) || 0;
-          if (num > 0) combinedHistory[k] = num;
+          if (num > 0) lcCombined[k] = num;
         });
       } else {
         const scope = user?.id || (user?.email ? user.email.trim().toLowerCase() : 'guest');
@@ -436,7 +495,7 @@ export function ProfileView({
           if (parsed && typeof parsed === 'object') {
             Object.entries(parsed).forEach(([k, v]) => {
               const num = Number(v) || 0;
-              if (num > 0) combinedHistory[k] = num;
+              if (num > 0) lcCombined[k] = num;
             });
           }
         }
@@ -448,54 +507,21 @@ export function ProfileView({
       Object.entries(lcCal).forEach(([dateKey, count]) => {
         const num = Number(count) || 0;
         if (num > 0) {
-          combinedHistory[dateKey] = Math.max(Number(combinedHistory[dateKey]) || 0, num);
+          lcCombined[dateKey] = Math.max(Number(lcCombined[dateKey]) || 0, num);
         }
       });
     }
 
-    const currentWeekSunday = new Date(todayUtc);
-    currentWeekSunday.setUTCDate(currentWeekSunday.getUTCDate() - currentWeekSunday.getUTCDay());
-
-    const startDate = new Date(currentWeekSunday);
-    startDate.setUTCDate(currentWeekSunday.getUTCDate() - (weeksRange - 1) * 7);
-
-    const daysList = [];
-    const dateIter = new Date(startDate);
-    const months = [];
-    let lastMonth = -1;
-    const totalGridDays = weeksRange * 7;
-
-    for (let i = 0; i < totalGridDays; i++) {
-      const dateStr = dateIter.toISOString().slice(0, 10);
-      const monthIdx = dateIter.getUTCMonth();
-      const weekIdx = Math.floor(i / 7);
-
-      if (monthIdx !== lastMonth && dateIter.getUTCDate() <= 14) {
-        const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        if (!months.some(m => m.name === monthNames[monthIdx])) {
-          months.push({ name: monthNames[monthIdx], weekIdx });
-        }
-        lastMonth = monthIdx;
-      }
-
-      const count = Number(combinedHistory[dateStr]) || 0;
-      daysList.push({
-        date: dateStr,
-        count,
-        formattedDate: dateIter.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-      });
-
-      dateIter.setUTCDate(dateIter.getUTCDate() + 1);
-    }
+    const ghCal = liveGhStats?.githubCalendar || studentRecord?.metrics?.github_calendar || {};
 
     let streak = 0;
     let streakIter = new Date(todayUtc);
-    if (!combinedHistory[todayStr] || Number(combinedHistory[todayStr]) === 0) {
+    if (!lcCombined[todayStr] || Number(lcCombined[todayStr]) === 0) {
       streakIter.setUTCDate(streakIter.getUTCDate() - 1);
     }
     while (true) {
       const dStr = streakIter.toISOString().slice(0, 10);
-      if (Number(combinedHistory[dStr]) > 0) {
+      if (Number(lcCombined[dStr]) > 0) {
         streak++;
         streakIter.setUTCDate(streakIter.getUTCDate() - 1);
       } else {
@@ -503,18 +529,13 @@ export function ProfileView({
       }
     }
 
-    const weekChunks = [];
-    for (let i = 0; i < daysList.length; i += 7) {
-      weekChunks.push(daysList.slice(i, i + 7));
-    }
-
     return {
-      weeks: weekChunks,
-      monthHeaders: months,
+      leetcodeHeatmap: buildYearHeatmapGrid(lcCombined, selectedYear),
+      githubHeatmap: buildYearHeatmapGrid(ghCal, selectedYear),
       currentStreak: streak,
-      hasAnyActivityData: Object.keys(combinedHistory).length > 0
+      hasAnyActivityData: Object.keys(lcCombined).length > 0
     };
-  }, [weeksRange, activityHistory, user, liveLcStats, studentRecord]);
+  }, [selectedYear, activityHistory, user, liveLcStats, liveGhStats, studentRecord]);
 
   // Target Company Readiness Stats
   const targetStats = useMemo(() => {
@@ -572,35 +593,40 @@ export function ProfileView({
   }, [problemsMap]);
 
   const recentActivityItems = useMemo(() => {
-    const items = [];
-    const solvedArray = Array.from(solvedSet || []);
-    const recentSlugs = solvedArray.slice(-2).reverse();
+    const liveSubs = Array.isArray(liveLcStats?.recentSubmissions) && liveLcStats.recentSubmissions.length > 0
+      ? liveLcStats.recentSubmissions
+      : null;
 
-    recentSlugs.forEach((slug, idx) => {
+    if (liveSubs) {
+      return liveSubs.slice(0, 4).map((sub) => ({
+        id: `solved_${sub.titleSlug}_${sub.timestamp}`,
+        type: 'solved',
+        title: sub.title || sub.titleSlug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+        slug: sub.titleSlug,
+        source: 'LeetCode',
+        timeLabel: formatRelativeUnixTime(sub.timestamp)
+      }));
+    }
+
+    const liveRecentSlugs = Array.isArray(liveLcStats?.recentAcSlugs) && liveLcStats.recentAcSlugs.length > 0
+      ? liveLcStats.recentAcSlugs
+      : [];
+    const fallbackSlugs = Array.from(solvedSet || []).slice(-4).reverse();
+    const sourceSlugs = (liveRecentSlugs.length > 0 ? liveRecentSlugs : fallbackSlugs).slice(0, 4);
+
+    return sourceSlugs.map((slug, idx) => {
       const meta = problemLookup.get(slug);
       const title = meta?.title || slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-      items.push({
+      return {
         id: `solved_${slug}`,
         type: 'solved',
         title,
         slug,
         source: 'LeetCode',
-        timeLabel: idx === 0 ? 'Recent' : 'Tracked'
-      });
+        timeLabel: idx === 0 ? 'Latest' : 'Recent'
+      };
     });
-
-    if (targetStats.length > 0) {
-      items.push({
-        id: 'targets_active',
-        type: 'targets',
-        title: `Tracking ${targetStats.length} target interview ${targetStats.length === 1 ? 'company' : 'companies'}`,
-        source: 'Tracker',
-        timeLabel: 'Active'
-      });
-    }
-
-    return items;
-  }, [solvedSet, problemLookup, targetStats.length]);
+  }, [liveLcStats, solvedSet, problemLookup]);
 
   const syncTargetNamesString = (ids) => {
     const names = ids.map(id => companies.find(c => c.id === id)?.name || id).join(', ');
@@ -808,8 +834,14 @@ export function ProfileView({
     return parsedLanguages;
   }, [liveGhStats, parsedLanguages]);
 
-  const getActivityCellColor = (count) => {
+  const getActivityCellColor = (count, theme = 'green') => {
     if (!count || count <= 0) return 'rgba(255, 255, 255, 0.05)';
+    if (theme === 'orange') {
+      if (count <= 2) return 'rgba(249, 115, 22, 0.28)';
+      if (count <= 5) return 'rgba(249, 115, 22, 0.5)';
+      if (count <= 10) return 'rgba(249, 115, 22, 0.75)';
+      return '#f97316';
+    }
     if (count <= 2) return '#0e4429';
     if (count <= 5) return '#006d32';
     if (count <= 10) return '#26a641';
@@ -1220,8 +1252,8 @@ export function ProfileView({
           {/* Avatar with Subtle Camera Upload Trigger */}
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <div style={{
-              width: '72px',
-              height: '72px',
+              width: '92px',
+              height: '92px',
               borderRadius: '50%',
               background: 'var(--bg-secondary)',
               border: '2px solid rgba(249, 115, 22, 0.45)',
@@ -1268,7 +1300,7 @@ export function ProfileView({
           {/* Identity Metadata */}
           <div style={{ flex: 1, minWidth: '240px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
                 {profileData.name || user?.name || 'Candidate Profile'}
               </h1>
 
@@ -1535,6 +1567,43 @@ export function ProfileView({
               Target Companies
             </div>
           </div>
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -1544,21 +1613,21 @@ export function ProfileView({
         <div className="glass-card" style={{ padding: '1.5rem 1.65rem', borderRadius: 'var(--radius-lg)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.35rem' }}>
           <div>
             {/* Card Header */}
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '0.5rem', margin: 0 }}>
                   <BarChart3 size={18} color="#f97316" />
-                  Activity
+                  Activity ({selectedYear})
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-                  Your problem solving activity over the last {weeksRange} weeks.
+                  Locked 12-month LeetCode & GitHub logs for {selectedYear}.
                 </p>
               </div>
 
               <select
-                value={weeksRange}
-                onChange={(e) => setWeeksRange(Number(e.target.value))}
-                aria-label="Select activity time range"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                aria-label="Select activity year"
                 style={{
                   background: 'var(--bg-secondary)',
                   border: '1px solid var(--border-color)',
@@ -1570,99 +1639,84 @@ export function ProfileView({
                   cursor: 'pointer'
                 }}
               >
-                <option value={12}>Last 12 Weeks</option>
-                <option value={26}>Last 26 Weeks</option>
-                <option value={52}>Last 52 Weeks</option>
+                {[currentYearUtc, currentYearUtc - 1, currentYearUtc - 2].map((yr) => (
+                  <option key={yr} value={yr}>{yr} (Jan – Dec)</option>
+                ))}
               </select>
             </div>
 
-            {/* Heatmap Grid + Right Legend */}
+            {/* Dual Locked 12-Month Year-Wise Heatmaps */}
             <div className="profile-activity-body">
-              <div style={{ flex: 1, overflowX: 'auto', maxWidth: '100%' }}>
-                {/* Month Headers */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: `34px repeat(${weeks.length}, minmax(14px, 1fr))`,
-                  gap: '5px',
-                  marginBottom: '0.45rem',
-                  fontSize: '0.725rem',
-                  color: 'var(--text-muted)',
-                  fontWeight: 600
-                }}>
-                  <div />
-                  {weeks.map((_, wIdx) => {
-                    const m = monthHeaders.find(h => h.weekIdx === wIdx);
-                    return (
-                      <div key={wIdx} style={{ whiteSpace: 'nowrap' }}>
-                        {m ? m.name : ''}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Day Rows */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: `34px repeat(${weeks.length}, minmax(14px, 1fr))`,
-                  gap: '5px',
-                  alignItems: 'center'
-                }}>
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateRows: 'repeat(7, 15px)',
-                    gap: '5px',
-                    fontSize: '0.7rem',
-                    color: 'var(--text-muted)',
-                    fontWeight: 600
-                  }}>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Mon</span>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Wed</span>
-                    <span></span>
-                    <span style={{ lineHeight: '15px' }}>Fri</span>
-                    <span></span>
+              {[
+                { key: 'lc', theme: 'orange', label: 'LeetCode Submissions', countLabel: `${leetcodeHeatmap.totalYearCount} solved`, icon: <LeetCodeIcon size={14} />, data: leetcodeHeatmap, unit: 'problem' },
+                { key: 'gh', theme: 'green', label: 'GitHub Contributions', countLabel: `${githubHeatmap.totalYearCount} commits`, icon: <Github size={14} />, data: githubHeatmap, unit: 'contribution' }
+              ].map((hm) => (
+                <div key={hm.key} style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '0.75rem 0.85rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem', fontSize: '0.75rem' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: 'var(--text-main)' }}>
+                      {hm.icon}
+                      {hm.label}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>{hm.countLabel}</span>
                   </div>
 
-                  {weeks.map((week, wIdx) => (
-                    <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 15px)', gap: '5px' }}>
-                      {week.map((day, dIdx) => (
-                        <div
-                          key={dIdx}
-                          title={`${day.formattedDate}: ${day.count} problem${day.count === 1 ? '' : 's'} solved`}
-                          style={{
-                            width: '100%',
-                            height: '15px',
-                            borderRadius: '3px',
-                            background: getActivityCellColor(day.count),
-                            border: '1px solid rgba(255, 255, 255, 0.04)'
-                          }}
-                        />
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                  {/* Month Headers */}
+                  <div className="profile-year-heatmap-grid" style={{ marginBottom: '0.25rem', fontSize: '0.65rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                    <div />
+                    {hm.data.weeks.map((_, wIdx) => {
+                      const m = hm.data.monthHeaders.find(h => h.weekIdx === wIdx);
+                      return (
+                        <div key={wIdx} style={{ whiteSpace: 'nowrap', overflow: 'visible' }}>
+                          {m ? m.name : ''}
+                        </div>
+                      );
+                    })}
+                  </div>
 
-              {/* Problem Activity Legend */}
-              <div style={{ minWidth: '130px', flexShrink: 0 }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-main)', marginBottom: '0.5rem' }}>
-                  Problem Activity
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.725rem', color: 'var(--text-muted)' }}>
-                  {[
-                    { color: 'rgba(255, 255, 255, 0.05)', label: '0 problems' },
-                    { color: '#0e4429', label: '1 – 2 problems' },
-                    { color: '#006d32', label: '3 – 5 problems' },
-                    { color: '#26a641', label: '6 – 10 problems' },
-                    { color: '#39d353', label: '> 10 problems' }
-                  ].map((item, idx) => (
-                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <span style={{ width: '12px', height: '12px', borderRadius: '3px', background: item.color, display: 'inline-block', border: '1px solid rgba(255,255,255,0.06)' }} />
-                      <span>{item.label}</span>
+                  {/* Day Rows */}
+                  <div className="profile-year-heatmap-grid">
+                    <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: '2px', fontSize: '0.6rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                      <span></span>
+                      <span>Mon</span>
+                      <span></span>
+                      <span>Wed</span>
+                      <span></span>
+                      <span>Fri</span>
+                      <span></span>
                     </div>
-                  ))}
+
+                    {hm.data.weeks.map((week, wIdx) => (
+                      <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: '2px' }}>
+                        {week.map((day, dIdx) => (
+                          <div
+                            key={dIdx}
+                            title={day.inSelectedYear ? `${day.formattedDate}: ${day.count} ${hm.unit}${day.count === 1 ? '' : 's'}` : ''}
+                            className="profile-year-heatmap-cell"
+                            style={{
+                              background: day.inSelectedYear ? getActivityCellColor(day.count, hm.theme) : 'transparent',
+                              borderColor: day.inSelectedYear ? 'rgba(255, 255, 255, 0.04)' : 'transparent'
+                            }}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
+              ))}
+
+              {/* Compact Inline Legend */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem', fontSize: '0.675rem', color: 'var(--text-muted)' }}>
+                <span>Less</span>
+                {[
+                  'rgba(255, 255, 255, 0.05)',
+                  '#0e4429',
+                  '#006d32',
+                  '#26a641',
+                  '#39d353'
+                ].map((color, idx) => (
+                  <span key={idx} style={{ width: '10px', height: '10px', borderRadius: '2px', background: color, display: 'inline-block', border: '1px solid rgba(255,255,255,0.06)' }} />
+                ))}
+                <span>More</span>
               </div>
             </div>
           </div>
@@ -1921,6 +1975,43 @@ export function ProfileView({
               <ArrowUpRight size={14} color="#f97316" style={{ flexShrink: 0 }} />
             </Link>
           )}
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
@@ -2010,17 +2101,30 @@ export function ProfileView({
 
           <div className="profile-platform-stats-row">
             <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
-              <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Platform</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.3rem' }}>
-                LeetCode
-              </div>
-            </div>
-
-            <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
               <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Problems Solved</div>
               <div style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)', marginTop: '0.2rem' }}>
                 {totalSolvedDisplay}
               </div>
+              {liveLcStats && (
+                <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.3rem', fontSize: '0.675rem', fontWeight: 700 }}>
+                  <span style={{ color: '#4ade80' }}>E {liveLcStats.easySolved || 0}</span>
+                  <span style={{ color: '#fbbf24' }}>M {liveLcStats.mediumSolved || 0}</span>
+                  <span style={{ color: '#f87171' }}>H {liveLcStats.hardSolved || 0}</span>
+                </div>
+              )}
+            </div>
+
+            <div style={{ borderRight: '1px solid var(--border-color)', paddingRight: '0.75rem' }}>
+              <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>Official Streak</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f97316', marginTop: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <Flame size={16} color="#f97316" />
+                {streakDisplay}
+              </div>
+              {liveLcStats?.contestRating > 0 && (
+                <div style={{ fontSize: '0.675rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                  Rating: <strong style={{ color: 'var(--text-main)' }}>{liveLcStats.contestRating}</strong>
+                </div>
+              )}
             </div>
 
             <div>
@@ -2047,6 +2151,44 @@ export function ProfileView({
               </div>
             </div>
           </div>
+
+          {recentActivityItems.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Recently Solved Questions
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {recentActivityItems.slice(0, 4).map((item) => (
+                  <a
+                    key={item.id}
+                    href={`https://leetcode.com/problems/${item.slug}/`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      ✓ {item.title}
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      {item.timeLabel} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* GITHUB PROFILE CARD */}
@@ -2170,6 +2312,43 @@ export function ProfileView({
               </div>
             </div>
           </div>
+          {Array.isArray(liveGhStats?.recentRepos) && liveGhStats.recentRepos.length > 0 && (
+            <div style={{ marginTop: '1rem', paddingTop: '0.9rem', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ fontSize: '0.725rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.45rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Top Public Repositories
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                {liveGhStats.recentRepos.slice(0, 4).map((repo) => (
+                  <a
+                    key={repo.name}
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="profile-nav-link"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
+                      padding: '0.35rem 0.5rem',
+                      borderRadius: '6px',
+                      background: 'var(--bg-secondary)',
+                      border: '1px solid var(--border-color)',
+                      textDecoration: 'none',
+                      fontSize: '0.75rem'
+                    }}
+                  >
+                    <span style={{ color: 'var(--text-main)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {repo.name} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>• {repo.lang}</span>
+                    </span>
+                    <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem', flexShrink: 0 }}>
+                      ★ {repo.stars || 0} ↗
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

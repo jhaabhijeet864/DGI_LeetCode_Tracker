@@ -27,6 +27,11 @@ const LEETCODE_GRAPHQL_QUERY = `
           submissions
         }
       }
+      userCalendar {
+        streak
+        totalActiveDays
+        activeYears
+      }
       submissionCalendar
     }
     userContestRanking(username: $username) {
@@ -106,8 +111,11 @@ export default async function handler(req, res) {
       hardSolved,
       ranking: matchedUser.profile?.ranking || 150000,
       contestRating: Math.round(payload?.data?.userContestRanking?.rating || 0),
+      streak: typeof matchedUser.userCalendar?.streak === 'number' ? matchedUser.userCalendar.streak : null,
+      totalActiveDays: typeof matchedUser.userCalendar?.totalActiveDays === 'number' ? matchedUser.userCalendar.totalActiveDays : null,
       submissionCalendar: matchedUser.submissionCalendar || '{}',
-      recentAcSlugs: recentSlugs
+      recentAcSlugs: recentSlugs,
+      recentSubmissions: (payload?.data?.recentAcSubmissionList || []).slice(0, 8)
     });
   } catch (err) {
     return res.status(500).json({ error: 'Failed to fetch LeetCode profile data' });

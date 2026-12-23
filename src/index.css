@@ -272,8 +272,9 @@ select option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  padding: 1.35rem 1.75rem;
+  gap: 1.75rem;
+  padding: 2rem 2.25rem;
+  min-height: 152px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -323,9 +324,23 @@ select option {
 
 .profile-activity-body {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1.5rem;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.profile-year-heatmap-grid {
+  display: grid;
+  grid-template-columns: 26px repeat(53, minmax(0, 1fr));
+  gap: 2px;
+  width: 100%;
+  align-items: center;
+}
+
+.profile-year-heatmap-cell {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 .profile-company-row {
