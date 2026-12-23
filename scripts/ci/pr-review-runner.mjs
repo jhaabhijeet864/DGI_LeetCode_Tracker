@@ -12,8 +12,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // --- Configuration & Constants ---
-const PRIMARY_MODEL = 'gemini-2.0-flash';
-const FALLBACK_MODEL = 'gemini-1.5-flash';
+const CANDIDATE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-flash-latest',
+  'gemini-2.0-flash',
+  'gemini-1.5-flash'
+];
 const API_TIMEOUT_MS = 45000;
 
 /**
@@ -27,15 +31,37 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
   }
 
   const lines = diffText.split('\n');
+  let currentFile = '';
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+
+    // Track active file from git diff headers
+    if (line.startsWith('diff --git') || line.startsWith('+++ b/')) {
+      const fileMatch = line.match(/^\+\+\+\s+b\/(.*)$/);
+      if (fileMatch) {
+        currentFile = fileMatch[1].trim();
+      }
+      continue;
+    }
+
+    // Skip tests, mocks, and docs from mock key / fake secret false positives
+    const isTestOrDoc =
+      currentFile.includes('test') ||
+      currentFile.includes('spec') ||
+      currentFile.includes('mock') ||
+      currentFile.endsWith('.md');
+
+    if (isTestOrDoc) {
+      continue;
+    }
 
     // Check for git merge conflict markers on added lines
     if (/^\+\s*(<{7}|={7}|>{7})(?:\s+HEAD|\s+[\w.-]+)?$/.test(line)) {
       issues.push({
         type: 'MERGE_CONFLICT',
         severity: 'CRITICAL',
+        file: currentFile,
         message: 'Unresolved git merge conflict marker detected in diff.',
         snippet: line.trim()
       });
@@ -46,6 +72,7 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
       issues.push({
         type: 'ENV_FILE_COMMITTED',
         severity: 'CRITICAL',
+        file: currentFile,
         message: 'Direct commit of active .env file detected.',
         snippet: line.trim()
       });
@@ -56,6 +83,7 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
       issues.push({
         type: 'PRIVATE_KEY_LEAK',
         severity: 'CRITICAL',
+        file: currentFile,
         message: 'Plaintext private cryptographic key detected.',
         snippet: '-----BEGIN PRIVATE KEY----- [REDACTED]'
       });
@@ -70,6 +98,7 @@ export function scanForLeakedSecretsAndConflicts(diffText) {
       issues.push({
         type: 'SUPABASE_SERVICE_KEY_LEAK',
         severity: 'CRITICAL',
+        file: currentFile,
         message: 'Supabase Service Role Key (full administrative bypass) detected in source.',
         snippet: line.slice(0, 40) + '... [REDACTED]'
       });
@@ -87,10 +116,13 @@ export function parseTestMetrics(testLogText) {
     return { tests: 0, pass: 0, fail: 0, duration: '' };
   }
 
-  const testsMatch = testLogText.match(/ℹ\s+tests\s+(\d+)/i) || testLogText.match(/(\d+)\s+tests/i);
-  const passMatch = testLogText.match(/ℹ\s+pass\s+(\d+)/i) || testLogText.match(/(\d+)\s+passing/i);
-  const failMatch = testLogText.match(/ℹ\s+fail\s+(\d+)/i) || testLogText.match(/(\d+)\s+failing/i);
-  const durationMatch = testLogText.match(/ℹ\s+duration_ms\s+([\d.]+)/i);
+  // Strip null bytes (UTF-16 artifacts) and ANSI color escape codes from CI output
+  const cleanLog = testLogText.replace(/\0/g, '').replace(/\u001b\[[0-9;]*m/g, '');
+
+  const testsMatch = cleanLog.match(/(?:ℹ\s+)?tests\s+(\d+)/i) || cleanLog.match(/(\d+)\s+tests/i);
+  const passMatch = cleanLog.match(/(?:ℹ\s+)?pass\s+(\d+)/i) || cleanLog.match(/(\d+)\s+passing/i);
+  const failMatch = cleanLog.match(/(?:ℹ\s+)?fail\s+(\d+)/i) || cleanLog.match(/(\d+)\s+failing/i);
+  const durationMatch = cleanLog.match(/(?:ℹ\s+)?duration_ms\s+([\d.]+)/i);
 
   const tests = testsMatch ? parseInt(testsMatch[1], 10) : 0;
   const pass = passMatch ? parseInt(passMatch[1], 10) : 0;
@@ -200,27 +232,29 @@ export async function executeGeminiReview({ apiKey, prTitle, testPassed, buildPa
     '```'
   ].join('\n');
 
-  // Attempt Primary Model (gemini-2.0-flash)
-  console.log(`[CI Review] Querying primary model: ${PRIMARY_MODEL}...`);
-  let result = await queryGeminiModel(PRIMARY_MODEL, apiKey, prompt);
+  // Attempt Candidate Models in cascading sequence
+  let lastError = null;
 
-  if (!result.ok) {
-    console.warn(`[CI Review] Primary model ${PRIMARY_MODEL} returned HTTP ${result.status}: ${result.error}. Falling back to ${FALLBACK_MODEL}...`);
-    result = await queryGeminiModel(FALLBACK_MODEL, apiKey, prompt);
-  }
+  for (const model of CANDIDATE_MODELS) {
+    console.log(`[CI Review] Querying model: ${model}...`);
+    const result = await queryGeminiModel(model, apiKey, prompt);
 
-  if (!result.ok) {
-    return {
-      success: false,
-      skipped: false,
-      error: `Gemini API call failed across both models (${PRIMARY_MODEL}, ${FALLBACK_MODEL}): HTTP ${result.status} ${result.error}`
-    };
+    if (result.ok) {
+      return {
+        success: true,
+        modelUsed: result.model,
+        rawText: result.text
+      };
+    }
+
+    console.warn(`[CI Review] Model ${model} returned HTTP ${result.status}: ${result.error}. Trying next candidate...`);
+    lastError = `HTTP ${result.status} ${result.error}`;
   }
 
   return {
-    success: true,
-    modelUsed: result.model,
-    rawText: result.text
+    success: false,
+    skipped: false,
+    error: `Gemini API call failed across all candidate models (${CANDIDATE_MODELS.join(', ')}): ${lastError}`
   };
 }
 

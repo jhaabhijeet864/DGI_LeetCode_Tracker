@@ -59,8 +59,10 @@ test('Pillar E: PR Labeler config (.github/labeler.yml) and Gemini PR Review Age
   assert.match(prAgentContent, /pull-requests:\s*write/, 'pr-review-agent.yml must declare pull-requests: write permission');
 
   const runnerContent = fs.readFileSync(path.join(ROOT_DIR, 'scripts/ci/pr-review-runner.mjs'), 'utf-8');
-  assert.match(runnerContent, /gemini-2\.0-flash/, 'pr-review-runner.mjs must use gemini-2.0-flash as primary model');
-  assert.match(runnerContent, /gemini-1\.5-flash/, 'pr-review-runner.mjs must use gemini-1.5-flash as fallback model');
+  assert.match(runnerContent, /gemini-2\.5-flash/, 'pr-review-runner.mjs must support gemini-2.5-flash');
+  assert.match(runnerContent, /gemini-flash-latest/, 'pr-review-runner.mjs must support gemini-flash-latest');
+  assert.match(runnerContent, /gemini-2\.0-flash/, 'pr-review-runner.mjs must support gemini-2.0-flash');
+  assert.match(runnerContent, /gemini-1\.5-flash/, 'pr-review-runner.mjs must support gemini-1.5-flash');
 });
 
 test('Pillar E: Multi-tier PR review runner scans secrets, parses test metrics & evaluates verdict', async () => {
