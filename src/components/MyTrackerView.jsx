@@ -142,10 +142,8 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
   const safePage = Math.min(currentPage, totalPages);
 
   useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+    setCurrentPage(prev => (prev > totalPages ? totalPages : prev));
+  }, [totalPages]);
   const paginatedProblems = useMemo(() => {
     const start = (safePage - 1) * PAGE_SIZE;
     return filteredProblems.slice(start, start + PAGE_SIZE);

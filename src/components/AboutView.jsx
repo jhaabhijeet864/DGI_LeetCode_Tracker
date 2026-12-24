@@ -102,7 +102,7 @@ export function AboutView() {
             <span>How Progress Storage Works</span>
           </h2>
           <p style={{ fontSize: '0.825rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
-            Solved questions, bookmarks, and target companies are scoped per authenticated user account in browser storage with automatic Supabase cloud backup when configured, plus JSON export/import from the Tracker Actions menu.
+            Solved questions, bookmarks, and target companies are scoped per authenticated user account in browser storage with automatic Supabase cloud backup when configured, plus JSON backup export from the Tracker Actions menu.
           </p>
         </div>
 

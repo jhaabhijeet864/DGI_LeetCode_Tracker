@@ -724,7 +724,7 @@ export function ProfileView({
       // Reconcile targetCompanies text input only if edited in this form or no stored target list exists yet
       const targetStorageKey = getTargetCompaniesStorageKey(user);
       const hasStoredTargets = localStorage.getItem(targetStorageKey) !== null;
-      let effectiveTargetCompanies = profileData.targetCompanies;
+      const effectiveTargetCompanies = profileData.targetCompanies;
       if (isTargetTextDirtyRef.current || !hasStoredTargets) {
         const matchedIds = resolveTargetIdsFromNames(profileData.targetCompanies || '');
         if (!profileData.targetCompanies?.trim()) {
@@ -739,15 +739,6 @@ export function ProfileView({
           } catch (err) {}
         }
         isTargetTextDirtyRef.current = false;
-      } else {
-        try {
-          const currentStoredIds = JSON.parse(localStorage.getItem(targetStorageKey) || '[]');
-          if (Array.isArray(currentStoredIds)) {
-            effectiveTargetCompanies = currentStoredIds
-              .map(id => companies.find(c => c.id === id)?.name || id)
-              .join(', ');
-          }
-        } catch (err) {}
       }
 
       const normalizedProfileData = {
