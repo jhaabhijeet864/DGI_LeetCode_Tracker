@@ -1,16 +1,14 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   Bookmark, Search, Download, Trash2, ExternalLink,
-  CheckCircle2, Circle, ShieldCheck, MoreVertical, X,
+  CheckCircle2, Circle, MoreVertical, X,
   ChevronLeft, ChevronRight, Layers
 } from 'lucide-react';
 import { CompanyReadinessCards } from './CompanyReadinessCards';
-import { useAuth } from '../context/AuthContext';
 
 const PAGE_SIZE = 25;
 
-export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false, companies = [] }) {
-  const { isSupabaseConfigured } = useAuth();
+export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false, companies = [], embedded = false }) {
   const [filterMode, setFilterMode] = useState('solved'); // 'solved' | 'bookmarks' | 'all'
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCompanyId, setSelectedCompanyId] = useState('');
@@ -87,6 +85,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
         title: id ? id.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : `LeetCode Problem #${id}`,
         difficulty: 'MEDIUM',
         companyName: '',
+        isPlaceholder: true,
         url: `https://leetcode.com/problems/${id}/`
       };
     });
@@ -96,17 +95,18 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
   const bookmarkList = useMemo(() => hydrateIds(tracker.bookmarks), [tracker.bookmarks, allProblemsMap]);
   const catalogList = useMemo(() => Array.from(allProblemsMap.values()), [allProblemsMap]);
 
-  // Global solved difficulty counts for the Summary Strip
+  // Global solved difficulty counts for the Summary Strip (exclude placeholder metadata while catalog is loading)
   const solvedDifficultyCounts = useMemo(() => {
     let easy = 0, medium = 0, hard = 0;
     solvedList.forEach(p => {
+      if (p.isPlaceholder || !allProblemsMap.has(p.id)) return;
       const diff = (p.difficulty || '').toUpperCase();
       if (diff === 'EASY') easy++;
       else if (diff === 'HARD') hard++;
       else medium++;
     });
     return { easy, medium, hard };
-  }, [solvedList]);
+  }, [solvedList, allProblemsMap]);
 
   const currentDisplayList = useMemo(() => {
     if (filterMode === 'solved') return solvedList;
@@ -140,6 +140,12 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
 
   const totalPages = Math.max(1, Math.ceil(filteredProblems.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
   const paginatedProblems = useMemo(() => {
     const start = (safePage - 1) * PAGE_SIZE;
     return filteredProblems.slice(start, start + PAGE_SIZE);
@@ -166,35 +172,30 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
   const hardPct = diffTotal > 0 ? (solvedDifficultyCounts.hard / diffTotal) * 100 : 0;
 
   return (
-    <div className="tracker-workbench-shell animate-fade-in">
+    <div className={embedded ? 'animate-fade-in' : 'tracker-workbench-shell animate-fade-in'} style={embedded ? { display: 'flex', flexDirection: 'column', gap: '1.15rem' } : undefined}>
       {/* 1. COMPACT HEADER */}
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.85rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+        {!embedded ? (
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
             Problem Tracker
           </h1>
-          <span style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            padding: '0.2rem 0.6rem',
-            borderRadius: '999px',
-            fontSize: '0.7rem',
-            fontWeight: 600,
-            color: isSupabaseConfigured ? 'var(--easy-color)' : 'var(--text-muted)',
-            background: isSupabaseConfigured ? 'var(--easy-bg)' : 'var(--bg-secondary)',
-            border: `1px solid ${isSupabaseConfigured ? 'var(--easy-border)' : 'var(--border-color)'}`
-          }}>
-            <ShieldCheck size={12} />
-            {isSupabaseConfigured ? 'Cloud Synced' : 'Local Storage'}
-          </span>
-        </div>
+        ) : (
+          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+            Personal Problem Progress &amp; Target Company Queue
+          </div>
+        )}
 
         {/* Overflow Menu for Backup & Destructive Actions */}
         <div ref={overflowRef} style={{ position: 'relative' }}>
           <button
             type="button"
-            onClick={() => setIsOverflowOpen(prev => !prev)}
+            onClick={() => {
+              setIsOverflowOpen(prev => {
+                const next = !prev;
+                if (!next) setConfirmClearData(false);
+                return next;
+              });
+            }}
             className="btn btn-secondary"
             style={{ padding: '0.45rem 0.75rem', fontSize: '0.8rem' }}
             aria-label="More tracker actions"
@@ -224,6 +225,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
                 type="button"
                 onClick={() => {
                   tracker.exportData();
+                  setConfirmClearData(false);
                   setIsOverflowOpen(false);
                 }}
                 style={{
@@ -317,7 +319,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
             <span style={{ color: 'var(--text-dim)', fontWeight: 500 }}>/</span>
             <span style={{ color: 'var(--hard-color)' }}>{solvedDifficultyCounts.hard}</span>
           </div>
-          <div style={{ height: '5px', borderRadius: '999px', background: 'var(--bg-secondary)', overflow: 'hidden', display: 'flex', marginTop: '0.5rem' }}>
+          <div style={{ height: '5px', borderRadius: '3px', background: 'var(--bg-secondary)', overflow: 'hidden', display: 'flex', marginTop: '0.5rem' }}>
             {easyPct > 0 && <div style={{ width: `${easyPct}%`, background: '#22c55e' }} />}
             {medPct > 0 && <div style={{ width: `${medPct}%`, background: 'rgba(217, 155, 38, 0.8)' }} />}
             {hardPct > 0 && <div style={{ width: `${hardPct}%`, background: '#ef4444' }} />}
@@ -392,6 +394,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
               value={selectedCompanyId}
               onChange={(e) => setSelectedCompanyId(e.target.value)}
               aria-label="Filter by company"
+              className="tracker-select"
               style={{
                 background: 'var(--bg-secondary)',
                 border: '1px solid var(--border-color)',
@@ -400,7 +403,6 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.8rem',
                 fontWeight: 600,
-                outline: 'none',
                 cursor: 'pointer',
                 maxWidth: '185px'
               }}
@@ -415,6 +417,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
               value={selectedDifficulty}
               onChange={(e) => setSelectedDifficulty(e.target.value)}
               aria-label="Filter by difficulty"
+              className="tracker-select"
               style={{
                 background: 'var(--bg-secondary)',
                 border: '1px solid var(--border-color)',
@@ -423,7 +426,6 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '0.8rem',
                 fontWeight: 600,
-                outline: 'none',
                 cursor: 'pointer'
               }}
             >
@@ -526,12 +528,12 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
               const isSolved = tracker.isSolved(problem.id);
               const isBookmarked = tracker.isBookmarked(problem.id);
               const diffUpper = (problem.difficulty || 'MEDIUM').toUpperCase();
-              const diffColor = diffUpper === 'EASY'
-                ? 'var(--easy-color)'
-                : (diffUpper === 'HARD' ? 'var(--hard-color)' : '#d99b26');
-              const diffBg = diffUpper === 'EASY'
-                ? 'rgba(34, 197, 94, 0.1)'
-                : (diffUpper === 'HARD' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(217, 155, 38, 0.1)');
+              const diffClass = diffUpper === 'EASY'
+                ? 'diff-indicator-easy'
+                : (diffUpper === 'HARD' ? 'diff-indicator-hard' : 'diff-indicator-medium');
+              const diffLabel = diffUpper === 'EASY'
+                ? 'Easy'
+                : (diffUpper === 'HARD' ? 'Hard' : 'Medium');
               const displayedCompany = selectedCompanyId
                 ? (companyNameLookup.get(selectedCompanyId) || problem.companyName)
                 : problem.companyName;
@@ -585,18 +587,11 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
                     </div>
                   </div>
 
-                  {/* Right: Muted Difficulty Badge + Independent Bookmark Toggle */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexShrink: 0 }}>
-                    <span style={{
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '999px',
-                      fontSize: '0.675rem',
-                      fontWeight: 700,
-                      color: diffColor,
-                      background: diffBg,
-                      border: '1px solid var(--border-color)'
-                    }}>
-                      {diffUpper}
+                  {/* Right: Clean Dot Difficulty Indicator + Independent Bookmark Toggle */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexShrink: 0 }}>
+                    <span className={`diff-indicator ${diffClass}`}>
+                      <span className="diff-dot" />
+                      {diffLabel}
                     </span>
 
                     <button
@@ -645,7 +640,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
               <button
                 type="button"
                 disabled={safePage <= 1}
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
                 className="btn btn-secondary"
                 style={{ padding: '0.35rem 0.7rem', fontSize: '0.775rem' }}
               >
@@ -658,7 +653,7 @@ export function MyTrackerView({ tracker, problemsMap, isLoadingProblems = false,
               <button
                 type="button"
                 disabled={safePage >= totalPages}
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
                 className="btn btn-secondary"
                 style={{ padding: '0.35rem 0.7rem', fontSize: '0.775rem' }}
               >

@@ -55,7 +55,7 @@ export function CompanyComparator({ companies }) {
           </div>
           <div>
             <h4 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>{comp.name}</h4>
-            <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>{comp.categories[0]}</span>
+            <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500 }}>{comp.categories[0]}</span>
           </div>
         </div>
 
@@ -88,14 +88,17 @@ export function CompanyComparator({ companies }) {
           </div>
         </div>
 
-        {/* Top Topics */}
+        {/* Top Topics inline text */}
         <div>
           <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.35rem' }}>Top Asked Topics</span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-main)', lineHeight: 1.5 }}>
             {comp.topTopics.map((t, i) => (
-              <span key={i} className={`badge ${commonTopics.includes(t) ? 'badge-easy' : 'badge-neutral'}`} style={{ fontSize: '0.65rem' }}>
-                {t}
-              </span>
+              <React.Fragment key={i}>
+                {i > 0 && <span style={{ color: 'var(--text-dim)', margin: '0 0.35rem' }}>•</span>}
+                <span style={{ color: commonTopics.includes(t) ? 'var(--easy-color)' : 'var(--text-muted)', fontWeight: commonTopics.includes(t) ? 600 : 400 }}>
+                  {t}
+                </span>
+              </React.Fragment>
             ))}
           </div>
         </div>

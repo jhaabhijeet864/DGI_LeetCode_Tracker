@@ -57,7 +57,7 @@ export function SectorDifficultyMatrix({ companies }) {
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>{sec.name}</span>
-              <span className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>{sec.count} Companies</span>
+              <span style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 600 }}>{sec.count} Companies</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-muted)' }}>

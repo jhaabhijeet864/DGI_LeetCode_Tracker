@@ -66,17 +66,11 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
               <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-main)', lineHeight: 1.2 }}>
                 {name}
               </h3>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginTop: '0.25rem' }}>
-                {categories.slice(0, 1).map((cat, idx) => (
-                  <span 
-                    key={idx} 
-                    className="badge badge-neutral"
-                    style={{ fontSize: '0.65rem' }}
-                  >
-                    {cat}
-                  </span>
-                ))}
-              </div>
+              {categories[0] && (
+                <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', marginTop: '0.2rem', fontWeight: 500 }}>
+                  {categories[0]}
+                </div>
+              )}
             </div>
           </div>
 
@@ -144,18 +138,10 @@ export function CompanyCard({ company, onSelect, solvedInCompanyCount }) {
           </div>
         </div>
 
-        {/* Top Topics Pills */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-          {topTopics.slice(0, 3).map((topic, i) => (
-            <span key={i} className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>
-              {topic}
-            </span>
-          ))}
-          {topTopics.length > 3 && (
-            <span className="badge badge-neutral" style={{ fontSize: '0.65rem', opacity: 0.6 }}>
-              +{topTopics.length - 3}
-            </span>
-          )}
+        {/* Top Topics inline metadata (zero pill badges) */}
+        <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+          {topTopics.slice(0, 3).join(' • ')}
+          {topTopics.length > 3 ? ` (+${topTopics.length - 3})` : ''}
         </div>
       </div>
 

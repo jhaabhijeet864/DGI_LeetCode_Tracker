@@ -132,17 +132,45 @@ body {
   border-color: var(--border-highlight);
 }
 
-/* Badge System */
+/* Flat Tag & Difficulty Indicator System (zero capsule pill badges) */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius-full);
+  padding: 0.16rem 0.45rem;
+  border-radius: 4px;
   font-size: 0.725rem;
   font-weight: 600;
   letter-spacing: 0.01em;
 }
+
+.diff-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.diff-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.diff-indicator-easy { color: var(--easy-color); }
+.diff-indicator-easy .diff-dot { background: var(--easy-color); }
+
+.diff-indicator-medium { color: var(--medium-color); }
+.diff-indicator-medium .diff-dot { background: var(--medium-color); }
+
+.diff-indicator-hard { color: var(--hard-color); }
+.diff-indicator-hard .diff-dot { background: var(--hard-color); }
+
+.diff-indicator-neutral { color: var(--text-muted); }
+.diff-indicator-neutral .diff-dot { background: var(--text-dim); }
 
 .badge-easy {
   color: var(--easy-color);
@@ -523,6 +551,12 @@ select option {
   border-color: var(--border-highlight);
 }
 
+.tracker-select:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+  border-color: #f97316;
+}
+
 @media (max-width: 900px) {
   .tracker-summary-strip {
     grid-template-columns: 1fr;
@@ -538,5 +572,82 @@ select option {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.6rem;
+  }
+}
+
+/* ==========================================================================
+   Unified Analytics & Tracking Workspace (/analytics) & About (/about)
+   ========================================================================== */
+.analytics-workspace-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 3rem;
+}
+
+.analytics-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 0.25rem;
+}
+
+.analytics-subtab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.analytics-subtab-btn:hover {
+  color: var(--text-main);
+}
+
+.analytics-subtab-btn.active {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-color: var(--border-highlight);
+}
+
+.about-page-shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding-bottom: 3rem;
+}
+
+.about-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.about-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .about-grid-3,
+  .about-grid-2 {
+    grid-template-columns: 1fr;
   }
 }

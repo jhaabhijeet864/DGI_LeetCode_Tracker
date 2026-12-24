@@ -56,7 +56,7 @@ function loadActivityFromStorage(activityKey, allowLegacyFallback = false) {
 }
 
 export function useUserTracker(problemsData = null) {
-  const { user } = useAuth();
+  const { user, isAuthenticated, openAuthModal, showToast } = useAuth();
   const { scope, solvedKey, bookmarksKey, activityKey } = useMemo(() => getTrackerStorageKeys(user), [user?.id, user?.email, user?.isGuest]);
 
   const [solved, setSolved] = useState(() => loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
@@ -235,6 +235,11 @@ export function useUserTracker(problemsData = null) {
   };
 
   const toggleSolved = (problemId) => {
+    if (!isAuthenticated) {
+      showToast?.('Sign in or create a student account to track solved problems.', 'error');
+      openAuthModal?.('login');
+      return;
+    }
     const isAdding = !solved.has(problemId);
     const next = new Set(solved);
     if (isAdding) {
@@ -248,6 +253,11 @@ export function useUserTracker(problemsData = null) {
   };
 
   const toggleBookmark = (problemId) => {
+    if (!isAuthenticated) {
+      showToast?.('Sign in or create a student account to bookmark problems.', 'error');
+      openAuthModal?.('login');
+      return;
+    }
     const next = new Set(bookmarks);
     if (next.has(problemId)) {
       next.delete(problemId);

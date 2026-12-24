@@ -8,6 +8,7 @@ import { CompanyDetailView } from './components/CompanyDetailView';
 import { LockedFeatureGate } from './components/LockedFeatureGate';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
+import { ProfileOnboardingPrompt } from './components/ProfileOnboardingPrompt';
 import { useUserTracker } from './hooks/useUserTracker';
 import { loadProblemsDataset } from './services/problemsLoaderService';
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
@@ -17,9 +18,9 @@ import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
 
 // Lazy-loaded secondary & institutional portal views for <500 kB chunk splitting
-const AnalyticsView = lazy(() => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView })));
-const MyTrackerView = lazy(() => import('./components/MyTrackerView').then(m => ({ default: m.MyTrackerView })));
+const AnalyticsAndTrackerView = lazy(() => import('./components/AnalyticsAndTrackerView').then(m => ({ default: m.AnalyticsAndTrackerView })));
 const ProfileView = lazy(() => import('./components/ProfileView').then(m => ({ default: m.ProfileView })));
+const AboutView = lazy(() => import('./components/AboutView').then(m => ({ default: m.AboutView })));
 const HODExecutiveView = lazy(() => import('./components/portal/HODExecutiveView').then(m => ({ default: m.HODExecutiveView })));
 const FacultyCohortView = lazy(() => import('./components/portal/FacultyCohortView').then(m => ({ default: m.FacultyCohortView })));
 const StudentInspectorPageView = lazy(() => import('./components/portal/StudentInspectorPageView').then(m => ({ default: m.StudentInspectorPageView })));
@@ -79,6 +80,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
       />
 
       <main className="app-container" style={{ flex: 1, paddingTop: '1.5rem' }}>
+        <ProfileOnboardingPrompt />
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route 
@@ -109,33 +111,26 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
               path="/analytics" 
               element={
                 <LockedFeatureGate
-                  title="Unlock Analytics & Insights"
-                  description="Sign in or create a free account to view company DSA problem volume, topic distributions, and difficulty analytics."
+                  title="Unlock Analytics & Problem Tracking"
+                  description="Sign in or create an account to track solved problems, company progress, and interview analytics."
                 >
-                  <AnalyticsView
+                  <AnalyticsAndTrackerView
+                    tracker={tracker}
+                    problemsMap={problemsData || {}}
+                    isLoadingProblems={isLoadingProblems}
                     companies={companiesData}
                     topics={topicsData}
-                    solvedCount={tracker.solvedCount}
-                    activityHistory={tracker.activityHistory}
                   />
                 </LockedFeatureGate>
               } 
             />
             <Route 
               path="/tracker" 
-              element={
-                <LockedFeatureGate
-                  title="Unlock Personal Study Tracker"
-                  description="Sign in or create a free account to log your solved problems, save bookmarked questions, and track your interview readiness."
-                >
-                  <MyTrackerView
-                    tracker={tracker}
-                    problemsMap={problemsData || {}}
-                    isLoadingProblems={isLoadingProblems}
-                    companies={companiesData}
-                  />
-                </LockedFeatureGate>
-              } 
+              element={<Navigate to="/analytics?tab=tracker" replace />} 
+            />
+            <Route 
+              path="/about" 
+              element={<AboutView />} 
             />
             <Route 
               path="/profile" 

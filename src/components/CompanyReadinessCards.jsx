@@ -37,7 +37,9 @@ export function CompanyReadinessCards({
         }
       }
       setTargetCompanyIds(DEFAULT_TARGETS);
-    } catch (e) {}
+    } catch (e) {
+      setTargetCompanyIds(DEFAULT_TARGETS);
+    }
   }, [user?.id, user?.email]);
 
   const persistTargets = (nextIds) => {
@@ -208,11 +210,11 @@ export function CompanyReadinessCards({
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <div style={{ flex: 1, height: '6px', borderRadius: '999px', background: 'var(--bg-card)', overflow: 'hidden' }}>
+                  <div style={{ flex: 1, height: '5px', borderRadius: '3px', background: 'var(--bg-card)', overflow: 'hidden' }}>
                     <div style={{
                       width: `${Math.max(pct, solved > 0 ? 3 : 0)}%`,
                       height: '100%',
-                      borderRadius: '999px',
+                      borderRadius: '3px',
                       background: pct >= 50 ? 'var(--easy-color)' : (isActive ? '#f97316' : 'rgba(255, 255, 255, 0.35)'),
                       transition: 'width 0.25s ease'
                     }} />
