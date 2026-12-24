@@ -442,3 +442,101 @@ select option {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Tracker Workbench Layout (/tracker)
+   ========================================================================== */
+.tracker-workbench-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding-bottom: 3rem;
+}
+
+.tracker-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+.tracker-company-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.tracker-company-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.16s ease, transform 0.14s ease, background-color 0.16s ease;
+}
+
+.tracker-company-card:hover,
+.tracker-company-card:focus-visible {
+  border-color: rgba(249, 115, 22, 0.55);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.tracker-company-card.active {
+  border-color: #f97316;
+  background: rgba(249, 115, 22, 0.06);
+}
+
+.tracker-explorer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tracker-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.tracker-problem-row {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  transition: border-color 0.15s ease;
+}
+
+.tracker-problem-row:hover {
+  border-color: var(--border-highlight);
+}
+
+@media (max-width: 900px) {
+  .tracker-summary-strip {
+    grid-template-columns: 1fr;
+  }
+  .tracker-filter-controls {
+    width: 100%;
+    justify-content: stretch;
+  }
+}
+
+@media (max-width: 639px) {
+  .tracker-problem-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+}

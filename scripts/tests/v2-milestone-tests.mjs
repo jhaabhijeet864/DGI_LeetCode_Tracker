@@ -491,3 +491,19 @@ test('Profile Dashboard Redesign: full-width /profile dashboard, separated /prof
   assert.match(cssSrc, /@media\s*\(max-width:\s*1199px\)/, 'index.css must define 1199px responsive breakpoint');
   assert.match(cssSrc, /@media\s*\(max-width:\s*767px\)/, 'index.css must define 767px responsive breakpoint');
 });
+
+test('Tracker Workbench Redesign: compact summary strip, interactive Company Progress, and Explorer filters/pagination', () => {
+  const trackerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/MyTrackerView.jsx'), 'utf-8');
+  assert.match(trackerSrc, /tracker-workbench-shell/, 'MyTrackerView must use tracker-workbench-shell');
+  assert.match(trackerSrc, /tracker-summary-strip/, 'MyTrackerView must render compact summary strip');
+  assert.match(trackerSrc, /problemCompaniesMap/, 'MyTrackerView must track full multi-company membership per problem');
+  assert.match(trackerSrc, /selectedCompanyId/, 'MyTrackerView must support company filtering');
+  assert.match(trackerSrc, /PAGE_SIZE/, 'MyTrackerView must paginate large problem lists');
+
+  const companyCardSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/CompanyReadinessCards.jsx'), 'utf-8');
+  assert.match(companyCardSrc, /Company Progress/, 'CompanyReadinessCards heading must be Company Progress');
+  assert.match(companyCardSrc, /onSelectCompany/, 'CompanyReadinessCards must support interactive company filter selection');
+
+  const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf-8');
+  assert.match(cssSrc, /\.tracker-workbench-shell/, 'index.css must define .tracker-workbench-shell');
+});
