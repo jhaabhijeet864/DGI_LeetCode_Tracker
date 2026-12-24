@@ -74,13 +74,13 @@ export function ProblemTable({
   const getDifficultyBadge = (difficulty) => {
     switch (difficulty) {
       case 'EASY':
-        return <span className="badge badge-easy">Easy</span>;
+        return <span className="diff-indicator diff-indicator-easy"><span className="diff-dot" />Easy</span>;
       case 'MEDIUM':
-        return <span className="badge badge-medium">Medium</span>;
+        return <span className="diff-indicator diff-indicator-medium"><span className="diff-dot" />Medium</span>;
       case 'HARD':
-        return <span className="badge badge-hard">Hard</span>;
+        return <span className="diff-indicator diff-indicator-hard"><span className="diff-dot" />Hard</span>;
       default:
-        return <span className="badge badge-neutral">{difficulty}</span>;
+        return <span className="diff-indicator diff-indicator-neutral"><span className="diff-dot" />{difficulty}</span>;
     }
   };
 
@@ -316,20 +316,13 @@ export function ProblemTable({
                     </div>
                   </td>
 
-                  {/* Topics Pills */}
+                  {/* Topics inline list (zero pill badges) */}
                   <td style={{ padding: '0.85rem 1rem' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                      {p.topics && p.topics.slice(0, 3).map((t, i) => (
-                        <span key={i} className="badge badge-neutral" style={{ fontSize: '0.65rem' }}>
-                          {t}
-                        </span>
-                      ))}
-                      {p.topics && p.topics.length > 3 && (
-                        <span className="badge badge-neutral" style={{ fontSize: '0.65rem', opacity: 0.6 }}>
-                          +{p.topics.length - 3}
-                        </span>
-                      )}
-                    </div>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                      {p.topics && p.topics.length > 0
+                        ? `${p.topics.slice(0, 3).join(' • ')}${p.topics.length > 3 ? ` (+${p.topics.length - 3})` : ''}`
+                        : '—'}
+                    </span>
                   </td>
 
                   {/* LeetCode External Link */}
