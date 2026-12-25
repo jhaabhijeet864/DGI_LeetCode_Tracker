@@ -491,3 +491,73 @@ test('Profile Dashboard Redesign: full-width /profile dashboard, separated /prof
   assert.match(cssSrc, /@media\s*\(max-width:\s*1199px\)/, 'index.css must define 1199px responsive breakpoint');
   assert.match(cssSrc, /@media\s*\(max-width:\s*767px\)/, 'index.css must define 767px responsive breakpoint');
 });
+
+test('Tracker Workbench Redesign: compact summary strip, interactive Company Progress, and Explorer filters/pagination', () => {
+  const trackerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/MyTrackerView.jsx'), 'utf-8');
+  assert.match(trackerSrc, /tracker-workbench-shell/, 'MyTrackerView must use tracker-workbench-shell');
+  assert.match(trackerSrc, /tracker-summary-strip/, 'MyTrackerView must render compact summary strip');
+  assert.match(trackerSrc, /problemCompaniesMap/, 'MyTrackerView must track full multi-company membership per problem');
+  assert.match(trackerSrc, /selectedCompanyId/, 'MyTrackerView must support company filtering');
+  assert.match(trackerSrc, /PAGE_SIZE/, 'MyTrackerView must paginate large problem lists');
+
+  const companyCardSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/CompanyReadinessCards.jsx'), 'utf-8');
+  assert.match(companyCardSrc, /Company Progress/, 'CompanyReadinessCards heading must be Company Progress');
+  assert.match(companyCardSrc, /onSelectCompany/, 'CompanyReadinessCards must support interactive company filter selection');
+
+  const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf-8');
+  assert.match(cssSrc, /\.tracker-workbench-shell/, 'index.css must define .tracker-workbench-shell');
+});
+
+test('Top-Level Website Restructure: 4 core navbar tabs, unified /analytics workspace, /about page, and zero pill badges', () => {
+  const headerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/Header.jsx'), 'utf-8');
+  assert.match(headerSrc, /\bCompanies\b/, 'Header must render Companies tab');
+  assert.match(headerSrc, /\bAnalytics\b/, 'Header must render Analytics tab');
+  assert.match(headerSrc, /\bProfile\b/, 'Header must render Profile tab');
+  assert.match(headerSrc, /\bAbout\b/, 'Header must render About tab');
+  assert.ok(!headerSrc.includes('borderRadius: \'999px\''), 'Header must not contain 999px solved-count pill badges');
+
+  const appSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/App.jsx'), 'utf-8');
+  assert.match(appSrc, /path="\/analytics"/, 'App.jsx must route /analytics');
+  assert.match(appSrc, /path="\/tracker"[\s\S]*?<Navigate\s+to="\/analytics\?tab=tracker"/, 'App.jsx must redirect /tracker to /analytics?tab=tracker');
+  assert.match(appSrc, /path="\/about"/, 'App.jsx must route /about');
+
+  const unifiedSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/AnalyticsAndTrackerView.jsx'), 'utf-8');
+  assert.match(unifiedSrc, /Problem Tracker/, 'Unified Analytics workspace must include Problem Tracker mode');
+  assert.match(unifiedSrc, /Intelligence &amp; Insights/, 'Unified Analytics workspace must include Intelligence & Insights mode');
+
+  const aboutSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/AboutView.jsx'), 'utf-8');
+  assert.match(aboutSrc, /About DGI LeetCode Tracker/, 'AboutView must render institutional platform overview');
+
+  const trackerSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/MyTrackerView.jsx'), 'utf-8');
+  assert.ok(!trackerSrc.includes('Cloud Synced'), 'MyTrackerView must not render Cloud Synced pill badge');
+
+  // Verify zero capsule pill badges remain in main views
+  const filesWithoutPills = [
+    'src/components/Header.jsx',
+    'src/components/Footer.jsx',
+    'src/components/MyTrackerView.jsx',
+    'src/components/ProfileView.jsx',
+    'src/components/CategoryFilterBar.jsx',
+    'src/components/CompanyCard.jsx',
+    'src/components/CompanyDetailView.jsx',
+    'src/components/ProblemTable.jsx'
+  ];
+  for (const relPath of filesWithoutPills) {
+    const content = fs.readFileSync(path.join(ROOT_DIR, relPath), 'utf-8');
+    assert.ok(!content.includes('999px') && !content.includes('9999px') && !content.includes('var(--radius-full)'), `${relPath} must not contain capsule pill styling`);
+  }
+
+  const cssSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/index.css'), 'utf-8');
+  assert.match(cssSrc, /\.diff-indicator/, 'index.css must define .diff-indicator dot labels');
+  assert.match(cssSrc, /\.analytics-subtabs/, 'index.css must define .analytics-subtabs switcher');
+
+  const trackerHookSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/hooks/useUserTracker.js'), 'utf-8');
+  assert.match(trackerHookSrc, /if\s*\(!isAuthenticated\)[\s\S]*?openAuthModal\?\.\('login'\)/, 'useUserTracker must prompt login when logged-out user clicks Solved or Bookmark');
+
+  const onboardingSrc = fs.readFileSync(path.join(ROOT_DIR, 'src/components/ProfileOnboardingPrompt.jsx'), 'utf-8');
+  assert.match(onboardingSrc, /University Roll No\./, 'Onboarding prompt must check University Roll No.');
+  assert.match(onboardingSrc, /LeetCode Handle/, 'Onboarding prompt must check LeetCode Handle');
+  assert.match(onboardingSrc, /GitHub Handle/, 'Onboarding prompt must check GitHub Handle');
+  assert.match(onboardingSrc, /LinkedIn Profile/, 'Onboarding prompt must check LinkedIn Profile');
+  assert.match(appSrc, /ProfileOnboardingPrompt/, 'App.jsx must mount ProfileOnboardingPrompt for incomplete profiles');
+});

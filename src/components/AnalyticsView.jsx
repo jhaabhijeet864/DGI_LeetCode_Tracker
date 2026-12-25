@@ -1,12 +1,11 @@
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { BarChart3, TrendingUp, Layers, Code, Hash } from 'lucide-react';
-import { ActivityHeatmap } from './ActivityHeatmap';
 import { CompanyComparator } from './CompanyComparator';
 import { TopicHeatmapMatrix } from './TopicHeatmapMatrix';
 import { SectorDifficultyMatrix } from './SectorDifficultyMatrix';
 
-export function AnalyticsView({ companies, topics, solvedCount = 0, activityHistory = null }) {
+export function AnalyticsView({ companies, topics, embedded = false }) {
   // Top 10 Companies by question count
   const topCompaniesData = companies.slice(0, 10).map(c => ({
     name: c.name,
@@ -23,22 +22,24 @@ export function AnalyticsView({ companies, topics, solvedCount = 0, activityHist
   }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
-      {/* 1. Top Hero Header: Interview Intelligence & Analytics */}
-      <div className="glass-card" style={{ padding: '2rem 1.75rem', borderRadius: 'var(--radius-lg)' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.4rem', letterSpacing: '-0.02em' }}>
-          Interview Intelligence & Analytics
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-          Actionable breakdown of company question volumes, industry difficulty expectations, and DSA topic patterns.
-        </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      {/* Benchmark Stat Cards */}
+      <div className={!embedded ? 'glass-card' : undefined} style={!embedded ? { padding: '2rem 1.75rem', borderRadius: 'var(--radius-lg)' } : undefined}>
+        {!embedded && (
+          <>
+            <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: '0.4rem', letterSpacing: '-0.02em' }}>
+              Interview Intelligence &amp; Analytics
+            </h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', marginBottom: '1.5rem' }}>
+              Actionable breakdown of company question volumes, industry difficulty expectations, and DSA topic patterns.
+            </p>
+          </>
+        )}
 
-        {/* Quick Stat Cards */}
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '1rem',
-          marginTop: '1.5rem'
+          gap: '1rem'
         }}>
           <div style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-color)', padding: '1.1rem', borderRadius: 'var(--radius-md)' }}>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -69,10 +70,7 @@ export function AnalyticsView({ companies, topics, solvedCount = 0, activityHist
         </div>
       </div>
 
-      {/* 2. LeetCode / GitHub Year-Long Orange Activity Heatmap */}
-      <ActivityHeatmap solvedCount={solvedCount} activityHistory={activityHistory} />
-
-      {/* 3. Head-to-Head Company Comparator */}
+      {/* Head-to-Head Company Comparator */}
       <CompanyComparator companies={companies} />
 
       {/* 4. Industry Sector Difficulty Ratios */}
