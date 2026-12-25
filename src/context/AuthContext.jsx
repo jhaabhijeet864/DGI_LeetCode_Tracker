@@ -144,6 +144,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
   const [authSuccessMsg, setAuthSuccessMsg] = useState('');
   const [isAuthLoading, setIsAuthLoading] = useState(false);
+  const [isAuthInitializing, setIsAuthInitializing] = useState(() => Boolean(isSupabaseConfigured && supabase));
   const [toast, setToast] = useState(null);
   const isVerifyingFacultyLoginRef = useRef(false);
   const sessionGenerationRef = useRef(0);
@@ -163,14 +164,21 @@ export function AuthProvider({ children }) {
 
   // Synchronize Supabase Auth Session on mount
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setIsAuthInitializing(false);
+      return;
+    }
     let isMounted = true;
 
     try {
       const startGen = sessionGenerationRef.current;
       const startEventSeq = latestAuthEventIdRef.current;
       supabase.auth.getSession().then(async ({ data: { session }, error }) => {
-        if (error || !isMounted) return;
+        if (!isMounted) return;
+        if (error) {
+          setIsAuthInitializing(false);
+          return;
+        }
         if (session?.user) {
           const { user: mappedUser } = await resolveSupabaseUserWithRole(session.user);
           if (!isMounted || sessionGenerationRef.current !== startGen || latestAuthEventIdRef.current !== startEventSeq) {
@@ -181,9 +189,32 @@ export function AuthProvider({ children }) {
           if (!STAFF_ROLES.includes(mappedUser.role)) {
             academicDataService.registerOrSyncStudent(mappedUser);
           }
+        } else {
+          // Session expired or absent: clear any stale Supabase-backed identity or staff role in localStorage
+          if (!isMounted || sessionGenerationRef.current !== startGen || latestAuthEventIdRef.current !== startEventSeq) {
+            return;
+          }
+          setUser(prev => {
+            if (!prev) return null;
+            const isLocalOfflineUser = String(prev.id || '').startsWith('usr_') && !STAFF_ROLES.includes(prev.role);
+            if (!isLocalOfflineUser) {
+              try {
+                localStorage.removeItem(STORAGE_KEY_AUTH);
+                localStorage.removeItem(STORAGE_KEY_ROLE);
+              } catch (e) {}
+              return null;
+            }
+            return prev;
+          });
+          setRole('student');
         }
-      }).catch(() => {});
-    } catch (e) {}
+        if (isMounted) setIsAuthInitializing(false);
+      }).catch(() => {
+        if (isMounted) setIsAuthInitializing(false);
+      });
+    } catch (e) {
+      setIsAuthInitializing(false);
+    }
 
     try {
       const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
@@ -633,11 +664,12 @@ export function AuthProvider({ children }) {
     setUser(updatedUser);
     academicDataService.registerOrSyncStudent(updatedUser);
 
+    let cloudSaveFailed = false;
     if (isSupabaseConfigured && supabase && user?.id && !user.isGuest) {
       try {
         const newAvatar = updates.avatar || user.avatar;
         const safeAvatar = newAvatar && newAvatar.length < 35000 ? newAvatar : null;
-        await supabase.auth.updateUser({
+        const { error: updateErr } = await supabase.auth.updateUser({
           data: {
             full_name: updates.name || user.name,
             avatar_url: safeAvatar,
@@ -652,10 +684,19 @@ export function AuthProvider({ children }) {
             summary: updates.summary || user.summary
           }
         });
-      } catch (e) {}
+        if (updateErr) {
+          cloudSaveFailed = true;
+        }
+      } catch (e) {
+        cloudSaveFailed = true;
+      }
     }
 
-    showToast('Profile changes saved successfully.');
+    if (cloudSaveFailed) {
+      showToast('Profile saved locally, but cloud session sync encountered an error.', 'error');
+    } else {
+      showToast('Profile changes saved successfully.');
+    }
     return updatedUser;
   };
 
@@ -696,17 +737,24 @@ export function AuthProvider({ children }) {
       localStorage.removeItem('dgi_user_topic_progress');
       localStorage.removeItem('algovault_solved_problems');
       localStorage.removeItem('algovault_bookmarked_problems');
+      localStorage.removeItem('dgi_academic_students_store');
+      localStorage.removeItem('dgi_academic_assignments_store');
 
       Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('dgi_user_profile_')) {
+        if (
+          key.startsWith('dgi_user_profile_') ||
+          key.startsWith('dgi_sync_cache_') ||
+          key.startsWith('dgi_lc_sync_time_')
+        ) {
           localStorage.removeItem(key);
         }
       });
     } catch (e) {}
 
-    // 3. Clear local avatar synchronization in academic service
+    // 3. Clear local avatar and roster synchronization in academic service (prevents shared-PC roster leak)
     try {
       academicDataService.clearLocalProfileSync();
+      academicDataService.students = [];
     } catch (e) {}
 
     // 4. Reset in-memory session states
@@ -758,6 +806,7 @@ export function AuthProvider({ children }) {
       authError,
       authSuccessMsg,
       isAuthLoading,
+      isAuthInitializing,
       openAuthModal,
       closeAuthModal,
       showToast,

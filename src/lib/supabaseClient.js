@@ -74,7 +74,11 @@ function initSupabase() {
   const envUrl = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_SUPABASE_URL : '';
   const envKey = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env.VITE_SUPABASE_ANON_KEY : '';
 
-  const rawKey = (envKey && envKey.startsWith('eyJ')) ? envKey.trim() : DEFAULT_SUPABASE_ANON_KEY;
+  const hasExplicitKey = Boolean(envKey && envKey.trim().startsWith('eyJ'));
+  const hasExplicitUrl = Boolean(envUrl && envUrl.trim());
+  const isUsingFallback = !hasExplicitKey || !hasExplicitUrl;
+
+  const rawKey = hasExplicitKey ? envKey.trim() : DEFAULT_SUPABASE_ANON_KEY;
   const resolvedUrl = resolveSupabaseUrl(envUrl, rawKey);
 
   try {
@@ -85,18 +89,19 @@ function initSupabase() {
         detectSessionInUrl: true
       }
     });
-    return { client, isConfigured: true, url: resolvedUrl };
+    return { client, isConfigured: true, url: resolvedUrl, isUsingFallback };
   } catch (e) {
     try {
       const fallbackClient = createClient(DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY);
-      return { client: fallbackClient, isConfigured: true, url: DEFAULT_SUPABASE_URL };
+      return { client: fallbackClient, isConfigured: true, url: DEFAULT_SUPABASE_URL, isUsingFallback: true };
     } catch (fallbackErr) {
-      return { client: null, isConfigured: false, url: DEFAULT_SUPABASE_URL };
+      return { client: null, isConfigured: false, url: DEFAULT_SUPABASE_URL, isUsingFallback: true };
     }
   }
 }
 
-const { client, isConfigured } = initSupabase();
+const { client, isConfigured, isUsingFallback } = initSupabase();
 
 export const supabase = client;
 export const isSupabaseConfigured = isConfigured;
+export const isUsingFallbackSupabase = isUsingFallback;
