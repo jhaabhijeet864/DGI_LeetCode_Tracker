@@ -6,9 +6,20 @@
  */
 
 const GITHUB_USERNAME_REGEX = /^[a-zA-Z0-9-]{1,39}$/;
+const UPSTREAM_TIMEOUT_MS = 6500;
 
 export function isValidGitHubUsername(username) {
   return typeof username === 'string' && GITHUB_USERNAME_REGEX.test(username.trim());
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export default async function handler(req, res) {
@@ -36,9 +47,9 @@ export default async function handler(req, res) {
 
   try {
     const [userSettled, reposSettled, contribSettled] = await Promise.allSettled([
-      fetch(`https://api.github.com/users/${rawUsername}`, { headers }),
-      fetch(`https://api.github.com/users/${rawUsername}/repos?sort=pushed&per_page=8`, { headers }),
-      fetch(`https://github-contributions-api.jogruber.de/v4/${rawUsername}`)
+      fetchWithTimeout(`https://api.github.com/users/${rawUsername}`, { headers }),
+      fetchWithTimeout(`https://api.github.com/users/${rawUsername}/repos?sort=pushed&per_page=8`, { headers }),
+      fetchWithTimeout(`https://github-contributions-api.jogruber.de/v4/${rawUsername}`)
     ]);
 
     // Ensure primary user profile succeeded before proceeding or caching

@@ -6,6 +6,17 @@
  */
 
 const SYNC_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const CLIENT_FETCH_TIMEOUT_MS = 7000;
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = CLIENT_FETCH_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function readSyncCache(key) {
   try {
@@ -14,7 +25,7 @@ function readSyncCache(key) {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && parsed.ts && (Date.now() - parsed.ts) < SYNC_CACHE_TTL_MS && parsed.data) {
-      return parsed.data;
+      return { ...parsed.data, fromCache: true, cachedAt: new Date(parsed.ts).toISOString() };
     }
   } catch (e) {}
   return null;
@@ -108,7 +119,7 @@ export const profileSyncService = {
     if (typeof window !== 'undefined' && window.location) {
       try {
         const refreshParam = options.forceRefresh ? '&refresh=1' : '';
-        const bffRes = await fetch(`/api/leetcode?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
+        const bffRes = await fetchWithTimeout(`/api/leetcode?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
         if (bffRes.ok) {
           const bffData = await bffRes.json();
           if (bffData && bffData.status === 'success') {
@@ -116,12 +127,14 @@ export const profileSyncService = {
             const { currentStreak, activeDays } = calculateStreakAndActiveDays(parsedCalendar);
             const normalized = {
               source: bffData.source || 'serverless_leetcode_graphql',
+              syncedAt: bffData.syncedAt || new Date().toISOString(),
+              fromCache: false,
               totalSolved: bffData.totalSolved || 0,
               easySolved: bffData.easySolved || 0,
               mediumSolved: bffData.mediumSolved || 0,
               hardSolved: bffData.hardSolved || 0,
-              acceptanceRate: bffData.acceptanceRate || 64.0,
-              ranking: bffData.ranking || 150000,
+              acceptanceRate: bffData.acceptanceRate ?? null,
+              ranking: bffData.ranking ?? null,
               contestRating: bffData.contestRating || 0,
               currentStreak: typeof bffData.streak === 'number' ? bffData.streak : currentStreak,
               activeDays: typeof bffData.totalActiveDays === 'number' ? bffData.totalActiveDays : activeDays,
@@ -140,7 +153,7 @@ export const profileSyncService = {
 
     // Primary Fallback Engine: leetcode-stats-api
     try {
-      const response = await fetch(`https://leetcode-stats-api.herokuapp.com/${encodeURIComponent(cleanUsername)}`);
+      const response = await fetchWithTimeout(`https://leetcode-stats-api.herokuapp.com/${encodeURIComponent(cleanUsername)}`);
       if (response.ok) {
         const data = await response.json();
         if (data.status === 'success') {
@@ -149,12 +162,14 @@ export const profileSyncService = {
 
           const normalized = {
             source: 'live_leetcode_api',
+            syncedAt: new Date().toISOString(),
+            fromCache: false,
             totalSolved: data.totalSolved || 0,
             easySolved: data.easySolved || 0,
             mediumSolved: data.mediumSolved || 0,
             hardSolved: data.hardSolved || 0,
-            acceptanceRate: data.acceptanceRate || 62.5,
-            ranking: data.ranking || 150000,
+            acceptanceRate: data.acceptanceRate ?? null,
+            ranking: data.ranking ?? null,
             contestRating: data.contestRating || 0,
             currentStreak,
             activeDays,
@@ -169,7 +184,7 @@ export const profileSyncService = {
 
     // Secondary Fallback Engine: alfa-leetcode-api
     try {
-      const altRes = await fetch(`https://alfa-leetcode-api.onrender.com/userProfile/${encodeURIComponent(cleanUsername)}`);
+      const altRes = await fetchWithTimeout(`https://alfa-leetcode-api.onrender.com/userProfile/${encodeURIComponent(cleanUsername)}`);
       if (altRes.ok) {
         const altData = await altRes.json();
         if (altData.totalSolved !== undefined) {
@@ -178,12 +193,14 @@ export const profileSyncService = {
 
           const normalized = {
             source: 'live_alfa_proxy',
+            syncedAt: new Date().toISOString(),
+            fromCache: false,
             totalSolved: altData.totalSolved || 0,
             easySolved: altData.easySolved || 0,
             mediumSolved: altData.mediumSolved || 0,
             hardSolved: altData.hardSolved || 0,
-            acceptanceRate: altData.acceptanceRate || 65.0,
-            ranking: altData.ranking || 120000,
+            acceptanceRate: altData.acceptanceRate ?? null,
+            ranking: altData.ranking ?? null,
             contestRating: altData.contestRating || 0,
             currentStreak,
             activeDays,
@@ -224,7 +241,7 @@ export const profileSyncService = {
 
     // 2. Fallback to alfa-leetcode-api acSubmission endpoint (CORS-enabled GET)
     try {
-      const res = await fetch(`https://alfa-leetcode-api.onrender.com/${encodeURIComponent(cleanUsername)}/acSubmission?limit=20`);
+      const res = await fetchWithTimeout(`https://alfa-leetcode-api.onrender.com/${encodeURIComponent(cleanUsername)}/acSubmission?limit=20`);
       if (res.ok) {
         const data = await res.json();
         const submissions = data?.submission || [];
@@ -265,7 +282,7 @@ export const profileSyncService = {
     if (typeof window !== 'undefined' && window.location) {
       try {
         const refreshParam = options.forceRefresh ? '&refresh=1' : '';
-        const bffRes = await fetch(`/api/github?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
+        const bffRes = await fetchWithTimeout(`/api/github?username=${encodeURIComponent(cleanUsername)}${refreshParam}`);
         if (bffRes.ok) {
           const bffData = await bffRes.json();
           if (bffData && bffData.status === 'success') {
@@ -291,12 +308,6 @@ export const profileSyncService = {
             if (Array.isArray(bffData.repos)) {
               repos = bffData.repos.map(r => {
                 if (r.language) langSet.add(r.language);
-                if (r.pushed_at) {
-                  const pushDate = r.pushed_at.slice(0, 10);
-                  if (!githubCalendar[pushDate]) {
-                    githubCalendar[pushDate] = 1;
-                  }
-                }
                 return {
                   name: r.name,
                   description: r.description || 'Public GitHub software project',
@@ -316,25 +327,23 @@ export const profileSyncService = {
     // Step A: Fetch User Profile Metadata directly if BFF was not used
     if (!userData.avatar_url && userData.public_repos === 0) {
       try {
-        const userRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}`);
+        const userRes = await fetchWithTimeout(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}`);
         if (userRes.ok) {
           userData = await userRes.json();
         }
       } catch (e) {}
     }
 
-    // Step B: Fetch COMPLETE Year-Wise Contribution Calendar (All Years)
+    // Step B: Fetch COMPLETE Year-Wise Contribution Calendar (Direct CORS-enabled APIs only — no third-party CORS proxies)
     const calendarUrls = [
       `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(cleanUsername)}`,
-      `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://github-contributions-api.jogruber.de/v4/${cleanUsername}`)}`,
-      `https://corsproxy.io/?url=${encodeURIComponent(`https://github-contributions-api.jogruber.de/v4/${cleanUsername}`)}`,
       `https://github-contributions.vercel.app/api/v1/${encodeURIComponent(cleanUsername)}`
     ];
 
     for (const url of calendarUrls) {
       if (calendarFetched) break;
       try {
-        const contribRes = await fetch(url);
+        const contribRes = await fetchWithTimeout(url);
         if (contribRes.ok) {
           const contribData = await contribRes.json();
           if (contribData.contributions && Array.isArray(contribData.contributions)) {
@@ -361,10 +370,10 @@ export const profileSyncService = {
       } catch (e) {}
     }
 
-    // Step C: Fallback to GitHub Public Events API if proxies failed
+    // Step C: Fallback to GitHub Public Events API if contribution APIs failed
     if (!calendarFetched || Object.keys(githubCalendar).length === 0) {
       try {
-        const eventsRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/events/public?per_page=100`);
+        const eventsRes = await fetchWithTimeout(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/events/public?per_page=100`);
         if (eventsRes.ok) {
           const eventsData = await eventsRes.json();
           if (Array.isArray(eventsData)) {
@@ -387,19 +396,12 @@ export const profileSyncService = {
     // Step D: Fetch Top Public Repositories if not populated via BFF
     if (repos.length === 0) {
       try {
-        const reposRes = await fetch(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/repos?sort=pushed&per_page=8`);
+        const reposRes = await fetchWithTimeout(`https://api.github.com/users/${encodeURIComponent(cleanUsername)}/repos?sort=pushed&per_page=8`);
         if (reposRes.ok) {
           const reposData = await reposRes.json();
           if (Array.isArray(reposData)) {
             repos = reposData.map(r => {
               if (r.language) langSet.add(r.language);
-
-              if (r.pushed_at) {
-                const pushDate = r.pushed_at.slice(0, 10);
-                if (!githubCalendar[pushDate]) {
-                  githubCalendar[pushDate] = 1;
-                }
-              }
 
               return {
                 name: r.name,
@@ -429,7 +431,9 @@ export const profileSyncService = {
     }
 
     const result = {
-      source: 'live_github_complete_matrix',
+      source: calendarFetched ? 'live_github_complete_matrix' : 'github_public_events_estimate',
+      syncedAt: new Date().toISOString(),
+      fromCache: false,
       publicRepos: userData.public_repos || repos.length,
       followers: userData.followers || 0,
       avatarUrl: userData.avatar_url || '',
