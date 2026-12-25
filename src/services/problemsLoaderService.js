@@ -67,7 +67,7 @@ export function expandCompactProblems(compactPayload) {
               title: probId,
               difficulty: 'MEDIUM',
               frequency: Number(freq) || 0,
-              acceptanceRate: 50,
+              acceptanceRate: 0,
               link: `https://leetcode.com/problems/${probId}`,
               topics: []
             };
