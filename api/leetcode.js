@@ -6,9 +6,20 @@
  */
 
 const USERNAME_REGEX = /^[a-zA-Z0-9_-]{1,40}$/;
+const UPSTREAM_TIMEOUT_MS = 6500;
 
 export function isValidLeetCodeUsername(username) {
   return typeof username === 'string' && USERNAME_REGEX.test(username.trim());
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = UPSTREAM_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 const LEETCODE_GRAPHQL_QUERY = `
@@ -22,6 +33,11 @@ const LEETCODE_GRAPHQL_QUERY = `
       }
       submitStatsGlobal {
         acSubmissionNum {
+          difficulty
+          count
+          submissions
+        }
+        totalSubmissionNum {
           difficulty
           count
           submissions
@@ -62,7 +78,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const gqlRes = await fetch('https://leetcode.com/graphql', {
+    const gqlRes = await fetchWithTimeout('https://leetcode.com/graphql', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -82,15 +98,27 @@ export default async function handler(req, res) {
     const payload = await gqlRes.json();
     const matchedUser = payload?.data?.matchedUser;
     if (!matchedUser) {
+      const gqlErrors = Array.isArray(payload?.errors) ? payload.errors : [];
+      const isNotFound = gqlErrors.length === 0 || gqlErrors.some(e => /not\s*exist|not\s*found/i.test(e?.message || ''));
+      if (!isNotFound) {
+        return res.status(502).json({ error: 'Upstream LeetCode GraphQL error' });
+      }
       return res.status(404).json({ error: 'LeetCode user not found' });
     }
 
     const acNums = matchedUser.submitStatsGlobal?.acSubmissionNum || [];
+    const totalNums = matchedUser.submitStatsGlobal?.totalSubmissionNum || [];
     const findCount = (diff) => acNums.find(x => x.difficulty === diff)?.count || 0;
     const totalSolved = findCount('All');
     const easySolved = findCount('Easy');
     const mediumSolved = findCount('Medium');
     const hardSolved = findCount('Hard');
+
+    const acAllSubs = acNums.find(x => x.difficulty === 'All')?.submissions || 0;
+    const totalAllSubs = totalNums.find(x => x.difficulty === 'All')?.submissions || 0;
+    const acceptanceRate = totalAllSubs > 0
+      ? Math.round((acAllSubs / totalAllSubs) * 1000) / 10
+      : null;
 
     const recentSlugs = (payload?.data?.recentAcSubmissionList || [])
       .map(item => item?.titleSlug)
@@ -104,13 +132,15 @@ export default async function handler(req, res) {
     return res.status(200).json({
       status: 'success',
       source: 'serverless_leetcode_graphql',
+      syncedAt: new Date().toISOString(),
       username: matchedUser.username,
       totalSolved,
       easySolved,
       mediumSolved,
       hardSolved,
-      ranking: matchedUser.profile?.ranking || 150000,
-      contestRating: Math.round(payload?.data?.userContestRanking?.rating || 0),
+      acceptanceRate,
+      ranking: matchedUser.profile?.ranking ?? null,
+      contestRating: payload?.data?.userContestRanking?.rating ? Math.round(payload.data.userContestRanking.rating) : 0,
       streak: typeof matchedUser.userCalendar?.streak === 'number' ? matchedUser.userCalendar.streak : null,
       totalActiveDays: typeof matchedUser.userCalendar?.totalActiveDays === 'number' ? matchedUser.userCalendar.totalActiveDays : null,
       submissionCalendar: matchedUser.submissionCalendar || '{}',
@@ -118,6 +148,9 @@ export default async function handler(req, res) {
       recentSubmissions: (payload?.data?.recentAcSubmissionList || []).slice(0, 8)
     });
   } catch (err) {
-    return res.status(500).json({ error: 'Failed to fetch LeetCode profile data' });
+    const isTimeout = err?.name === 'AbortError';
+    return res.status(isTimeout ? 504 : 500).json({
+      error: isTimeout ? 'Upstream LeetCode request timed out' : 'Failed to fetch LeetCode profile data'
+    });
   }
 }

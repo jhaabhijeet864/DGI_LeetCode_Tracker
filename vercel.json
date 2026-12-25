@@ -9,7 +9,7 @@
         { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://leetcode.com https://leetcode-stats-api.herokuapp.com https://alfa-leetcode-api.onrender.com https://api.github.com https://github-contributions-api.jogruber.de https://api.allorigins.win https://corsproxy.io https://github-contributions.vercel.app; frame-ancestors 'self'; object-src 'none';"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.supabase.co https://leetcode.com https://leetcode-stats-api.herokuapp.com https://alfa-leetcode-api.onrender.com https://api.github.com https://github-contributions-api.jogruber.de https://github-contributions.vercel.app; frame-ancestors 'self'; object-src 'none';"
         }
       ]
     },
