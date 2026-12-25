@@ -35,7 +35,7 @@ if (!global.CustomEvent) {
 
 import { expandCompactProblems } from '../../src/services/problemsLoaderService.js';
 import { academicDataService, sanitizeCsvCell } from '../../src/services/academicDataService.js';
-import { supabase } from '../../src/lib/supabaseClient.js';
+import { supabase, resolveSupabaseUrl, getProjectRefFromJwt, DEFAULT_SUPABASE_URL } from '../../src/lib/supabaseClient.js';
 import leetcodeHandler, { isValidLeetCodeUsername } from '../../api/leetcode.js';
 import githubHandler, { isValidGitHubUsername } from '../../api/github.js';
 
@@ -490,4 +490,31 @@ test('Profile Dashboard Redesign: full-width /profile dashboard, separated /prof
   assert.match(cssSrc, /\.profile-dashboard-shell/, 'index.css must define .profile-dashboard-shell');
   assert.match(cssSrc, /@media\s*\(max-width:\s*1199px\)/, 'index.css must define 1199px responsive breakpoint');
   assert.match(cssSrc, /@media\s*\(max-width:\s*767px\)/, 'index.css must define 767px responsive breakpoint');
+});
+
+test('Audit QA Suite: resolveSupabaseUrl, getProjectRefFromJwt, and BFF method & input contracts', async () => {
+  assert.equal(getProjectRefFromJwt(null), null);
+  assert.equal(getProjectRefFromJwt('not-a-jwt'), null);
+  assert.equal(resolveSupabaseUrl('https://myproj.supabase.co/rest/v1', ''), 'https://myproj.supabase.co');
+  assert.equal(resolveSupabaseUrl('abcdefghijklmno12345', ''), 'https://abcdefghijklmno12345.supabase.co');
+  assert.equal(resolveSupabaseUrl('', ''), DEFAULT_SUPABASE_URL);
+
+  const createMockRes = () => ({
+    statusCode: 200,
+    headers: {},
+    body: null,
+    setHeader(k, v) { this.headers[k] = v; },
+    status(code) { this.statusCode = code; return this; },
+    json(payload) { this.body = payload; return this; }
+  });
+
+  const resPutGh = createMockRes();
+  await githubHandler({ method: 'PUT', query: { username: 'octocat' } }, resPutGh);
+  assert.equal(resPutGh.statusCode, 405);
+  assert.equal(resPutGh.headers['Allow'], 'GET');
+  assert.equal(resPutGh.headers['X-Frame-Options'], 'DENY');
+
+  const resBadLc = createMockRes();
+  await leetcodeHandler({ method: 'GET', query: { username: 'bad user with spaces!' } }, resBadLc);
+  assert.equal(resBadLc.statusCode, 400);
 });

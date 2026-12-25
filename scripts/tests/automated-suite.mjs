@@ -13,62 +13,11 @@ const problemsData = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'public/data
 const companiesData = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'src/data/companies.json'), 'utf-8'));
 const topicsData = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'src/data/topics.json'), 'utf-8'));
 
-// Helper implementation of parseSubmissionCalendar
-function parseSubmissionCalendar(rawCalendar) {
-  const parsed = {};
-  if (!rawCalendar) return parsed;
-
-  let calendarObj = rawCalendar;
-  if (typeof rawCalendar === 'string') {
-    try {
-      calendarObj = JSON.parse(rawCalendar);
-    } catch (e) {
-      calendarObj = {};
-    }
-  }
-
-  for (const [timestampKey, count] of Object.entries(calendarObj)) {
-    const tsNum = parseInt(timestampKey, 10);
-    if (!isNaN(tsNum) && tsNum > 100000000) {
-      const date = new Date(tsNum * 1000);
-      const dateStr = date.toISOString().slice(0, 10);
-      parsed[dateStr] = (parsed[dateStr] || 0) + Number(count);
-    } else if (timestampKey.match(/^\d{4}-\d{2}-\d{2}$/)) {
-      parsed[timestampKey] = Number(count);
-    }
-  }
-  return parsed;
-}
-
-function calculateStreakAndActiveDays(calendarMap) {
-  if (!calendarMap || typeof calendarMap !== 'object') {
-    return { currentStreak: 0, activeDays: 0 };
-  }
-  const today = new Date();
-  let currentStreak = 0;
-  let activeDays = 0;
-
-  activeDays = Object.values(calendarMap).filter(c => c > 0).length;
-
-  let streakIter = new Date(today);
-  const todayStr = streakIter.toISOString().slice(0, 10);
-
-  if (!calendarMap[todayStr] || calendarMap[todayStr] === 0) {
-    streakIter.setDate(streakIter.getDate() - 1);
-  }
-
-  while (true) {
-    const dStr = streakIter.toISOString().slice(0, 10);
-    if (calendarMap[dStr] > 0) {
-      currentStreak++;
-      streakIter.setDate(streakIter.getDate() - 1);
-    } else {
-      break;
-    }
-  }
-
-  return { currentStreak, activeDays };
-}
+// Import real production helpers directly from profileSyncService (TEST-01)
+import {
+  parseSubmissionCalendar,
+  calculateStreakAndActiveDays
+} from '../../src/services/profileSyncService.js';
 
 // -------------------------------------------------------------
 // TEST SUITE 1: DATA PIPELINE & BUILD VALIDATION
