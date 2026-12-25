@@ -15,7 +15,8 @@ export function getTrackerStorageKeys(user) {
     scope,
     solvedKey: `dgi_solved_${scope}`,
     bookmarksKey: `dgi_bookmarks_${scope}`,
-    activityKey: `dgi_activity_${scope}`
+    activityKey: `dgi_activity_${scope}`,
+    updatedAtKey: `dgi_tracker_updated_${scope}`
   };
 }
 
@@ -57,12 +58,17 @@ function loadActivityFromStorage(activityKey, allowLegacyFallback = false) {
 
 export function useUserTracker(problemsData = null) {
   const { user } = useAuth();
-  const { scope, solvedKey, bookmarksKey, activityKey } = useMemo(() => getTrackerStorageKeys(user), [user?.id, user?.email, user?.isGuest]);
+  const { scope, solvedKey, bookmarksKey, activityKey, updatedAtKey } = useMemo(
+    () => getTrackerStorageKeys(user),
+    [user?.id, user?.email, user?.isGuest]
+  );
 
   const [solved, setSolved] = useState(() => loadSetFromStorage(solvedKey, scope === 'guest', LEGACY_KEY_SOLVED));
   const [bookmarks, setBookmarks] = useState(() => loadSetFromStorage(bookmarksKey, scope === 'guest', LEGACY_KEY_BOOKMARKS));
   const [activityHistory, setActivityHistory] = useState(() => loadActivityFromStorage(activityKey, scope === 'guest'));
   const [isCloudHydrated, setIsCloudHydrated] = useState(() => !isSupabaseConfigured || !supabase);
+  const [syncError, setSyncError] = useState(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
 
   // Build quick lookup of problem difficulty from problemsData when available
   const problemDifficultyLookup = useMemo(() => {
@@ -88,22 +94,35 @@ export function useUserTracker(problemsData = null) {
   }, [scope, solvedKey, bookmarksKey, activityKey]);
 
   // Sync to Supabase Database on change if logged in
-  const syncToSupabase = useCallback(async (newSolvedSet, newBookmarksSet) => {
-    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return;
+  const syncToSupabase = useCallback(async (newSolvedSet, newBookmarksSet, mutationIso = new Date().toISOString()) => {
+    try {
+      localStorage.setItem(updatedAtKey, mutationIso);
+    } catch (e) {}
+
+    if (!user || user.isGuest || !isSupabaseConfigured || !supabase) return true;
 
     try {
-      await supabase.from('user_progress').upsert({
+      const { error } = await supabase.from('user_progress').upsert({
         user_id: user.id,
         solved_problems: Array.from(newSolvedSet),
         bookmarked_problems: Array.from(newBookmarksSet),
-        updated_at: new Date().toISOString()
+        updated_at: mutationIso
       });
+      if (error) {
+        setSyncError(error.message || 'Failed to sync progress to cloud');
+        return false;
+      }
+      setSyncError(null);
+      setLastSyncedAt(mutationIso);
+      return true;
     } catch (err) {
+      setSyncError(err?.message || 'Error upserting user progress');
       console.error('Error upserting user progress');
+      return false;
     }
-  }, [user]);
+  }, [user, updatedAtKey]);
 
-  // Hydrate user progress from Supabase DB on login (scoped strictly to the authenticated user)
+  // Hydrate user progress from Supabase DB on login (timestamp-reconciled so intentional deletions do not resurrect)
   useEffect(() => {
     if (!user || user.isGuest || !isSupabaseConfigured || !supabase) {
       setIsCloudHydrated(true);
@@ -117,26 +136,53 @@ export function useUserTracker(problemsData = null) {
       try {
         const { data, error } = await supabase
           .from('user_progress')
-          .select('solved_problems, bookmarked_problems')
+          .select('solved_problems, bookmarked_problems, updated_at')
           .eq('user_id', user.id)
           .single();
 
         if (error && error.code !== 'PGRST116') {
-          if (isMounted) setIsCloudHydrated(true);
+          if (isMounted) {
+            setSyncError(error.message || 'Failed to fetch cloud progress');
+            setIsCloudHydrated(true);
+          }
           return;
         }
 
         if (data && isMounted) {
-          setSolved(prev => {
-            const merged = new Set([...prev, ...(data.solved_problems || [])]);
-            return merged;
-          });
-          setBookmarks(prev => {
-            const merged = new Set([...prev, ...(data.bookmarked_problems || [])]);
-            return merged;
-          });
+          let localUpdatedIso = null;
+          try {
+            localUpdatedIso = localStorage.getItem(updatedAtKey);
+          } catch (e) {}
+
+          const cloudTs = data.updated_at ? Date.parse(data.updated_at) : 0;
+          const localTs = localUpdatedIso ? Date.parse(localUpdatedIso) : 0;
+          const cloudSolvedArr = Array.isArray(data.solved_problems) ? data.solved_problems : [];
+          const cloudBookmarksArr = Array.isArray(data.bookmarked_problems) ? data.bookmarked_problems : [];
+
+          if (cloudTs > 0 && (!localTs || cloudTs >= localTs)) {
+            // Cloud state is authoritative (preserves intentional un-solves and un-bookmarks from other sessions)
+            setSolved(new Set(cloudSolvedArr));
+            setBookmarks(new Set(cloudBookmarksArr));
+            try {
+              localStorage.setItem(updatedAtKey, data.updated_at);
+            } catch (e) {}
+          } else if (localTs > cloudTs) {
+            // Local state has newer offline edits; push authoritative local state to cloud
+            const localSolved = loadSetFromStorage(solvedKey, false);
+            const localBookmarks = loadSetFromStorage(bookmarksKey, false);
+            setSolved(localSolved);
+            setBookmarks(localBookmarks);
+            syncToSupabase(localSolved, localBookmarks, localUpdatedIso);
+          } else {
+            // First-time migration with no timestamps: merge once and stamp
+            setSolved(prev => new Set([...prev, ...cloudSolvedArr]));
+            setBookmarks(prev => new Set([...prev, ...cloudBookmarksArr]));
+          }
+          setSyncError(null);
+          setLastSyncedAt(data.updated_at || new Date().toISOString());
         }
       } catch (err) {
+        if (isMounted) setSyncError(err?.message || 'Progress hydration failed');
       } finally {
         if (isMounted) setIsCloudHydrated(true);
       }
@@ -145,7 +191,7 @@ export function useUserTracker(problemsData = null) {
     fetchUserProgress();
 
     return () => { isMounted = false; };
-  }, [user, solvedKey, bookmarksKey, syncToSupabase]);
+  }, [user, solvedKey, bookmarksKey, updatedAtKey, syncToSupabase]);
 
   // Persist to scoped keys in LocalStorage (only write legacy key if guest)
   useEffect(() => {
@@ -205,12 +251,18 @@ export function useUserTracker(problemsData = null) {
   }, [solved, user, problemDifficultyLookup, isCloudHydrated]);
 
   const recordDailyActivity = useCallback((deltaCount = 1) => {
-    if (deltaCount <= 0) return;
+    if (deltaCount === 0) return;
     const todayStr = new Date().toISOString().slice(0, 10);
-    setActivityHistory(prev => ({
-      ...prev,
-      [todayStr]: Math.max(0, (Number(prev[todayStr]) || 0) + deltaCount)
-    }));
+    setActivityHistory(prev => {
+      const nextCount = Math.max(0, (Number(prev[todayStr]) || 0) + deltaCount);
+      const next = { ...prev };
+      if (nextCount > 0) {
+        next[todayStr] = nextCount;
+      } else {
+        delete next[todayStr];
+      }
+      return next;
+    });
   }, []);
 
   const syncLeetCodeData = (slugsArray) => {
@@ -242,6 +294,7 @@ export function useUserTracker(problemsData = null) {
       recordDailyActivity(1);
     } else {
       next.delete(problemId);
+      recordDailyActivity(-1);
     }
     setSolved(next);
     syncToSupabase(next, bookmarks);
@@ -300,6 +353,7 @@ export function useUserTracker(problemsData = null) {
     localStorage.removeItem(solvedKey);
     localStorage.removeItem(bookmarksKey);
     localStorage.removeItem(activityKey);
+    localStorage.removeItem(updatedAtKey);
     localStorage.removeItem(LEGACY_KEY_SOLVED);
     localStorage.removeItem(LEGACY_KEY_BOOKMARKS);
     localStorage.removeItem(LEGACY_KEY_ACTIVITY);
@@ -310,6 +364,8 @@ export function useUserTracker(problemsData = null) {
     solved,
     bookmarks,
     activityHistory,
+    syncError,
+    lastSyncedAt,
     isSolved: (id) => solved.has(id),
     isBookmarked: (id) => bookmarks.has(id),
     toggleSolved,
