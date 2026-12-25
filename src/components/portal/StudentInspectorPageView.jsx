@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { academicDataService } from '../../services/academicDataService';
 import { profileSyncService } from '../../services/profileSyncService';
+import { loadProblemsDataset } from '../../services/problemsLoaderService';
 
 export function StudentInspectorPageView({ rollNumber: propRollNumber }) {
   const params = useParams();
@@ -61,6 +62,17 @@ function LoadedStudentInspector({ student, rollNumber, dataTick, onDataTick }) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isSyncingLive, setIsSyncingLive] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState('');
+  const [problemsDataset, setProblemsDataset] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    loadProblemsDataset()
+      .then(data => {
+        if (active && data) setProblemsDataset(data);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Hydrate draft notes and status tag if student updates from cloud sync and user hasn't typed edits
   useEffect(() => {
@@ -95,7 +107,7 @@ function LoadedStudentInspector({ student, rollNumber, dataTick, onDataTick }) {
     setIsSyncingLive(true);
     setSyncFeedback('Fetching live LeetCode & GitHub profile events...');
     try {
-      await academicDataService.syncLiveStudentProfile(
+      const updated = await academicDataService.syncLiveStudentProfile(
         student.roll_number,
         {
           user_id: student.user_id || student.id,
@@ -111,9 +123,13 @@ function LoadedStudentInspector({ student, rollNumber, dataTick, onDataTick }) {
         }
       );
       onDataTick?.();
-      setSyncFeedback('100% Live metrics & heatmaps fetched!');
+      if (updated?.lastSyncStatus?.anySynced === false) {
+        setSyncFeedback('Could not reach upstream profile API; displaying last cached snapshot.');
+      } else {
+        setSyncFeedback('Live metrics & heatmaps synced on demand!');
+      }
     } catch (e) {
-      setSyncFeedback('Synced with profile.');
+      setSyncFeedback('Sync encountered an error; displaying cached record.');
     } finally {
       setIsSyncingLive(false);
       setTimeout(() => setSyncFeedback(''), 3500);
@@ -280,25 +296,52 @@ function LoadedStudentInspector({ student, rollNumber, dataTick, onDataTick }) {
     return Object.values(monthsMap);
   }, [calendar, ghCalendar]);
 
-  // 🎯 REAL DYNAMIC TOPIC MASTERY (Scoped strictly to inspected student's metrics)
+  // 🎯 VERIFIED TOPIC MASTERY (Computed strictly from student's actual solved problem slugs & dataset topic tags — no synthetic difficulty percentages)
   const topicMastery = useMemo(() => {
-    const topics = [
-      { name: 'Dynamic Programming', target: 50, solved: metrics.hard_solved ? Math.min(metrics.hard_solved, 30) : 0 },
-      { name: 'Binary Trees & Graphs', target: 60, solved: metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.3), 40) : 0 },
-      { name: 'Two Pointers & Sliding Window', target: 45, solved: metrics.easy_solved ? Math.min(Math.round(metrics.easy_solved * 0.4), 35) : 0 },
-      { name: 'Greedy & Backtracking', target: 40, solved: metrics.medium_solved ? Math.min(Math.round(metrics.medium_solved * 0.25), 25) : 0 },
-      { name: 'Trie & Segment Trees', target: 30, solved: metrics.hard_solved ? Math.min(Math.round(metrics.hard_solved * 0.4), 20) : 0 }
+    const solvedSlugs = Array.isArray(metrics.solved_problems) ? metrics.solved_problems : [];
+    const problemTopicsById = new Map();
+
+    if (problemsDataset && typeof problemsDataset === 'object') {
+      for (const periodsObj of Object.values(problemsDataset)) {
+        const list = periodsObj?.all || periodsObj?.more_6m || periodsObj?.['30d'] || [];
+        for (const p of list) {
+          if (p && p.id && !problemTopicsById.has(p.id) && Array.isArray(p.topics)) {
+            problemTopicsById.set(p.id, p.topics);
+          }
+        }
+      }
+    }
+
+    const bucketDefs = [
+      { name: 'Dynamic Programming', target: 50, tags: new Set(['Dynamic Programming']) },
+      { name: 'Binary Trees & Graphs', target: 60, tags: new Set(['Tree', 'Binary Tree', 'Binary Search Tree', 'Graph', 'Breadth-First Search', 'Depth-First Search', 'Topological Sort']) },
+      { name: 'Two Pointers & Sliding Window', target: 45, tags: new Set(['Two Pointers', 'Sliding Window']) },
+      { name: 'Greedy & Backtracking', target: 40, tags: new Set(['Greedy', 'Backtracking']) },
+      { name: 'Trie & Segment Trees', target: 30, tags: new Set(['Trie', 'Segment Tree', 'Binary Indexed Tree']) }
     ];
 
-    return topics.map(t => {
-      const pct = t.target > 0 ? Math.min(Math.round((t.solved / t.target) * 100), 100) : 0;
+    const counts = new Map(bucketDefs.map(b => [b.name, 0]));
+    for (const slug of solvedSlugs) {
+      const pTopics = problemTopicsById.get(slug);
+      if (!pTopics) continue;
+      for (const bucket of bucketDefs) {
+        if (pTopics.some(t => bucket.tags.has(t))) {
+          counts.set(bucket.name, (counts.get(bucket.name) || 0) + 1);
+        }
+      }
+    }
+
+    const hasSlugInventory = solvedSlugs.length > 0;
+    return bucketDefs.map(b => {
+      const solvedInBucket = counts.get(b.name) || 0;
+      const pct = b.target > 0 ? Math.min(Math.round((solvedInBucket / b.target) * 100), 100) : 0;
       return {
-        topic: t.name,
+        topic: b.name,
         score: pct,
-        count: `${t.solved} / ${t.target} Solved`
+        count: hasSlugInventory ? `${solvedInBucket} / ${b.target} Verified Slugs` : `0 / ${b.target} (Sync Slugs)`
       };
     });
-  }, [metrics]);
+  }, [metrics.solved_problems, problemsDataset]);
 
   // Authentic Official Heatmap Tile Color Mappings
   const getLeetCodeColor = (count) => {
