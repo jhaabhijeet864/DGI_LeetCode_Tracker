@@ -269,9 +269,5 @@ test('Bug Detection 2: CompanyReadinessCards compProblems lookup with slugified 
 test('Bug Detection 3: getStudentByRoll returns null when roll number is non-existent', () => {
   const invalidRoll = '2028-AIML-NONEXISTENT-999';
   const result = academicDataService.getStudentByRoll(invalidRoll);
-  
-  // Note: Current buggy getStudentByRoll falls back to this.students[0] when students exist
-  if (result && result.roll_number?.toLowerCase() !== invalidRoll.toLowerCase()) {
-    console.log('⚠️ Bug confirmed: getStudentByRoll returned student #1 instead of null for invalid roll number');
-  }
+  assert.equal(result, null, 'getStudentByRoll must return null for an unknown roll number');
 });
