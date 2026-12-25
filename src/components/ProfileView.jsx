@@ -278,6 +278,7 @@ export function ProfileView({
   syncLeetCodeDataRef.current = syncLeetCodeData;
   const loadedUserIdRef = React.useRef(user?.id || user?.email || null);
   const platformReqIdRef = React.useRef(0);
+  const isTargetTextDirtyRef = React.useRef(false);
 
   const [profileData, setProfileData] = useState(() => {
     const defaultRoll = deriveUniqueRollNumber(user);
@@ -403,6 +404,7 @@ export function ProfileView({
 
       const targetKey = getTargetCompaniesStorageKey(user);
       const savedTargets = localStorage.getItem(targetKey);
+      isTargetTextDirtyRef.current = false;
       if (savedTargets !== null) {
         const parsedTargets = JSON.parse(savedTargets);
         if (Array.isArray(parsedTargets)) {
@@ -719,26 +721,33 @@ export function ProfileView({
         return;
       }
 
+      // Reconcile targetCompanies text input only if edited in this form or no stored target list exists yet
+      const targetStorageKey = getTargetCompaniesStorageKey(user);
+      const hasStoredTargets = localStorage.getItem(targetStorageKey) !== null;
+      const effectiveTargetCompanies = profileData.targetCompanies;
+      if (isTargetTextDirtyRef.current || !hasStoredTargets) {
+        const matchedIds = resolveTargetIdsFromNames(profileData.targetCompanies || '');
+        if (!profileData.targetCompanies?.trim()) {
+          setTargetCompanyIds([]);
+          try {
+            localStorage.setItem(targetStorageKey, JSON.stringify([]));
+          } catch (err) {}
+        } else if (matchedIds.length > 0) {
+          setTargetCompanyIds(matchedIds);
+          try {
+            localStorage.setItem(targetStorageKey, JSON.stringify(matchedIds));
+          } catch (err) {}
+        }
+        isTargetTextDirtyRef.current = false;
+      }
+
       const normalizedProfileData = {
         ...profileData,
+        targetCompanies: effectiveTargetCompanies,
         leetcode: cleanLc,
         github: cleanGh
       };
       setProfileData(normalizedProfileData);
-
-      // Reconcile targetCompanies text input with targetCompanyIds list (including explicit empty)
-      const matchedIds = resolveTargetIdsFromNames(profileData.targetCompanies || '');
-      if (!profileData.targetCompanies?.trim()) {
-        setTargetCompanyIds([]);
-        try {
-          localStorage.setItem(getTargetCompaniesStorageKey(user), JSON.stringify([]));
-        } catch (err) {}
-      } else if (matchedIds.length > 0) {
-        setTargetCompanyIds(matchedIds);
-        try {
-          localStorage.setItem(getTargetCompaniesStorageKey(user), JSON.stringify(matchedIds));
-        } catch (err) {}
-      }
 
       const key = getProfileStorageKey(user);
       localStorage.setItem(key, JSON.stringify(normalizedProfileData));
@@ -755,7 +764,7 @@ export function ProfileView({
           department: profileData.department,
           batch: profileData.batch,
           languages: profileData.languages,
-          targetCompanies: profileData.targetCompanies,
+          targetCompanies: effectiveTargetCompanies,
           summary: profileData.summary
         });
       }
@@ -1117,7 +1126,10 @@ export function ProfileView({
                   <input
                     type="text"
                     value={profileData.targetCompanies}
-                    onChange={(e) => setProfileData(prev => ({ ...prev, targetCompanies: e.target.value }))}
+                    onChange={(e) => {
+                      isTargetTextDirtyRef.current = true;
+                      setProfileData(prev => ({ ...prev, targetCompanies: e.target.value }));
+                    }}
                     placeholder="e.g. Google, Meta, Amazon, Citadel"
                     className="input-search"
                     style={{ paddingLeft: '2.5rem' }}
@@ -1299,7 +1311,7 @@ export function ProfileView({
 
           {/* Identity Metadata */}
           <div style={{ flex: 1, minWidth: '240px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
               <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em', margin: 0 }}>
                 {profileData.name || user?.name || 'Candidate Profile'}
               </h1>
@@ -1308,41 +1320,34 @@ export function ProfileView({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.3rem',
-                padding: '0.2rem 0.65rem',
-                borderRadius: '999px',
-                fontSize: '0.725rem',
+                fontSize: '0.75rem',
                 fontWeight: 700,
-                color: '#f97316',
-                background: 'rgba(249, 115, 22, 0.1)',
-                border: '1px solid rgba(249, 115, 22, 0.35)'
+                color: '#f97316'
               }}>
-                <CheckCircle2 size={12} color="#f97316" />
+                <CheckCircle2 size={13} color="#f97316" />
                 Verified Candidate
               </span>
 
+              <span style={{ color: 'var(--border-color)', userSelect: 'none' }}>•</span>
+
               {profileData.rollNumber && (
-                <span style={{
-                  padding: '0.2rem 0.65rem',
-                  borderRadius: '999px',
-                  fontSize: '0.725rem',
-                  fontWeight: 700,
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--text-main)',
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)'
-                }}>
-                  {profileData.rollNumber}
-                </span>
+                <>
+                  <span style={{
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                    color: 'var(--text-main)'
+                  }}>
+                    {profileData.rollNumber}
+                  </span>
+                  <span style={{ color: 'var(--border-color)', userSelect: 'none' }}>•</span>
+                </>
               )}
 
               <span style={{
-                padding: '0.2rem 0.65rem',
-                borderRadius: '999px',
-                fontSize: '0.725rem',
+                fontSize: '0.8rem',
                 fontWeight: 600,
-                color: 'var(--text-main)',
-                background: 'var(--bg-secondary)',
-                border: '1px solid var(--border-color)'
+                color: 'var(--text-muted)'
               }}>
                 {formatBatchWithYear(profileData.batch)}
               </span>
@@ -1482,15 +1487,13 @@ export function ProfileView({
             </div>
           </div>
           <span style={{
-            padding: '0.2rem 0.55rem',
-            borderRadius: '999px',
-            fontSize: '0.7rem',
+            fontSize: '0.725rem',
             fontWeight: 700,
             color: '#4ade80',
-            background: 'rgba(34, 197, 94, 0.12)',
-            border: '1px solid rgba(34, 197, 94, 0.28)'
+            textTransform: 'uppercase',
+            letterSpacing: '0.04em'
           }}>
-            ↑ DSA
+            DSA
           </span>
         </div>
 
@@ -1911,11 +1914,11 @@ export function ProfileView({
                   </div>
 
                   {/* Middle: Progress Bar */}
-                  <div style={{ flex: 1, height: '7px', borderRadius: '999px', background: 'var(--bg-card)', overflow: 'hidden', minWidth: '60px' }}>
+                  <div style={{ flex: 1, height: '6px', borderRadius: '3px', background: 'var(--bg-card)', overflow: 'hidden', minWidth: '60px' }}>
                     <div style={{
                       width: `${Math.max(pct, solved > 0 ? 4 : 0)}%`,
                       height: '100%',
-                      borderRadius: '999px',
+                      borderRadius: '3px',
                       background: pct >= 50 ? '#22c55e' : (pct >= 15 ? '#f59e0b' : 'rgba(255, 255, 255, 0.35)'),
                       transition: 'width 0.3s ease'
                     }} />
@@ -2131,23 +2134,8 @@ export function ProfileView({
               <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500, marginBottom: '0.35rem' }}>
                 Top Languages
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                {parsedLanguages.map((lang) => (
-                  <span
-                    key={lang}
-                    style={{
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '999px',
-                      fontSize: '0.725rem',
-                      fontWeight: 600,
-                      background: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-color)',
-                      color: 'var(--text-main)'
-                    }}
-                  >
-                    {lang}
-                  </span>
-                ))}
+              <div style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.5 }}>
+                {parsedLanguages.length > 0 ? parsedLanguages.join(' • ') : '—'}
               </div>
             </div>
           </div>
@@ -2292,23 +2280,8 @@ export function ProfileView({
               <div style={{ fontSize: '0.725rem', color: 'var(--text-muted)', fontWeight: 500, marginBottom: '0.35rem' }}>
                 Primary Technologies
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                {parsedGhTech.map((tech) => (
-                  <span
-                    key={tech}
-                    style={{
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '999px',
-                      fontSize: '0.725rem',
-                      fontWeight: 600,
-                      background: 'var(--bg-secondary)',
-                      border: '1px solid var(--border-color)',
-                      color: 'var(--text-main)'
-                    }}
-                  >
-                    {tech}
-                  </span>
-                ))}
+              <div style={{ fontSize: '0.825rem', fontWeight: 600, color: 'var(--text-main)', lineHeight: 1.5 }}>
+                {parsedGhTech.length > 0 ? parsedGhTech.join(' • ') : '—'}
               </div>
             </div>
           </div>

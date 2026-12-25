@@ -120,15 +120,15 @@ export function CompanyDetailView({
               </div>
 
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
                   <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-main)', letterSpacing: '-0.02em' }}>
                     {company.name}
                   </h1>
-                  {company.categories.map((cat, i) => (
-                    <span key={i} className="badge badge-accent">
-                      {cat}
+                  {company.categories.length > 0 && (
+                    <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                      {company.categories.join(' • ')}
                     </span>
-                  ))}
+                  )}
                 </div>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
                   Curated LeetCode DSA interview questions
@@ -199,14 +199,12 @@ export function CompanyDetailView({
               <Clock size={14} />
               <span>{tab.label}</span>
               <span style={{
-                fontSize: '0.7rem',
-                background: isActive ? 'var(--bg-card)' : 'var(--bg-secondary)',
+                fontSize: '0.75rem',
                 color: isActive ? 'var(--accent-btn-text)' : 'var(--text-muted)',
-                padding: '0.1rem 0.4rem',
-                borderRadius: '999px',
+                opacity: 0.8,
                 fontWeight: 700
               }}>
-                {count}
+                ({count})
               </span>
             </button>
           );
