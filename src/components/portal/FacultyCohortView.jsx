@@ -212,7 +212,7 @@ export function FacultyCohortView({ initialBatchId = 'batch_aiml_2028' }) {
             Published Department Assignments ({assignments.length})
           </h3>
           <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-            Auto-verified against student solved problem sets
+            Matched against student tracked & recent 25 synced LeetCode problem slugs
           </span>
         </div>
 
