@@ -12,23 +12,47 @@ import { useUserTracker } from './hooks/useUserTracker';
 import { loadProblemsDataset } from './services/problemsLoaderService';
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
 import { InstitutionalRouteGate } from './components/portal/InstitutionalRouteGate';
+import { ProfileView } from './components/ProfileView';
 
 import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
 
-// Lazy-loaded secondary & institutional portal views for <500 kB chunk splitting
-const AnalyticsView = lazy(() => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView })));
-const MyTrackerView = lazy(() => import('./components/MyTrackerView').then(m => ({ default: m.MyTrackerView })));
-const ProfileView = lazy(() => import('./components/ProfileView').then(m => ({ default: m.ProfileView })));
-const HODExecutiveView = lazy(() => import('./components/portal/HODExecutiveView').then(m => ({ default: m.HODExecutiveView })));
-const FacultyCohortView = lazy(() => import('./components/portal/FacultyCohortView').then(m => ({ default: m.FacultyCohortView })));
-const StudentInspectorPageView = lazy(() => import('./components/portal/StudentInspectorPageView').then(m => ({ default: m.StudentInspectorPageView })));
-const StudentPortalView = lazy(() => import('./components/portal/StudentPortalView').then(m => ({ default: m.StudentPortalView })));
+// Lazy-loaded secondary & institutional portal views with background idle preloading
+const loadAnalyticsView = () => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView }));
+const loadMyTrackerView = () => import('./components/MyTrackerView').then(m => ({ default: m.MyTrackerView }));
+const loadHODExecutiveView = () => import('./components/portal/HODExecutiveView').then(m => ({ default: m.HODExecutiveView }));
+const loadFacultyCohortView = () => import('./components/portal/FacultyCohortView').then(m => ({ default: m.FacultyCohortView }));
+const loadStudentInspectorPageView = () => import('./components/portal/StudentInspectorPageView').then(m => ({ default: m.StudentInspectorPageView }));
+const loadStudentPortalView = () => import('./components/portal/StudentPortalView').then(m => ({ default: m.StudentPortalView }));
+
+const AnalyticsView = lazy(loadAnalyticsView);
+const MyTrackerView = lazy(loadMyTrackerView);
+const HODExecutiveView = lazy(loadHODExecutiveView);
+const FacultyCohortView = lazy(loadFacultyCohortView);
+const StudentInspectorPageView = lazy(loadStudentInspectorPageView);
+const StudentPortalView = lazy(loadStudentPortalView);
 
 function RouteLoadingFallback() {
   return (
-    <div className="glass-card" style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-      Loading module...
+    <div
+      className="glass-card animate-fade-in"
+      role="status"
+      aria-label="Loading view"
+      style={{
+        padding: '2rem',
+        borderRadius: 'var(--radius-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '1.25rem'
+      }}
+    >
+      <div style={{ height: '28px', width: '240px', borderRadius: '8px', background: 'var(--bg-secondary)' }} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+        <div style={{ height: '96px', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }} />
+        <div style={{ height: '96px', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }} />
+        <div style={{ height: '96px', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }} />
+      </div>
+      <div style={{ height: '220px', borderRadius: 'var(--radius-md)', background: 'var(--bg-secondary)' }} />
     </div>
   );
 }
@@ -299,8 +323,17 @@ export default function App() {
     };
 
     window.addEventListener('dgi_problems_dataset_reloaded', handleDatasetReloaded);
+
+    // Preload secondary route chunks during browser idle time so tab switches never block
+    const idleTimer = setTimeout(() => {
+      loadMyTrackerView().catch(() => {});
+      loadAnalyticsView().catch(() => {});
+      loadStudentPortalView().catch(() => {});
+    }, 350);
+
     return () => {
       mounted = false;
+      clearTimeout(idleTimer);
       window.removeEventListener('dgi_problems_dataset_reloaded', handleDatasetReloaded);
     };
   }, []);
