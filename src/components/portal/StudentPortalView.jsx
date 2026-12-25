@@ -46,8 +46,13 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
   const [verificationSuccess, setVerificationSuccess] = useState('');
   const [syncError, setSyncError] = useState('');
   const [isSyncing, setIsSyncing] = useState(false);
-  const [challengeCode] = useState('DGI-AIML-01');
   const [copied, setCopied] = useState(false);
+
+  const challengeCode = student?.verification_code || (
+    student?.roll_number
+      ? `DGI-AIML-${String(student.roll_number).replace(/[^A-Z0-9]/gi, '').slice(-4).toUpperCase() || '0000'}`
+      : 'DGI-AIML-PENDING'
+  );
 
   useEffect(() => {
     academicDataService.syncFromSupabase();
@@ -78,15 +83,7 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
         setGithubHandle(student.github_username || '');
         setLinkedinHandle(student.linkedin_username || '');
         setHydratedStudentKey(studentIdentityKey);
-        if (
-        rollNumberInput.trim() === cleanRoll &&
-        batchInput === cleanBatch &&
-        leetcodeHandle.trim() === cleanLc &&
-        githubHandle.trim() === cleanGh &&
-        linkedinHandle.trim() === cleanLi
-      ) {
         setIsFormDirty(false);
-      }
       }
       setAssignments(academicDataService.getAssignments(student.batch_id));
     } else {
@@ -191,10 +188,15 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
       if (updated) {
         setStudent({ ...updated });
         setAssignments(academicDataService.getAssignments(updated.batch_id));
-        setVerificationSuccess(`Successfully fetched and synced live metrics for @${cleanLc || cleanGh}!`);
+        const syncStatus = updated.lastSyncStatus;
+        if (syncStatus && syncStatus.anySynced === false) {
+          setSyncError(`Handles saved locally, but live profile fetch failed for @${cleanLc || cleanGh}. Please verify the username exists.`);
+        } else {
+          setVerificationSuccess(`Handles saved and live metrics synced for @${cleanLc || cleanGh}!`);
+        }
       }
     } catch (err) {
-      setVerificationSuccess('Profile handles updated and saved to academic records.');
+      setSyncError('Handles saved locally, but live metric synchronization encountered an error.');
     } finally {
       setIsSyncing(false);
       setTimeout(() => setVerificationSuccess(''), 4500);
@@ -248,8 +250,17 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
 
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
-              <span className="badge badge-neutral" style={{ fontSize: '0.725rem', color: 'var(--easy-color)', borderColor: 'var(--easy-color)' }}>
-                Verified Student Portal
+              <span
+                className="badge badge-neutral"
+                style={{
+                  fontSize: '0.725rem',
+                  color: (student.leetcode_username || student.github_username) ? 'var(--easy-color)' : 'var(--medium-color)',
+                  borderColor: (student.leetcode_username || student.github_username) ? 'var(--easy-color)' : 'var(--medium-color)'
+                }}
+              >
+                {(student.leetcode_username || student.github_username)
+                  ? (metrics.last_synced_at ? 'Handles Linked • Synced' : 'Handles Linked')
+                  : 'Student Cohort Portal'}
               </span>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontFamily: 'monospace', fontWeight: 700 }}>
                 Roll: {student.roll_number}
@@ -472,7 +483,11 @@ export function StudentPortalView({ rollNumber: propRollNumber }) {
 
             <div className="glass-card" style={{ padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
               <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontWeight: 600 }}>Contest Rating</span>
-              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--medium-color)', marginTop: '0.15rem' }}>{metrics.contest_rating || 1500}</div>
+              <div style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--medium-color)', marginTop: '0.15rem' }}>
+                {metrics.contest_rating && metrics.contest_rating > 0 && metrics.contest_rating !== 1500
+                  ? metrics.contest_rating
+                  : '—'}
+              </div>
             </div>
           </div>
 
