@@ -85,30 +85,25 @@ export function Footer() {
               An interactive analytics and progress tracking ecosystem designed for engineering students, faculty mentors, and academic leadership to master company-specific technical interview questions.
             </p>
 
-            {/* System Status Pill */}
+            {/* System Status Line (no pill badge) */}
             <div style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.5rem',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-color)',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '999px',
               width: 'fit-content',
               fontSize: '0.75rem',
-              color: 'var(--text-main)'
+              color: 'var(--text-muted)'
             }}>
               <span style={{
                 width: '7px',
                 height: '7px',
                 borderRadius: '50%',
                 background: 'var(--easy-color)',
-                boxShadow: '0 0 8px var(--easy-color)',
                 display: 'inline-block'
               }} />
-              <span style={{ fontWeight: 600 }}>Real-time Sync Active</span>
+              <span style={{ fontWeight: 600, color: 'var(--text-main)' }}>Real-time Sync Active</span>
               <span style={{ color: 'var(--text-dim)' }}>•</span>
-              <span style={{ color: 'var(--text-dim)' }}>v1.2.0</span>
+              <span style={{ color: 'var(--text-dim)' }}>v2.0</span>
             </div>
           </div>
 
@@ -130,32 +125,32 @@ export function Footer() {
               </li>
               <li>
                 <button 
-                  onClick={() => navigate('/analytics')} 
+                  onClick={() => navigate('/analytics?tab=insights')} 
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: 'inherit', transition: 'color 0.2s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-main)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
-                  <Layers size={13} color="var(--text-dim)" /> Topic & Frequency Matrices
+                  <Layers size={13} color="var(--text-dim)" /> Topic & Frequency Insights
                 </button>
               </li>
               <li>
                 <button 
-                  onClick={() => navigate('/tracker')} 
+                  onClick={() => navigate('/analytics?tab=tracker')} 
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: 'inherit', transition: 'color 0.2s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-main)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
-                  <Flame size={13} color="#f97316" /> Personal Study Tracker
+                  <Flame size={13} color="#f97316" /> Problem Tracker
                 </button>
               </li>
               <li>
                 <button 
-                  onClick={() => navigate('/profile')} 
+                  onClick={() => navigate('/about')} 
                   style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: 'inherit', transition: 'color 0.2s', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
                   onMouseEnter={(e) => e.currentTarget.style.color = 'var(--text-main)'}
                   onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}
                 >
-                  <Code2 size={13} color="var(--text-dim)" /> Candidate Readiness Radar
+                  <Code2 size={13} color="var(--text-dim)" /> About Platform
                 </button>
               </li>
             </ul>

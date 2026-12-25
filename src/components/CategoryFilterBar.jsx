@@ -34,23 +34,21 @@ export function CategoryFilterBar({ activeCategory, onSelectCategory, counts }) 
             onClick={() => onSelectCategory(cat.id)}
             className={`btn ${isActive ? 'btn-primary' : 'btn-secondary'}`}
             style={{
-              padding: '0.45rem 0.9rem',
+              padding: '0.42rem 0.85rem',
               fontSize: '0.8rem',
               whiteSpace: 'nowrap',
-              borderRadius: 'var(--radius-full)'
+              borderRadius: '6px'
             }}
           >
             <Icon size={14} />
             <span>{cat.label}</span>
             <span style={{
-              fontSize: '0.7rem',
-              opacity: isActive ? 0.9 : 0.6,
-              background: isActive ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-              padding: '0.1rem 0.4rem',
-              borderRadius: '999px',
-              marginLeft: '0.2rem'
+              fontSize: '0.725rem',
+              opacity: isActive ? 0.85 : 0.65,
+              fontWeight: 600,
+              marginLeft: '0.15rem'
             }}>
-              {count}
+              ({count})
             </span>
           </button>
         );

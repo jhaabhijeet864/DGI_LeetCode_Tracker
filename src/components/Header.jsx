@@ -1,15 +1,15 @@
 import React, { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { 
-  Building2, BarChart3, BookmarkCheck, Sun, Moon, 
-  Layers, Lock, LogOut, User, GraduationCap, ShieldCheck 
+  Building2, BarChart3, Sun, Moon, 
+  Lock, LogOut, User, GraduationCap, Info
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export function Header({ solvedCount, theme, onToggleTheme }) {
+export function Header({ theme, onToggleTheme }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, isAuthenticated, isInstitutionalUser, role, openAuthModal, logout } = useAuth();
+  const { user, isAuthenticated, role, openAuthModal, logout } = useAuth();
 
   const userAvatar = useMemo(() => {
     if (!user) return null;
@@ -36,16 +36,16 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
 
   const getActiveTab = () => {
     const path = location.pathname;
-    if (path.startsWith('/analytics')) return 'analytics';
-    if (path.startsWith('/tracker')) return 'tracker';
+    if (path.startsWith('/analytics') || path.startsWith('/tracker')) return 'analytics';
     if (path.startsWith('/profile')) return 'profile';
+    if (path.startsWith('/about')) return 'about';
     return 'explorer';
   };
 
   const activeTab = getActiveTab();
 
   const handleTabClick = (tabName, route) => {
-    if ((tabName === 'analytics' || tabName === 'tracker' || tabName === 'profile') && !isAuthenticated) {
+    if ((tabName === 'analytics' || tabName === 'profile') && !isAuthenticated) {
       openAuthModal('login');
     } else {
       navigate(route);
@@ -94,8 +94,8 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
           </div>
         </div>
 
-        {/* Top Center: Centered Navigation Tabs */}
-        <nav style={{ 
+        {/* Top Center: 4 Core Navigation Tabs (Companies, Analytics, Profile, About) */}
+        <nav aria-label="Primary Navigation" style={{ 
           display: 'flex', 
           alignItems: 'center', 
           gap: '0.35rem', 
@@ -103,53 +103,53 @@ export function Header({ solvedCount, theme, onToggleTheme }) {
           padding: '0.3rem', 
           borderRadius: 'var(--radius-md)', 
           border: '1px solid var(--border-color)',
-          justifySelf: 'center'
+          justifySelf: 'center',
+          flexWrap: 'wrap'
         }}>
           <button
+            type="button"
             onClick={() => handleTabClick('explorer', '/')}
             className={`btn ${activeTab === 'explorer' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
+            style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
           >
             <Building2 size={15} />
             Companies
           </button>
 
           <button
+            type="button"
             onClick={() => handleTabClick('analytics', '/analytics')}
             className={`btn ${activeTab === 'analytics' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
+            style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
           >
             <BarChart3 size={15} />
             Analytics
             {!isAuthenticated && (
-              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.2rem' }} />
+              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.15rem' }} />
             )}
           </button>
 
           <button
-            onClick={() => handleTabClick('tracker', '/tracker')}
-            className={`btn ${activeTab === 'tracker' ? 'btn-primary' : 'btn-secondary'}`}
-            style={{ padding: '0.45rem 1.1rem', fontSize: '0.825rem' }}
+            type="button"
+            onClick={() => handleTabClick('profile', '/profile')}
+            className={`btn ${activeTab === 'profile' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
           >
-            <BookmarkCheck size={15} />
-            Tracker
-            {!isAuthenticated ? (
-              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.2rem' }} />
-            ) : (
-              solvedCount > 0 && (
-                <span style={{
-                  background: 'var(--easy-color)',
-                  color: '#000000',
-                  fontSize: '0.65rem',
-                  fontWeight: 700,
-                  padding: '0.1rem 0.4rem',
-                  borderRadius: '999px',
-                  marginLeft: '0.2rem'
-                }}>
-                  {solvedCount}
-                </span>
-              )
+            <User size={15} />
+            Profile
+            {!isAuthenticated && (
+              <Lock size={12} color="var(--text-muted)" style={{ marginLeft: '0.15rem' }} />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleTabClick('about', '/about')}
+            className={`btn ${activeTab === 'about' ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ padding: '0.45rem 1rem', fontSize: '0.825rem' }}
+          >
+            <Info size={15} />
+            About
           </button>
         </nav>
 

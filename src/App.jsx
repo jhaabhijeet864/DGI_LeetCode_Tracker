@@ -8,6 +8,7 @@ import { CompanyDetailView } from './components/CompanyDetailView';
 import { LockedFeatureGate } from './components/LockedFeatureGate';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthModal } from './components/AuthModal';
+import { ProfileOnboardingPrompt } from './components/ProfileOnboardingPrompt';
 import { useUserTracker } from './hooks/useUserTracker';
 import { loadProblemsDataset } from './services/problemsLoaderService';
 import { InstitutionalPortalLayout } from './components/portal/InstitutionalPortalLayout';
@@ -18,15 +19,15 @@ import companiesData from './data/companies.json';
 import topicsData from './data/topics.json';
 
 // Lazy-loaded secondary & institutional portal views with background idle preloading
-const loadAnalyticsView = () => import('./components/AnalyticsView').then(m => ({ default: m.AnalyticsView }));
-const loadMyTrackerView = () => import('./components/MyTrackerView').then(m => ({ default: m.MyTrackerView }));
+const loadAnalyticsAndTrackerView = () => import('./components/AnalyticsAndTrackerView').then(m => ({ default: m.AnalyticsAndTrackerView }));
+const loadAboutView = () => import('./components/AboutView').then(m => ({ default: m.AboutView }));
 const loadHODExecutiveView = () => import('./components/portal/HODExecutiveView').then(m => ({ default: m.HODExecutiveView }));
 const loadFacultyCohortView = () => import('./components/portal/FacultyCohortView').then(m => ({ default: m.FacultyCohortView }));
 const loadStudentInspectorPageView = () => import('./components/portal/StudentInspectorPageView').then(m => ({ default: m.StudentInspectorPageView }));
 const loadStudentPortalView = () => import('./components/portal/StudentPortalView').then(m => ({ default: m.StudentPortalView }));
 
-const AnalyticsView = lazy(loadAnalyticsView);
-const MyTrackerView = lazy(loadMyTrackerView);
+const AnalyticsAndTrackerView = lazy(loadAnalyticsAndTrackerView);
+const AboutView = lazy(loadAboutView);
 const HODExecutiveView = lazy(loadHODExecutiveView);
 const FacultyCohortView = lazy(loadFacultyCohortView);
 const StudentInspectorPageView = lazy(loadStudentInspectorPageView);
@@ -103,6 +104,7 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
       />
 
       <main className="app-container" style={{ flex: 1, paddingTop: '1.5rem' }}>
+        <ProfileOnboardingPrompt />
         <Suspense fallback={<RouteLoadingFallback />}>
           <Routes>
             <Route 
@@ -133,33 +135,26 @@ function MainAppContent({ theme, onToggleTheme, problemsData, isLoadingProblems 
               path="/analytics" 
               element={
                 <LockedFeatureGate
-                  title="Unlock Analytics & Insights"
-                  description="Sign in or create a free account to view company DSA problem volume, topic distributions, and difficulty analytics."
+                  title="Unlock Analytics & Problem Tracking"
+                  description="Sign in or create an account to track solved problems, company progress, and interview analytics."
                 >
-                  <AnalyticsView
+                  <AnalyticsAndTrackerView
+                    tracker={tracker}
+                    problemsMap={problemsData || {}}
+                    isLoadingProblems={isLoadingProblems}
                     companies={companiesData}
                     topics={topicsData}
-                    solvedCount={tracker.solvedCount}
-                    activityHistory={tracker.activityHistory}
                   />
                 </LockedFeatureGate>
               } 
             />
             <Route 
               path="/tracker" 
-              element={
-                <LockedFeatureGate
-                  title="Unlock Personal Study Tracker"
-                  description="Sign in or create a free account to log your solved problems, save bookmarked questions, and track your interview readiness."
-                >
-                  <MyTrackerView
-                    tracker={tracker}
-                    problemsMap={problemsData || {}}
-                    isLoadingProblems={isLoadingProblems}
-                    companies={companiesData}
-                  />
-                </LockedFeatureGate>
-              } 
+              element={<Navigate to="/analytics?tab=tracker" replace />} 
+            />
+            <Route 
+              path="/about" 
+              element={<AboutView />} 
             />
             <Route 
               path="/profile" 
@@ -326,8 +321,8 @@ export default function App() {
 
     // Preload secondary route chunks during browser idle time so tab switches never block
     const idleTimer = setTimeout(() => {
-      loadMyTrackerView().catch(() => {});
-      loadAnalyticsView().catch(() => {});
+      loadAnalyticsAndTrackerView().catch(() => {});
+      loadAboutView().catch(() => {});
       loadStudentPortalView().catch(() => {});
     }, 350);
 

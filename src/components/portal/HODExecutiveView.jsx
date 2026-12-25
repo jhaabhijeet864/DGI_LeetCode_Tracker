@@ -106,7 +106,7 @@ export function HODExecutiveView() {
             </h1>
 
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.4rem', maxWidth: '780px', lineHeight: 1.5 }}>
-              H.O.D. Executive Oversight • Live Multi-Device Cohort Analytics, LeetCode/GitHub Velocity & Placement Readiness
+              H.O.D. Executive Oversight • On-Demand Multi-Device Cohort Analytics, LeetCode/GitHub Velocity & 200+ Problem Target Tracking
             </p>
           </div>
 
@@ -176,14 +176,14 @@ export function HODExecutiveView() {
 
         <div className="glass-card" style={{ padding: '1.5rem', borderRadius: 'var(--radius-md)' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>Tier-1 Placement Ready</span>
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-muted)' }}>200+ DSA Target Met</span>
             <Trophy size={18} color="#a855f7" />
           </div>
           <div style={{ fontSize: '2.2rem', fontWeight: 800, color: '#a855f7' }}>
             {deptSummary.tier1_ready_count}
           </div>
           <div style={{ fontSize: '0.725rem', color: 'var(--text-dim)', marginTop: '0.25rem' }}>
-            Solved 200+ DSA Problems Target
+            Solved 200+ DSA Volume Benchmark
           </div>
         </div>
       </div>
@@ -422,7 +422,7 @@ export function HODExecutiveView() {
               Leaderboards
             </h3>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              AI & ML Department Roster & Real-time Solve Velocity ({allStudents.length} Enrolled)
+              AI & ML Department Roster & On-Demand Synced Solve Velocity ({allStudents.length} Enrolled)
             </p>
           </div>
           <span className="badge badge-accent" style={{ fontWeight: 800, fontSize: '0.8rem' }}>
